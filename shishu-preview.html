@@ -20,6 +20,47 @@
 @media(max-width:710px){.nav .nav-aux{flex:.8;margin-top:0;font-size:.76rem}.rotation small{display:none}.view-controls .rotary{width:86px;min-height:32px}.view-controls .zoom-actions button{min-height:29px;width:29px}.view-controls{gap:.35rem}.scanner .dock-header h2{flex-basis:auto}.scanner .dock-header small{flex-basis:100%;order:3}.filter-selects select{max-width:135px}.stock-table{max-height:55vh}.hold-create .barcode{min-width:100%}}
 
 </style>
+
+
+
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="mark" aria-hidden="true">◈</span><strong>拾数盘点</strong></div>
+  <span class="badge">操作样板 · 模拟数据</span>
+  <form id="search" class="search"><input type="search" aria-label="搜索商品" placeholder="商品名、编码或条码"><button type="submit">搜索</button></form>
+</header>
+<div class="shell">
+  <nav class="nav" aria-label="页面">
+    <button data-action="floor" aria-current="page">卖场工作台</button>
+    <button data-action="inventory">总库存</button>
+    <button data-action="ledger">账面库存</button>
+    <button data-action="records" class="nav-aux">操作记录</button>
+  </nav>
+  <main>
+    <section id="floor" aria-label="卖场工作台">
+      <div class="stage" id="stage" tabindex="-1">
+        <canvas id="scene" aria-label="可旋转的 2.5D 卖场模型"></canvas>
+        <div class="map" id="map" aria-label="卖场货位"></div>
+        <aside id="region-summary" class="region-summary" aria-label="区域概况" hidden></aside>
+        <button id="reset-camera" class="back" data-action="overview" hidden>回全景</button>
+        <div class="view-controls" aria-label="视角控制">
+          <div class="rotation"><button id="turn-wheel" class="rotary" aria-label="旋钮，左右滑动或按方向键旋转"><span aria-hidden="true">‹</span><span class="dial-grip" aria-hidden="true"></span><span aria-hidden="true">›</span></button><small>左右滑动旋转</small></div>
+          <div class="zoom-actions"><button data-action="zoom-in" aria-label="镜头放大">＋</button><button data-action="zoom-out" aria-label="镜头缩小">−</button></div>
+          <output id="view-angle" aria-label="镜头角度和缩放"></output>
+        </div>
+      </div>
+      <section id="dock" class="dock" aria-label="当前区域操作" hidden></section>
+      <section id="scanner" class="dock scanner" aria-label="常驻扫码录入"></section>
+      <footer id="status" class="status" aria-label="盘点进度"></footer>
+    </section>
+    <section id="inventory" class="sheet" aria-labelledby="inventory-title" hidden></section>
+    <section id="ledger" class="sheet" aria-labelledby="ledger-title" hidden></section>
+    <section id="records" class="sheet" aria-labelledby="records-title" hidden></section>
+  </main>
+</div>
+<p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
+<dialog id="detail" aria-labelledby="detail-title"></dialog>
 <script>
 'use strict';
 
@@ -679,43 +720,5 @@ show('floor');
 focus('barcode');
 
 </script>
-</head>
-<body>
-<header class="bar">
-  <div class="brand"><span class="mark" aria-hidden="true">◈</span><strong>拾数盘点</strong></div>
-  <span class="badge">操作样板 · 模拟数据</span>
-  <form id="search" class="search"><input type="search" aria-label="搜索商品" placeholder="商品名、编码或条码"><button type="submit">搜索</button></form>
-</header>
-<div class="shell">
-  <nav class="nav" aria-label="页面">
-    <button data-action="floor" aria-current="page">卖场工作台</button>
-    <button data-action="inventory">总库存</button>
-    <button data-action="ledger">账面库存</button>
-    <button data-action="records" class="nav-aux">操作记录</button>
-  </nav>
-  <main>
-    <section id="floor" aria-label="卖场工作台">
-      <div class="stage" id="stage" tabindex="-1">
-        <canvas id="scene" aria-label="可旋转的 2.5D 卖场模型"></canvas>
-        <div class="map" id="map" aria-label="卖场货位"></div>
-        <aside id="region-summary" class="region-summary" aria-label="区域概况" hidden></aside>
-        <button id="reset-camera" class="back" data-action="overview" hidden>回全景</button>
-        <div class="view-controls" aria-label="视角控制">
-          <div class="rotation"><button id="turn-wheel" class="rotary" aria-label="旋钮，左右滑动或按方向键旋转"><span aria-hidden="true">‹</span><span class="dial-grip" aria-hidden="true"></span><span aria-hidden="true">›</span></button><small>左右滑动旋转</small></div>
-          <div class="zoom-actions"><button data-action="zoom-in" aria-label="镜头放大">＋</button><button data-action="zoom-out" aria-label="镜头缩小">−</button></div>
-          <output id="view-angle" aria-label="镜头角度和缩放"></output>
-        </div>
-      </div>
-      <section id="dock" class="dock" aria-label="当前区域操作" hidden></section>
-      <section id="scanner" class="dock scanner" aria-label="常驻扫码录入"></section>
-      <footer id="status" class="status" aria-label="盘点进度"></footer>
-    </section>
-    <section id="inventory" class="sheet" aria-labelledby="inventory-title" hidden></section>
-    <section id="ledger" class="sheet" aria-labelledby="ledger-title" hidden></section>
-    <section id="records" class="sheet" aria-labelledby="records-title" hidden></section>
-  </main>
-</div>
-<p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
-<dialog id="detail" aria-labelledby="detail-title"></dialog>
 </body>
 </html>
