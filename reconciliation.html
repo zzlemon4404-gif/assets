@@ -205,6 +205,19 @@ footer{height:auto;min-height:80px;padding:12px 22px;gap:18px;flex-wrap:wrap}
 .category-filters button:hover{background:#f1f4f6;color:#1f2733}
 .category-filters button.active{background:#e6f2ec;border-color:#bfd9cd;color:#1f7a4d;font-weight:700}
 .category-filters em{font-size:.74rem;opacity:.8;margin-left:4px;font-style:normal}
+/* ===== 筛选再简化：类型 = 下划线标签页；品类 = 下拉选择 ===== */
+.stats{background:transparent;border:0;padding:0;margin:4px 0 10px;gap:18px;font-size:.86rem;color:#6b7482}
+.filters{display:flex;align-items:center;flex-wrap:wrap;gap:0;border:0;background:transparent;border-radius:0;padding:0;border-bottom:1px solid #e3e7ec;margin-bottom:12px}
+.filters button{min-height:38px;padding:6px 14px;font-size:.88rem;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:#5a6572;transition:none;box-shadow:none}
+.filters button:hover{background:transparent;color:#1f2733}
+.filters button.active{background:transparent;color:#1f7a4d;font-weight:700;border-bottom-color:#1f7a4d}
+.filters em{font-size:.76rem;font-weight:500;opacity:.65;margin-left:4px;font-style:normal;color:#6b7482}
+.filters button.active em{color:#1f7a4d}
+.filters .divider{width:1px;height:18px;background:#e3e7ec;margin:0 8px}
+.category-filters{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.category-filters .cat-label{font-size:.84rem;color:#6b7482;margin:0}
+.category-filters .cat-select{min-height:34px;padding:3px 10px;font-size:.86rem;border:1px solid #e3e7ec;border-radius:8px;background:#fff;color:#1f2733}
+.category-filters .cat-select:focus{outline:2px solid #1f7a4d;outline-offset:1px}
 </style>
 <div id="desktop"><header><strong><i>◈</i>拾数盘点</strong><nav aria-label="页面"><a href="./">卖场工作台</a><a href="./#scan">扫码录入</a><a href="./#inventory">实际库存</a><a href="./#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./#records">盘点记录</a></nav><div class="push gold money-text"><span>零售总货值 <b id="moneyRetail">—</b></span><span>进货总价 <b id="moneyCost">—</b></span><span>盈亏 <b id="moneyProfit">待定</b></span></div></header>
 <main><div class="row"><h1>异常项清单</h1><p class="page-purpose">这页干嘛：审核本轮实盘和账面库存的差异，标记备注后确认，审完结束本轮。</p><span class="live">扫码自动更新</span><div class="push muted"><span id="sourceLabel">模拟数据</span>　<button data-export>导出差异</button><button id="scope"></button> <button id="events">操作流水</button> <button id="history">本轮与历史</button> <button id="scan">扫码录入（F2）</button></div></div>
@@ -269,10 +282,10 @@ function render(){
  const catBase=(allLines?round.items:rows).filter(o=>match(o)&&check(o));
  catOptions=['',...new Set([...Stock.categories.filter(c=>!(work.deletedCategories||[]).includes(c)).map(c=>work.categoryRenames?.[c]||c),...(work.customCategories||[]),...round.items.map(o=>o.r[2]).filter(c=>c&&c!=='—')])].filter(c=>!(work.deletedCategories||[]).includes(c));
  if(round.items.some(o=>o.r[2]==='—'))catOptions.push('—');
- $('.category-filters').innerHTML='<span class="cat-label">商品分类</span>'+catOptions.map((c,i)=>{
- const active=category===c,count=c?catBase.filter(o=>o.r[2]===c).length:catBase.length;
- return '<button class="'+(active?'active':'')+'" aria-pressed="'+active+'" data-cat-i="'+i+'">'+escapeText(c==='—'?'未分类':c||'全部品类')+'<em>'+count+'</em></button>'
- }).join('');
+ $('.category-filters').innerHTML='<label class="cat-label" for="cat-select">商品分类</label><select id="cat-select" class="cat-select">'+catOptions.map((c,i)=>{
+ const count=c?catBase.filter(o=>o.r[2]===c).length:catBase.length;
+ return '<option value="'+i+'"'+(category===c?' selected':'')+'>'+escapeText(c==='—'?'未分类':c||'全部品类')+'（'+count+'）</option>'
+ }).join('')+'</select>';
  $('#body').innerHTML=visible.map(({i,code,done,memberPrice,r:[t,title,cat,e,a,p,c,h,m,n]})=>{
  const same=t==='相符';const color=({盘亏:'loss',盘盈:'gain',漏扫:'warn',未匹配:'blue'})[t]||'',diff=color||same?a-e:null;
  const money=v=>v==null?'—':v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -296,7 +309,7 @@ function render(){
 }
 function resetAll(){type='全部';state=category='';render()}
 $('.filters').onclick=e=>{const t=e.target.closest('button')?.dataset.filter;if(!t)return;if(t==='全部'){type='全部';state='';render();return}if(t.endsWith('审核'))state=t===state?'':t;else type=t===type?'全部':t;render()};
-$('.category-filters').onclick=e=>{const b=e.target.closest('button[data-cat-i]');if(!b)return;const c=catOptions[Number(b.dataset.catI)]??'';category=c===category?'':c;render()};
+$('.category-filters').onchange=e=>{const s=e.target.closest('select#cat-select');if(!s)return;const c=catOptions[Number(s.value)]??'';category=c;render()};
 function preview(o,btn){
  let x=14,path='';
  for(const k of encode(o.code)){const w=k.toLowerCase().charCodeAt(0)-96;if(k===k.toUpperCase())path+='M'+x+' 0h'+w+'v32h-'+w+'Z';x+=w}

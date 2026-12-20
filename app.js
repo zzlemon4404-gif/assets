@@ -231,17 +231,29 @@ function unknownEditor(){
     +'<label class="unknown-note">备注<input id="unknown-note" maxlength="120" autocomplete="off" placeholder="例如：在鞋区货架上发现" value="'+safe(u.note||'')+'"></label>'
     +'<button class="primary">保存名字和备注</button></form>';
 }
+let scanCatFilter='';
+function scanRowCat(row){return (categoryPathText(scanRowMeta(row).category).split(/\s*[\/＞]\s*/)[0])||'未分类';}
 function scanRowsView(){
-  const rows=stock.scanRows??[];
-  if(!rows.length)return '<div class="scan-empty">还没扫。把光标放在上面大框里，扫码枪扫一件，这里就多一行。</div>';
-  return '<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>条码</th><th>商品 · 品类</th><th class="num">累计</th><th class="num">账面</th><th class="num">还差</th><th>状态</th></tr></thead><tbody>'
-    +rows.map((row,i)=>{
-      const st=scanRowStatus(row),m=scanRowMeta(row);
-      const remain=row.unknown||row.book==null?'—':row.cumulative<row.book?(row.book-row.cumulative):row.cumulative>row.book?('多 '+(row.cumulative-row.book)):'0';
-      const edit=row.unknown?btn('备注 / 改名','edit-unknown',row.code,'small-btn'):'';
-      return '<tr class="scan-row '+st.cls+(i===0?' latest':'')+'"><td class="scan-row-code">'+safe(row.code)+'<small>'+safe(String(row.time||'').slice(11,19))+'</small></td><td><strong class="scan-row-name">'+safe(m.name||'待识别商品')+'</strong><span class="category-chip">'+safe(categoryPathText(m.category))+'</span>'+(m.note?'<small class="scan-row-note">备注：'+safe(m.note)+'</small>':'')+'</td><td class="num"><strong>'+row.cumulative+'</strong></td><td class="num">'+(row.book??'—')+'</td><td class="num">'+remain+'</td><td><span class="scan-state '+st.cls+'">'+st.label+'</span>'+edit+'</td></tr>';
-    }).join('')
-    +'</tbody></table></div>';
+  const all=stock.scanRows??[];
+  if(!all.length)return '<div class="scan-empty">还没扫。把光标放在上面大框里，扫码枪扫一件，这里就多一行。</div>';
+  const counts=new Map();
+  for(const row of all){const c=scanRowCat(row);counts.set(c,(counts.get(c)||0)+1);}
+  if(scanCatFilter&&!counts.has(scanCatFilter))scanCatFilter='';
+  const rows=scanCatFilter?all.filter(row=>scanRowCat(row)===scanCatFilter):all;
+  const latest=all[0];
+  const chip=(name,label,n)=>'<button type="button" class="scan-cat-chip'+(scanCatFilter===name?' active':'')+'" data-action="scan-cat" data-id="'+safe(name)+'" aria-pressed="'+String(scanCatFilter===name)+'">'+safe(label)+' <b>'+n+'</b></button>';
+  const chips='<div class="scan-cat-filters" role="group" aria-label="按品类筛选扫码记录"><span class="scan-cat-label">按品类看</span>'+chip('','全部',all.length)+[...counts].map(([c,n])=>chip(c,c,n)).join('')+'</div>';
+  const body=rows.length
+    ? '<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>条码</th><th>商品 · 品类</th><th class="num">累计</th><th class="num">账面</th><th class="num">还差</th><th>状态</th></tr></thead><tbody>'
+      +rows.map(row=>{
+        const st=scanRowStatus(row),m=scanRowMeta(row);
+        const remain=row.unknown||row.book==null?'—':row.cumulative<row.book?(row.book-row.cumulative):row.cumulative>row.book?('多 '+(row.cumulative-row.book)):'0';
+        const edit=row.unknown?btn('备注 / 改名','edit-unknown',row.code,'small-btn'):'';
+        return '<tr class="scan-row '+st.cls+(row===latest?' latest':'')+'"><td class="scan-row-code">'+safe(row.code)+'<small>'+safe(String(row.time||'').slice(11,19))+'</small></td><td><strong class="scan-row-name">'+safe(m.name||'待识别商品')+'</strong><span class="category-chip">'+safe(categoryPathText(m.category))+'</span>'+(m.note?'<small class="scan-row-note">备注：'+safe(m.note)+'</small>':'')+'</td><td class="num"><strong>'+row.cumulative+'</strong></td><td class="num">'+(row.book??'—')+'</td><td class="num">'+remain+'</td><td><span class="scan-state '+st.cls+'">'+st.label+'</span>'+edit+'</td></tr>';
+      }).join('')
+      +'</tbody></table></div>'
+    : '<div class="scan-empty">这个品类暂时没有扫码记录</div>';
+  return chips+body;
 }
 function scanSummaryView(){
   const rows=stock.scanRows??[];
@@ -285,7 +297,7 @@ function checkoutView(){
   }
   const toolsHtml=scanTalkPhoto()+'<div class="scan-actions">'+btn(orders?'挂单（待核实 '+orders+' 条）':'挂单','holds')+'<button type="button" id="prefs">扫码设置</button><details class="demo-menu"><summary>演示</summary>'+btn('模拟扫码','simulate')+'</details></div>';
   const toolbar='<style>#scan .scan-tools-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 8px;margin:7px 0 0;padding-top:6px;border-top:1px solid #e3e7ec}#scan .scan-tools-top .scan-talk-photo{display:contents}#scan .scan-tools-top .scan-actions{display:contents}#scan .scan-tools-top .scan-tip{flex-basis:100%;order:2;font-size:.78rem;margin:0}#scan .scan-tools-top button{min-height:32px;padding:4px 10px;font-size:.82rem;border-radius:6px}#scan .scan-tools-top img{order:3}#scan .scan-tools-top .demo-menu{font-size:.85rem;align-self:center}</style><div class="scan-tools-top" role="group" aria-label="扫码快捷工具">'+toolsHtml+'</div>';
-  return head+'<div class="scan-compact-grid"><div class="scan-compact-input">'+form+scanSummaryView()+scanQuantityChart(latest)+scanCategoryChart()+toolbar+'</div><aside class="scan-compact-editor" aria-label="当前商品编辑"><div class="scan-metric-heading"><strong>当前商品 / 编辑</strong></div><div class="scan-editor-inner">'+right+'</div></aside></div>'
+  return head+'<div class="scan-compact-grid"><div class="scan-compact-input">'+form+scanSummaryView()+scanQuantityChart(latest)+toolbar+'</div><aside class="scan-compact-editor" aria-label="当前商品编辑"><div class="scan-metric-heading"><strong>当前商品 / 编辑</strong></div><div class="scan-editor-inner">'+right+'</div></aside></div>'
     +'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>本轮扫码记录</strong><small>最近扫描在最上面</small></div>'+scanRowsView()+'</section>'
     ;
 }
@@ -564,6 +576,7 @@ document.addEventListener('click',e=>{
   if(action==='overview'){overview();return;}
   if(action==='zoom-out'||action==='zoom-in'){camera.zoom(action==='zoom-out'?-.2:.2);return;}
   if(action==='simulate'){beginScan(products[0].code);return;}
+  if(action==='scan-cat'){scanCatFilter=id;renderScanner();return;}
   if(action==='edit-unknown'){missing=id;draft=null;renderScanner();focus('unknown-name');return;}
   if(action==='cancel-scan'){cancelScan();return;}
   if(action==='close-scanner'){closeScanner();return;}

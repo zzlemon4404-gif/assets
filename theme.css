@@ -377,3 +377,21 @@ button.category-drop-ready{background:#e6f2ec!important;border-color:var(--green
 #scan .scan-compact-log{flex:0 1 auto;min-height:0;margin-top:10px}
 #scan .scan-table-wrap{flex:0 1 auto;max-height:none}
 #scan .scan-table th,#scan .scan-table td{padding:7px 10px;font-size:.86rem;line-height:1.25}
+
+/* ================= 扫码页顶部再收小 + 记录区按品类筛选 ================= */
+#scan .scan-protagonist{padding:10px 12px}
+#scan .scan-main-head{margin:0 0 6px;padding:0 0 6px}
+#scan .scan-main-form{margin:0 0 6px}
+#scan .scanner .scan-main-input{height:42px;font-size:1rem}
+#scan .scan-main-btn{min-height:42px}
+#scan .scan-summary{margin:6px 0;font-size:.8rem}
+#scan .scan-summary button{min-height:30px;font-size:.78rem}
+#scan .scan-panel-metrics{padding-top:6px;margin-top:6px}
+#scan .scan-compact-editor{max-height:250px}
+#scan .scan-compact-input,#scan .scan-compact-editor{padding:9px 11px}
+.scan-cat-filters{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.scan-cat-label{font-size:.78rem;color:var(--soft);margin-right:2px}
+.scan-cat-chip{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:2px 10px;font-size:.78rem;border-radius:999px;border:1px solid var(--line);background:#fff;color:#5a6572;font-weight:500}
+.scan-cat-chip b{font-weight:700;font-size:.72rem;opacity:.75}
+.scan-cat-chip:hover{background:#f1f4f6}
+.scan-cat-chip.active{background:#e6f2ec;border-color:#bfd9cd;color:#1f7a4d;font-weight:700}
