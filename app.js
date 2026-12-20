@@ -88,7 +88,7 @@ function show(next){
   }
 }
 function leaveDraft(){
-  if(page!=='floor'||zone!=='checkout')return true;
+  if(page!=='floor')return true;
   const pending=draft||missing||$('barcode')?.value.trim();
   if(pending&&!window.confirm('这笔扫码还没保存。要放弃输入并离开吗？')){
     focusScanner();return false;
@@ -99,7 +99,6 @@ function leaveDraft(){
 function selectZone(id,refocus=false){
   if(!Object.hasOwn(zones,id))return false;
   if(id!==zone&&!leaveDraft())return false;
-  if(id==='checkout'&&zone!==id&&!draft&&!missing)renderScanner();
   zone=id;camera.focus(id,refocus);show('floor');
   return true;
 }
@@ -135,7 +134,8 @@ function renderFloor(){
 }
 
 const openHolds=()=> (stock.holds??[]).filter(h=>h.status==='pending').length;
-function renderScanner(){ $('scanner').innerHTML=checkoutView(); }
+function renderScanner(){ const el=$('scanner');el.hidden=false;el.innerHTML=checkoutView(); }
+function showScanner(){ renderScanner(); $('scanner').scrollIntoView({block:'nearest'}); }
 /* 扫码框定版：左右显示，左扫码右产品信息；框外尺寸不变 */
 let scanEdit=null,scanEditKey=null;
 const blankScanEdit=()=>({brand:'',name:'',category:'其他',color:'',size:'',style:'',retail:'',cost:''});
@@ -246,8 +246,8 @@ function suggestOver(){
 }
 function beginScan(code){
   scanNotice=null;
-  const p=Stock.match(code);if(!p){missing=code.trim().slice(0,40);if(missing){renderScanner();focus('missing-qty',true);if(stock.autoVoice)quickCreate(true);}return;}
-  draft={id:p.id,qty:1,repeat:false};renderScanner();suggestOver();focus('scan-qty',true);
+  const p=Stock.match(code);if(!p){missing=code.trim().slice(0,40);if(missing){if(page!=='floor')show('floor');showScanner();focus('missing-qty',true);if(stock.autoVoice)quickCreate(true);}return;}
+  draft={id:p.id,qty:1,repeat:false};if(page!=='floor')show('floor');showScanner();suggestOver();focus('scan-qty',true);
 }
 function submitScan(action){
   if(!draft)return;
@@ -439,7 +439,7 @@ document.addEventListener('click',e=>{
   }
   const b=e.target.closest('button[data-action]');if(!b)return;
   const {action,id}=b.dataset;
-  if(action==='floor'){show('floor');if(zone==='checkout')focusScanner();return;}
+  if(action==='floor'){show('floor');return;}
   if(action==='undo-last'){feedback.hidden=true;undoLast();return;}
   if(action==='inventory'){openInventory();return;}
   if(action==='pending-list'){
@@ -542,8 +542,8 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='F2'){
     e.preventDefault();
-    if(page!=='floor'||zone!=='checkout')selectZone('checkout');
-    focusScanner();return;
+    if(page!=='floor')show('floor');
+    renderScanner();focusScanner();return;
   }
   const noteForm=target.closest('[data-note-product]');
   if(noteForm&&escape){e.preventDefault();toggleInventoryNote(noteForm.dataset.noteProduct,false);return;}
@@ -583,7 +583,7 @@ document.addEventListener('keydown',e=>{
     if(query){query='';renderInventory();return;}
   }
   if(!$('checkout-menu').hidden){closeCheckoutMenu();focus('stage');return;}
-  if(page==='floor'&&zone==='checkout'){
+  if(page==='floor'){
     const menu=$('scanner').querySelector('details[open]');
     if(menu){menu.open=false;focus('barcode');return;}
     if(draft||missing||$('barcode')?.value){cancelScan();return;}
@@ -602,7 +602,6 @@ function pickZone(id,e){
   if(double){lastPick=null;if(id==='checkout')openInventory();else openDetails(id);return;}
   lastPick=e.detail>0?{id,x:e.clientX,y:e.clientY,time:performance.now()}:null;
   selectZone(id,true);
-  if(id==='checkout')focusScanner();
 }
 document.addEventListener('contextmenu',e=>{
   if(page!=='floor'||detail.open||movePlan)return;
