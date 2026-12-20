@@ -164,12 +164,13 @@ function storeSku(){
     color:String(f.color).trim(),size:String(f.size).trim(),style:String(f.style).trim(),
     retail,cost,expected:null,category:autoCategoryByName(f.name)||f.category,locations:[defaultArea(autoCategoryByName(f.name)||f.category)]};
   const prev=stock.pending.find(u=>u.code===code)?.qty||0;
-  if(n+prev>99999){scanTip('件数超出范围，请核对');return;}
+  if(n>99999){scanTip('件数超出范围，请核对');return;}
   stock.pending=stock.pending.filter(u=>u.code!==code);
   products.push(p);stock.catalog.push(p);
   stock.productCategories??={};stock.productCategories[id]=p.category;
-  Stock.recordUnassigned(stock,id,n+prev,'scan');
+  Stock.recordUnassigned(stock,id,n,'scan');
   stock.logs.unshift({id,mode:'note',from:'陌生商品建档',to:p.name+' · '+code+' · 零售 '+retail+' · 进货 '+(cost??'未填'),time:new Date().toISOString()});
+  for(const row of stock.scanRows??[])if(row.code===code&&row.unknown){row.name=p.name;row.unknown=false;row.book=null;}
   missing='';resetScanEdit();save();renderScanner();renderFloor();focus('barcode');
   flash('已建档并计入未分配，缺少实际库存记录，保留未匹配');
 }

@@ -17,15 +17,18 @@ function rememberUndo(rows) {
 }
 
 function undoLast() {
+  const undone=[...undoRows];
   if (!Stock.undoEntries(stock,undoRows)) {
     flash('当前没有可撤销的改动');
     return;
   }
   undoRows = [];
+  for(const row of undone)stock.scanRows=(stock.scanRows??[]).filter(r=>!(r.logTime===row.time&&r.code===item(row.id)?.code));
+  draft=null;missing='';
   save();
   show(page);
   if (detail.open && detailZone) renderDetails();
-  if (page==='floor' && zone==='checkout' && scannerOpen) {
+  if (page==='floor' && scannerOpen) {
     scanNotice=null;
     renderScanner();
     focusScanner();

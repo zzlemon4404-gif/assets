@@ -13,7 +13,7 @@ const Store=(()=>{
   const s=JSON.parse(localStorage.getItem(key)||'null')||Stock.initial();
   Stock.withInventoryExample(s);bind(s);
   s.originalLedger??=s.ledgerHistory?.find(b=>b.catalog)?structuredClone({name:s.ledgerHistory.find(b=>b.catalog).name,time:s.ledgerHistory.find(b=>b.catalog).time,catalog:s.ledgerHistory.find(b=>b.catalog).catalog,values:s.ledgerHistory.find(b=>b.catalog).values}):undefined;
-  s.rounds??=[];if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(r.end&&!r.voided&&!r.archived){r.end='';r.events??=[];r.events.push({time:now(),text:'已自动解除锁定，可继续扫码'})}if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s
+  s.scanRows??=[];s.rounds??=[];if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(r.end&&!r.voided&&!r.archived){r.end='';r.events??=[];r.events.push({time:now(),text:'已自动解除锁定，可继续扫码'})}if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s
  }
  function start(s){
   s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结实际库存 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
@@ -21,7 +21,7 @@ const Store=(()=>{
  function restart(s,ledger){
   const r=s.rounds.at(-1);if(!r.end){r.end=now();r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
   if(ledger){s.catalog=structuredClone(ledger.catalog);s.ledger={name:ledger.name,time:ledger.time,values:ledger.values};s.originalLedger=structuredClone({name:ledger.name,time:ledger.time,catalog:ledger.catalog,values:ledger.values});s.ledgerHistory=[ledger,...(s.ledgerHistory||[])];bind(s)}
-  s.counts={};if(ledger)for(const p of s.catalog){if(p.actual==null)continue;const locs=p.locations?.length?p.locations:['racket'];s.counts[p.id]=Object.fromEntries(locs.map((z,i)=>[z,i?0:p.actual]))}s.pending=[];s.unassigned={};s.holdOffset=s.holds.length;s.previousHolds=[...(s.previousHolds||[]),...s.holds];s.holds=[];s.productNotes={};s.productCategories={};if(ledger){s.deletedCategories=[];s.customCategories=[];s.categoryRenames={}}start(s);sync(s)
+  s.scanRows=[];s.counts={};if(ledger)for(const p of s.catalog){if(p.actual==null)continue;const locs=p.locations?.length?p.locations:['racket'];s.counts[p.id]=Object.fromEntries(locs.map((z,i)=>[z,i?0:p.actual]))}s.pending=[];s.unassigned={};s.holdOffset=s.holds.length;s.previousHolds=[...(s.previousHolds||[]),...s.holds];s.holds=[];s.productNotes={};s.productCategories={};if(ledger){s.deletedCategories=[];s.customCategories=[];s.categoryRenames={}}start(s);sync(s)
  }
  function sync(s){
   const r=s.rounds.at(-1);if(r.archived||r.voided)return r;
