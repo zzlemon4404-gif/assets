@@ -7,16 +7,16 @@
 <title>拾数盘点 · 操作样板</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="operations.css">
-<script src="stock.js?v=29" defer></script>
-<script src="scene.js?v=29" defer></script>
-<script src="inventory.js?v=29" defer></script>
-<link rel="stylesheet" href="review.css?v=29">
+<script src="stock.js?v=30" defer></script>
+<script src="scene.js?v=30" defer></script>
+<script src="inventory.js?v=30" defer></script>
+<link rel="stylesheet" href="review.css?v=30">
 <script src="jszip.min.js" defer></script>
-<script src="export.js?v=29" defer></script><script src="workbook.js?v=29" defer></script>
-<script src="review.js?v=29" defer></script>
-<script src="ledger.js?v=29" defer></script>
-<script src="transfers.js?v=29" defer></script>
-<script src="shared.js?v=29" defer></script><script src="app.js?v=29" defer></script><script src="links.js?v=29" defer></script><link rel="stylesheet" href="links.css?v=29">
+<script src="export.js?v=30" defer></script><script src="workbook.js?v=30" defer></script>
+<script src="review.js?v=30" defer></script>
+<script src="ledger.js?v=30" defer></script>
+<script src="transfers.js?v=30" defer></script>
+<script src="shared.js?v=30" defer></script><script src="app.js?v=30" defer></script><script src="links.js?v=30" defer></script><link rel="stylesheet" href="links.css?v=30">
 </head>
 <body>
 <header class="bar">
@@ -34,9 +34,9 @@
 <div class="shell">
   <main>
     <section id="floor" aria-label="卖场工作台">
-      <div class="floor-head"><div><h1 id="floor-title" tabindex="-1">扫码盘点</h1><p class="page-purpose">打开就能扫：扫码枪扫一件，下面就多一行，并自动和账面对比；多了、少了去差异对账看。</p></div><button type="button" class="primary scan-entry" data-action="open-scanner">回到扫码框（F2）</button></div>
+      <div class="floor-head"><div><h1 id="floor-title" tabindex="-1">扫码盘点</h1><p class="page-purpose">打开就能扫：扫码枪扫一件，下面就多一行，并自动和账面对比；多了、少了去差异对账看。</p></div><div class="floor-actions"><button type="button" class="primary scan-entry" data-action="open-scanner">回到扫码框（F2）</button><button type="button" class="scene-entry" data-action="open-2d">打开 2.5D 卖场</button></div></div>
       <section id="scanner" class="dock scanner scan-protagonist" aria-label="扫码录入" hidden></section>
-      <details class="more-functions"><summary>2.5D 卖场 / 其他功能（点开）</summary>
+      <details class="more-functions" id="scene-details"><summary class="scene-summary">2.5D 卖场入口（点这里打开 / 收起）</summary>
       <div class="stage" id="stage" tabindex="-1">
         <canvas id="scene" aria-label="可旋转的 2.5D 卖场模型"></canvas>
         <div class="map" id="map" aria-label="卖场货位"></div>

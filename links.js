@@ -57,9 +57,6 @@ function parseScanWords(raw){
   title=title.replace(/[，,、:：;；]/g,' ').replace(/\s+/g,' ').trim();
   if(brand)f.brand=brand;
   if(title)f.name=title;
-  if(size)f.size=size.toUpperCase().replace(/^(XXXL|XXL|XL|XS|L|M|S)码$/,'$1');
-  if(color)f.color=color;
-  if(style)f.style=style.toUpperCase();
   if(retailM)f.retail=retailM[1];else if(price)f.retail=price;
   if(costM)f.cost=costM[1];
   f.category=groupOf((title||str)+' '+(f.name||''));
@@ -73,7 +70,7 @@ function scanTalk(){
   const rec=new Rec();rec.lang='zh-CN';rec.interimResults=false;
   rec.onresult=e=>{const text=e.results?.[0]?.[0]?.transcript||'';if(text)parseScanWords(text);else scanTip('没听清，请再说一次');};
   rec.onerror=()=>scanTip('语音不可用，请用输入法听写或在右边填写');
-  try{rec.start();scanTip('正在听…说品牌、品名、尺码、颜色、价格');}
+  try{rec.start();scanTip('正在听…说品牌、品名、价格');}
   catch{scanTip('语音启动失败，请用输入法听写或在右边填写');}
 }
 let scanPhotoObjectUrl='';
@@ -160,8 +157,7 @@ function storeSku(){
   }
   const id='SKU-'+code;
   const pendingMeta=stock.pending.find(u=>u.code===code)||{};const p={id,code,brand:String(f.brand).trim(),scanName:String(f.name).trim(),
-    name:[f.brand,f.name,f.size,f.color].map(v=>String(v||'').trim()).filter(Boolean).join(' '),
-    color:String(f.color).trim(),size:String(f.size).trim(),style:String(f.style).trim(),
+    name:[f.brand,f.name].map(v=>String(v||'').trim()).filter(Boolean).join(' '),
     retail,cost,expected:null,category:pendingMeta.category||autoCategoryByName(f.name)||f.category,locations:[defaultArea(pendingMeta.category||autoCategoryByName(f.name)||f.category)]};
   const prev=stock.pending.find(u=>u.code===code)?.qty||0;
   if(n>99999){scanTip('件数超出范围，请核对');return;}
