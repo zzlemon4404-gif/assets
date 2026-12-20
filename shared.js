@@ -32,11 +32,11 @@ const Store=(()=>{
    const hint=kind==='待核'?(Stock.unassigned(s,p.id)?'先分配货位':t.coverage==='partial'?'其他货位未盘':'挂单待核实'):({相符:'数量一致',盘亏:'回架核对',盘盈:'查是否漏录入',漏扫:'一次未扫，需补扫',未匹配:'缺少实际库存记录'})[kind];
    const frozen=r.frozenPrices?.[p.code];return {code:p.code,id:p.id,source:p.source,r:[kind,p.name,s.productCategories?.[p.id]||p.category,e,a,frozen?frozen.retail:p.retail,frozen?frozen.cost:p.cost,hint],memberPrice:p.memberPrice??null}
   });
-  for(const u of s.pending)list.push({code:u.code,r:['未匹配','待识别商品','—',null,u.qty,null,null,'系统无此码']});
+  for(const u of s.pending)list.push({code:u.code,note:u.note||'',r:['未匹配',u.name||'待识别商品',u.category||'—',null,u.qty,null,null,'系统无此码']});
   r.items=list.map((o,i)=>{
    const prev=old.get(o.code),same=prev&&prev.r[4]===o.r[4]&&prev.r[0]===o.r[0];
    if(prev?.done&&!same)r.events.push({time:now(),text:o.code+' 数量或状态变化，撤回原审核'});
-   o.r.push(same?prev.r[8]:'未标记',prev?.r[9]||s.productNotes?.[o.id]||'');
+   o.r.push(same?prev.r[8]:'未标记',o.note!==undefined?o.note:(prev?.r[9]||s.productNotes?.[o.id]||''));
    return {...o,i,done:same?prev.done:''}
   });
   const delta=s.logs.slice(0,s.logs.length-r.offset).reverse();

@@ -159,18 +159,18 @@ function storeSku(){
     scanTip('请核对品名、件数和零售价（进货价可不填）');return;
   }
   const id='SKU-'+code;
-  const p={id,code,brand:String(f.brand).trim(),scanName:String(f.name).trim(),
+  const pendingMeta=stock.pending.find(u=>u.code===code)||{};const p={id,code,brand:String(f.brand).trim(),scanName:String(f.name).trim(),
     name:[f.brand,f.name,f.size,f.color].map(v=>String(v||'').trim()).filter(Boolean).join(' '),
     color:String(f.color).trim(),size:String(f.size).trim(),style:String(f.style).trim(),
-    retail,cost,expected:null,category:autoCategoryByName(f.name)||f.category,locations:[defaultArea(autoCategoryByName(f.name)||f.category)]};
+    retail,cost,expected:null,category:pendingMeta.category||autoCategoryByName(f.name)||f.category,locations:[defaultArea(pendingMeta.category||autoCategoryByName(f.name)||f.category)]};
   const prev=stock.pending.find(u=>u.code===code)?.qty||0;
   if(n>99999){scanTip('件数超出范围，请核对');return;}
   stock.pending=stock.pending.filter(u=>u.code!==code);
   products.push(p);stock.catalog.push(p);
-  stock.productCategories??={};stock.productCategories[id]=p.category;
+  stock.productCategories??={};stock.productCategories[id]=p.category;if(pendingMeta.note){stock.productNotes??={};stock.productNotes[id]=pendingMeta.note;}
   Stock.recordUnassigned(stock,id,n,'scan');
   stock.logs.unshift({id,mode:'note',from:'陌生商品建档',to:p.name+' · '+code+' · 零售 '+retail+' · 进货 '+(cost??'未填'),time:new Date().toISOString()});
-  for(const row of stock.scanRows??[])if(row.code===code&&row.unknown){row.name=p.name;row.unknown=false;row.book=null;}
+  for(const row of stock.scanRows??[])if(row.code===code&&row.unknown){row.name=p.name;row.category=p.category;row.note=pendingMeta.note||row.note||'';row.unknown=false;row.book=null;}
   missing='';resetScanEdit();save();renderScanner();renderFloor();focus('barcode');
   flash('已建档并计入未分配，缺少实际库存记录，保留未匹配');
 }

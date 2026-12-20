@@ -210,3 +210,81 @@ button.category-drop-ready{background:#294a36!important;border-color:#9ce2b4!imp
   .scan-summary button{margin-left:0;width:100%}
   .scan-table{min-width:720px}
 }
+
+/* ===== 好好设计 v29：扫码主角 · 简洁大字宽松 · 五页统一 =====
+   设计思路：朋友只盘点。第一眼只有扫码框和扫出来的行；
+   钱和进度退到顶栏小字；品类用小标签；陌生码当场能改名备注。 */
+:root{--base:#101511;--bar:#171e19;--panel:#1a231d;--line:#2e3d33;--ink:#f2f6f2;--soft:#a9bcae;--green:#8fe0aa;--gold:#f2cb8c;--radius:14px}
+body{font-size:16px;line-height:1.55;background:radial-gradient(1200px 500px at 50% -120px,#1d2b21 0,var(--base) 60%)}
+button,input,select{border-radius:10px;min-height:44px;padding:.55rem .95rem}
+button{transition:background .15s,border-color .15s,transform .05s}
+button:active{transform:translateY(1px)}
+.primary{background:var(--green);border-color:var(--green);color:#10231a;font-weight:800}
+.primary:hover{background:#b8efc9}
+/* 顶栏：导航做成药丸，钱小字靠右不抢戏 */
+.bar{position:sticky;top:0;z-index:20;background:#141b16f2;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 22px}
+.bar .brand{font-size:1.2rem;letter-spacing:.02em}
+.bar .nav{gap:6px}
+.bar .nav button{padding:.55rem 1.05rem;font-size:1rem;border-radius:999px;color:var(--soft)}
+.bar .nav button[aria-current="page"]{background:#2a4a36;border-color:#3f6b4e;color:#eafff1;font-weight:800}
+.bar .search input{border-radius:999px}
+.bar #coins{font-size:13px;color:var(--soft)}
+.bar #coins b{color:var(--gold)}
+/* 页面骨架：内容收窄居中，标题大、说明一句 */
+.sheet{width:min(1240px,100%);margin:0 auto;padding:26px 22px 40px;gap:18px}
+.screen-head{align-items:baseline;gap:14px}
+.screen-head h1,.floor-head h1{font-size:1.85rem;letter-spacing:.01em}
+.page-purpose{font-size:1rem;color:var(--soft);max-width:72ch}
+.floor-head{width:min(1240px,100%);margin:0 auto;padding:24px 22px 6px}
+#status{width:min(1240px,100%);margin:0 auto;border:0;background:transparent;padding:12px 22px;color:var(--soft)}
+/* 扫码主角卡 */
+.scan-protagonist{width:min(1240px,calc(100% - 44px));margin:14px auto 18px;padding:26px 28px 22px;background:linear-gradient(180deg,#1c2820,#17211a);border:1px solid #3a5543;border-radius:20px;box-shadow:0 18px 44px #0008}
+.scan-main-head h2{font-size:1.7rem}
+.scan-main-head small{font-size:1rem;color:var(--soft)}
+.scan-main-form{margin:18px 0 14px}
+.scanner .scan-main-input{height:84px;font-size:2.15rem;border-radius:14px;border:3px solid var(--green);background:#0d120e;padding:10px 20px}
+.scan-main-btn{min-height:84px;border-radius:14px;font-size:1.3rem;padding:10px 34px}
+.scan-summary{gap:10px;margin:12px 0}
+.scan-summary span{padding:9px 15px;font-size:1rem;background:#141c16}
+.scan-summary button{border-radius:999px}
+/* 已扫品类标签行 */
+.scan-categories{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.scan-categories-label{color:var(--soft);font-weight:700;margin-right:2px}
+.category-chip{display:inline-flex;align-items:center;gap:6px;padding:.22rem .7rem;border-radius:999px;background:#24382a;border:1px solid #3a5543;color:#d9f2e1;font-size:.92rem;font-weight:650;white-space:nowrap}
+.category-chip b{color:var(--gold);font-weight:800}
+/* 扫码记录表：行高宽松，最新行高亮，陌生码红但不刺眼 */
+.scan-table-wrap{border-radius:14px;max-height:56vh;background:#121812}
+.scan-table th{font-size:.98rem;padding:14px 16px;background:#202c23;color:#cfe3d4}
+.scan-table td{padding:15px 16px;font-size:1.05rem;border-bottom:1px solid #26342a}
+.scan-row-name{display:block;font-size:1.08rem;line-height:1.4;margin-bottom:5px}
+.scan-row-note{display:block;margin-top:5px;color:var(--gold);font-size:.92rem}
+.scan-row .small-btn{display:block;margin-top:8px;border-radius:999px}
+.scan-state{padding:.34rem .85rem;font-size:.95rem}
+.scan-empty{padding:36px 20px;font-size:1.1rem;border-radius:14px}
+/* 陌生码编辑卡：扫到立刻出现，改名/品类/备注一排搞定 */
+.unknown-editor{display:grid;grid-template-columns:1.2fr .8fr 1.4fr auto;gap:12px;align-items:end;margin:6px 0 14px;padding:16px 18px;border:1px solid #7a3b34;border-radius:14px;background:#2b1a18}
+.unknown-editor-head{grid-column:1/-1;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.unknown-editor-head strong{color:#ffb3ad;font-size:1.12rem}
+.unknown-editor-head span{color:#e8c8c4}
+.unknown-editor label{display:grid;gap:6px;color:#e8c8c4;font-size:.95rem}
+.unknown-editor input,.unknown-editor select{width:100%;background:#1d1210;border-color:#6e3a36;color:#fff0ee}
+.unknown-editor button{min-height:48px;border-radius:10px;padding:.6rem 1.2rem}
+/* 其他页表格统一宽松 */
+.table-wrap{border-radius:14px;background:#151d17}
+th,td{padding:13px 14px}
+th{font-size:.95rem}
+.ledger-categories button,.inventory-categories button{border-radius:999px;padding:9px 17px}
+.ledger-categories button[aria-pressed="true"],.inventory-categories button[aria-pressed="true"]{font-weight:800}
+.more-functions,.scan-secondary{width:min(1240px,calc(100% - 44px));margin:0 auto}
+.more-functions>summary,.scan-secondary>summary{border-radius:12px;padding:12px 16px}
+.scan-secondary{width:auto;margin-top:18px}
+.feedback{border-radius:12px;padding:13px 18px;font-size:1rem}
+@media(max-width:900px){.unknown-editor{grid-template-columns:1fr 1fr}.unknown-editor button{grid-column:1/-1}}
+@media(max-width:710px){
+  .sheet{padding:18px 12px 32px}.floor-head{padding:18px 12px 4px}
+  .scan-protagonist{width:calc(100% - 16px);padding:18px 14px;border-radius:16px}
+  .scanner .scan-main-input{height:70px;font-size:1.45rem}
+  .scan-main-btn{min-height:70px;padding:8px 18px}
+  .unknown-editor{grid-template-columns:1fr}
+  .bar{padding:8px 12px}
+}
