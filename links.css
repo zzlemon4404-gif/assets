@@ -7,8 +7,8 @@
 #scanner{overflow-x:auto}
 .scan-split{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(310px,.95fr);gap:28px;align-items:start;min-width:680px}
 .scan-left,.scan-right{min-width:0}
-.scan-brand-line{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px;font-size:1.02rem}
-.scan-brand-line input{width:140px;margin-left:6px}
+.scan-status-line{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px;font-size:1.02rem}
+.scan-close{min-width:44px;min-height:44px;padding:.4rem .6rem;line-height:1}
 .scan-stranger{color:var(--gold);font-weight:700}
 .scan-code-row{display:flex;align-items:flex-start;gap:12px;flex-wrap:nowrap}
 .scan-code-label{display:grid;gap:6px;color:var(--soft);font-size:.89rem}

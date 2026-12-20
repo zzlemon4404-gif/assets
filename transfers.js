@@ -25,7 +25,7 @@ function undoLast() {
   save();
   show(page);
   if (detail.open && detailZone) renderDetails();
-  if (page==='floor' && zone==='checkout') {
+  if (page==='floor' && zone==='checkout' && scannerOpen) {
     scanNotice=null;
     renderScanner();
     focusScanner();
