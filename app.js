@@ -246,7 +246,7 @@ function scanRowsView(){
 function scanSummaryView(){
   const rows=stock.scanRows??[];
   const unknown=(stock.pending??[]).length;
-  const diffs=products.filter(p=>{const a=totals(stock,p).amount;return p.expected==null||a===null||a!==p.expected}).length+unknown;
+  const diffs=Store.sync(stock).items.filter(o=>o.r[0]!=='相符').length;
   return '<div class="scan-summary"><span>已扫记录 <b>'+rows.length+'</b> 行</span><span class="'+(unknown?'scan-summary-red':'')+'">陌生码 <b>'+unknown+'</b> 款</span><span>和账面不一样 <b>'+diffs+'</b> 款</span>'+btn('去差异对账看多了少了','reconciliation','','primary')+'</div>';
 }
 function checkoutView(){
@@ -294,9 +294,9 @@ let scanNotice=null;
 function suggestOver(){
   const p=item(draft?.id),node=$('scan-over');if(!p||!node)return;
   const input=Stock.quantity(draft.qty),existing=unassigned(stock,p.id),adjusted=currentExpected(stock,p);
-  const total=(totals(stock,p).amount??0)-existing+(input??0);
+  const total=stock.ledger?(Stock.roundCount(stock,p.id)??0)+(input??0):(totals(stock,p).amount??0)-existing+(input??0);
   node.hidden=adjusted==null||input===null||total<=adjusted;
-  node.innerHTML=`<span class="status-chip over">超实际库存</span> 即使重录未放置数量，累计已录 ${total} 件也超过实际库存 ${adjusted} 件。请核对数量。`;
+  node.innerHTML=`<span class="status-chip over">超实际库存</span> 本轮累计已录 ${total} 件也超过实际库存 ${adjusted} 件。请核对数量。`;
 }
 function beginScan(code){
   code=String(code||'').trim().slice(0,40);if(!code)return;
@@ -314,10 +314,10 @@ function beginScan(code){
     flash('陌生码已记一行 · 未匹配累计 '+pending.qty+' 件',true,false);return;
   }
   missing='';
-  const row=Stock.recordUnassigned(stock,p.id,1,unassigned(stock,p.id)?'append':'scan');
+  const row=stock.ledger?Stock.recordRoundScan(stock,p.id,1):Stock.recordUnassigned(stock,p.id,1,unassigned(stock,p.id)?'append':'scan');
   if(!row){flash('数量超出范围。',true);return;}
   draft={id:p.id,qty:1,repeat:false};scanEdit=scanEditFromProduct(p);scanEditKey='id:'+p.id;scanEditDirty=false;
-  const total=totals(stock,p).amount,expected=currentExpected(stock,p);
+  const total=stock.ledger?row.after:totals(stock,p).amount,expected=currentExpected(stock,p);
   scanNotice=expected!=null&&total>expected?{type:'over',text:`${p.name}累计已录 ${total} 件，超过账面 ${expected} 件，已进差异对账。`}:null;
   recordScanRow({code:p.code,name:p.name,category:stock.productCategories?.[p.id]||p.category,cumulative:total,book:expected,unknown:false,logTime:row.time});
   rememberUndo([row]);save();
@@ -326,12 +326,12 @@ function beginScan(code){
 }
 function submitScan(action){
   if(!draft)return;
-  const row=Stock.recordUnassigned(stock,draft.id,draft.qty,unassigned(stock,draft.id)?'append':'scan');
+  const row=stock.ledger?Stock.recordRoundScan(stock,draft.id,draft.qty):Stock.recordUnassigned(stock,draft.id,draft.qty,unassigned(stock,draft.id)?'append':'scan');
   if(!row){flash('请输入 1 到 99999 件，并核对录入方式。',true);return;}
-  const p=item(draft.id),total=totals(stock,p).amount,expected=currentExpected(stock,p);
+  const p=item(draft.id),total=stock.ledger?row.after:totals(stock,p).amount,expected=currentExpected(stock,p);
   scanNotice=expected!=null&&total>expected?{type:'over',text:`${p.name}累计已录 ${total} 件，超过账面 ${expected} 件，已进差异对账。`}:null;
   recordScanRow({code:p.code,name:p.name,category:stock.productCategories?.[p.id]||p.category,cumulative:total,book:expected,unknown:false,logTime:row.time});
-  rememberUndo([row]);draft=null;resetScanEdit();renderScanner();renderFloor();focus('barcode');flash(`已手动追加，未分配 ${row.after} 件`,false,true);
+  rememberUndo([row]);draft=null;resetScanEdit();renderScanner();renderFloor();focus('barcode');flash(`已手动追加，本轮累计 ${total} 件`,false,true);
 }
 
 function openDialog(html){

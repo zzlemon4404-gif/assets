@@ -64,6 +64,20 @@ const Stock = (() => {
     const row={id,zone:null,before:before||null,after,mode,time:new Date().toISOString()};
     state.logs.unshift(row);return row;
   }
+  function roundCount(state,id){
+    return state.rounds?.at(-1)?.scanCounts?.[id]??null;
+  }
+  function recordRoundScan(state,id,value){
+    const round=state.rounds?.at(-1),n=quantity(value);
+    if(!round||round.archived||round.voided||!getItem(id)||!n)return null;
+    round.scanCounts??={};
+    const before=roundCount(state,id),after=(before??0)+n;
+    if(after>99999)return null;
+    round.scanCounts[id]=after;
+    const row={id,zone:null,before,after,qty:n,mode:before===null?'scan':'append',roundScan:true,time:new Date().toISOString()};
+    state.logs.unshift(row);
+    return row;
+  }
   function allocate(state,id,target,value,source=null){
     const n=quantity(value),available=source?count(state,id,source):unassigned(state,id);
     const before=target===null?unassigned(state,id):count(state,id,target);
@@ -101,7 +115,10 @@ const Stock = (() => {
     };
     const time=new Date().toISOString();
     for(const row of rows){
-      restore(row.id,row.zone,row.before);
+      if(row.roundScan){
+        const counts=state.rounds.at(-1).scanCounts;
+        if(row.before===null)delete counts[row.id];else counts[row.id]=row.before;
+      }else restore(row.id,row.zone,row.before);
       if(row.amount)restore(row.id,row.source,row.sourceBefore);
       const log={id:row.id,mode:'undo',original:row.mode,time,zone:row.zone,before:row.after,after:row.before};
       if(row.amount)Object.assign(log,{zone:row.source,source:row.zone,amount:row.amount});
@@ -166,7 +183,7 @@ const Stock = (() => {
     state.pending.unshift({code,qty,time:new Date().toISOString()});
     return true;
   }
-  return {zones,products,categories,initial,withInventoryExample,count,quantity,commit,totals,coverage,match,deferCode,locations,unassigned,recordUnassigned,allocate,transferBatch,undoEntries,expectedAt,currentExpected,addHold,applyHold,closeHold};
+  return {zones,products,categories,initial,withInventoryExample,count,quantity,commit,totals,coverage,match,deferCode,locations,unassigned,recordUnassigned,roundCount,recordRoundScan,allocate,transferBatch,undoEntries,expectedAt,currentExpected,addHold,applyHold,closeHold};
 })();
 
 if(typeof module!=='undefined') module.exports=Stock;

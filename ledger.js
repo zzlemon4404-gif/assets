@@ -156,11 +156,13 @@ function deleteLedgerCategory(nameToDelete){
   save();renderLedger();showLedgerCategoryManager();flash('品类「'+nameToDelete+'」和里面 '+victims.length+' 款物品已删除');
 }
 function setLedgerActual(p,target){
-  const current=totals(stock,p).amount??0;
+  const before=totals(stock,p).amount,current=before??0;
   let delta=target-current;
-  if(!delta&&totals(stock,p).amount!==null)return;
+  if(!delta&&before!==null)return;
   stock.counts[p.id]??={};stock.unassigned??={};
-  if(delta>0){
+  if(before===null&&target===0){
+    stock.counts[p.id][p.locations?.[0]||'racket']=0;
+  }else if(delta>0){
     const counted=locations(stock,p).filter(z=>count(stock,p.id,z)!==null);
     if(counted.length)stock.counts[p.id][counted[0]]+=delta;
     else if(unassigned(stock,p.id)>0)stock.unassigned[p.id]+=delta;
@@ -177,7 +179,7 @@ function setLedgerActual(p,target){
       stock.counts[p.id][z]=n-take;remove-=take;
     }
   }
-  stock.logs.unshift({id:p.id,zone:null,before:totals(stock,p).amount===null?null:current,after:target,mode:'edit',time:new Date().toISOString()});
+  stock.logs.unshift({id:p.id,zone:null,before,after:target,mode:'edit',time:new Date().toISOString()});
 }
 function showLedgerEditProduct(id){
   if(!requireLedgerEdit())return;
@@ -190,7 +192,7 @@ function showLedgerEditProduct(id){
     <form id="ledger-edit-form" class="ledger-edit-form">
       <label class="wide">品名<input name="name" maxlength="80" value="${safe(p.name)}" required></label>
       <label>品类<select name="category" required>${options.map(c=>opt(c,currentCategory)).join('')}</select></label>
-      <label>账面库存（件）<input name="actual" inputmode="numeric" maxlength="5" value="${actual??''}" required></label>
+      <label>实际库存（件）<input name="actual" inputmode="numeric" maxlength="5" value="${actual??''}" required></label>
       <label>零售价<input name="retail" inputmode="decimal" value="${p.retail??''}" required></label>
       <label>门店会员价（可不填）<input name="memberPrice" inputmode="decimal" value="${p.memberPrice??''}"></label>
       <label>进货价（可不填）<input name="cost" inputmode="decimal" value="${p.cost??''}"></label>
@@ -216,7 +218,7 @@ function saveLedgerEditProduct(form,id){
   const error=message=>{$('ledger-edit-error').textContent=message;};
   if(!nameValue)return error('品名不能为空。');
   if(!stockCategories().includes(category)&&!ledgerCategoryOptions(products).includes(category))return error('请选择品类。');
-  if(actual===null)return error('账面库存请输入 0 到 99999 的整数。');
+  if(actual===null)return error('实际库存请输入 0 到 99999 的整数。');
   if(!Number.isFinite(retail)||retail<0)return error('请核对零售价。');
   if(cost!==null&&(!Number.isFinite(cost)||cost<0))return error('请核对进货价。');
   if(memberPrice!==null&&(!Number.isFinite(memberPrice)||memberPrice<0))return error('请核对门店会员价。');
@@ -296,9 +298,8 @@ function ledgerComparison(matches,batches){
 function ledgerImportedStock(matches){
   /* 导入的账面库存按软件格式直接展现：不带实际库存、不带差异，对比在后面标签 */
   const rows=matches.map(p=>{
-    const t=totals(stock,p);
-    /* 当前页显示更改后的信息；冻结价只管差异金额，原价在原库存记录里 */
-    return {p,actual:t.amount,retail:p.retail,cost:p.cost,memberPrice:p.memberPrice??null};
+    /* 这里显示导入的账面量，不读可编辑的实际库存。 */
+    return {p,actual:p.expected,retail:p.retail,cost:p.cost,memberPrice:p.memberPrice??null};
   });
   const qty=rows.reduce((n,r)=>n+(r.actual??0),0);
   const amount=rows.reduce((n,r)=>n+(r.actual??0)*(r.retail||0),0);
@@ -360,10 +361,10 @@ function renderLedger(){
     const a=ledgerReview.catalog;
     const skipped=(ledgerReview.errors||[]).length;
     const actQty=a.reduce((n,p)=>n+(p.actual??p.expected),0),actRetail=a.reduce((n,p)=>n+(p.actual??p.expected)*p.retail,0),actCost=a.reduce((n,p)=>n+(p.actual??p.expected)*(p.cost||0),0),bookQty=a.reduce((n,p)=>n+p.expected,0);
-    preview='<section class="ledger-review"><h2>导入预览 · '+safe(ledgerReview.name)+'</h2><p>'+a.length+' 款　账面库存 '+actQty+' 件　按账面库存算零售金额 '+Store.cash(actRetail)+'　按账面库存算进货金额 '+Store.cash(actCost)+'　（实际库存 '+bookQty+' 件，金额不在这里混算）　导入数量直接记账面库存，差异页对比实际库存（已有商品实际库存不变，新商品实际库存暂按导入数）。'+(skipped?'异常 '+skipped+' 行跳过，其余照常导入。':'')+'</p>'+
+    preview='<section class="ledger-review"><h2>导入预览 · '+safe(ledgerReview.name)+'</h2><p>'+a.length+' 款　账面库存 '+actQty+' 件　按账面库存算零售金额 '+Store.cash(actRetail)+'　按账面库存算进货金额 '+Store.cash(actCost)+'　（实际库存 '+bookQty+' 件，金额不在这里混算）　导入数量记为账面库存，差异页与本轮实盘对比；已有商品实际库存保留，新商品实际库存暂按导入数。'+(skipped?'异常 '+skipped+' 行跳过，其余照常导入。':'')+'</p>'+
     (skipped?'<details class="import-errors"><summary>异常 '+skipped+' 行，已跳过（点开看明细）</summary>'+ledgerReview.errors.map(e=>'<p>跳过 · '+safe(e)+'</p>').join('')+'</details>':'')+
     '<div class="actions">'+(a.length?'<button type="button" class="primary" data-action="ledger-confirm" '+(editable?'':'disabled title="仅查看不能导入，切到可更改"')+'>'+(skipped?'跳过异常行，确认导入其余':'确认导入')+'</button>':'')+btn('取消','ledger-cancel')+'</div>'+
-    '<div class="table-wrap"><table><thead><tr><th>品名 / 条码</th><th>品类</th><th>实际库存</th><th>账面库存</th><th>零售价</th><th>门店会员价</th><th>进货价</th></tr></thead><tbody>'+a.map(p=>'<tr><td>'+safe(p.name)+'<figure class="table-barcode">'+barcodeFigure(p.code)+'</figure></td><td>'+safe(categoryPathText(p.category))+'</td><td>'+p.expected+'</td><td>'+(p.actual??p.expected)+'</td><td>'+Store.cash(p.retail)+'</td><td>'+Store.cash(p.memberPrice??null)+'</td><td>'+Store.cash(p.cost)+'</td></tr>').join('')+'</tbody></table></div></section>';
+    '<div class="table-wrap"><table><thead><tr><th>品名 / 条码</th><th>品类</th><th>实际库存</th><th>账面库存</th><th>零售价</th><th>门店会员价</th><th>进货价</th></tr></thead><tbody>'+a.map(p=>'<tr><td>'+safe(p.name)+'<figure class="table-barcode">'+barcodeFigure(p.code)+'</figure></td><td>'+safe(categoryPathText(p.category))+'</td><td>'+(totals(stock,p).amount??p.actual??'—')+'</td><td>'+p.expected+'</td><td>'+Store.cash(p.retail)+'</td><td>'+Store.cash(p.memberPrice??null)+'</td><td>'+Store.cash(p.cost)+'</td></tr>').join('')+'</tbody></table></div></section>';
   }
   $('ledger').innerHTML=heading+
     (ledgerNotice?`<p role="status" class="callout">${safe(ledgerNotice)}</p>`:'')+

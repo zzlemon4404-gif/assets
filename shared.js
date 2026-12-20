@@ -19,17 +19,28 @@ const Store=(()=>{
   s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结实际库存 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
  }
  function restart(s,ledger){
+  const priorActual=s.ledger?s.counts:null, priorUnassigned=s.ledger?s.unassigned:null;
   const r=s.rounds.at(-1);if(!r.end){r.end=now();r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
   if(ledger){s.catalog=structuredClone(ledger.catalog);s.ledger={name:ledger.name,time:ledger.time,values:ledger.values};s.originalLedger=structuredClone({name:ledger.name,time:ledger.time,catalog:ledger.catalog,values:ledger.values});s.ledgerHistory=[ledger,...(s.ledgerHistory||[])];bind(s)}
-  s.scanRows=[];s.counts={};if(ledger)for(const p of s.catalog){if(p.actual==null)continue;const locs=p.locations?.length?p.locations:['racket'];s.counts[p.id]=Object.fromEntries(locs.map((z,i)=>[z,i?0:p.actual]))}s.pending=[];s.unassigned={};s.holdOffset=s.holds.length;s.previousHolds=[...(s.previousHolds||[]),...s.holds];s.holds=[];s.productNotes={};s.productCategories={};if(ledger){s.deletedCategories=[];s.customCategories=[];s.categoryRenames={}}start(s);sync(s)
+  s.scanRows=[];s.counts={};s.unassigned={};
+  if(ledger)for(const p of s.catalog){
+    if(priorActual&&Object.hasOwn(priorActual,p.id))s.counts[p.id]=structuredClone(priorActual[p.id]);
+    else if(p.actual!=null){
+      const locs=p.locations?.length?p.locations:['racket'];
+      s.counts[p.id]=Object.fromEntries(locs.map((z,i)=>[z,i?0:p.actual]));
+    }
+    if(priorUnassigned&&Object.hasOwn(priorUnassigned,p.id))s.unassigned[p.id]=priorUnassigned[p.id];
+  }
+  else if(priorActual){s.counts=priorActual;s.unassigned=priorUnassigned??{}}
+  s.pending=[];s.holdOffset=s.holds.length;s.previousHolds=[...(s.previousHolds||[]),...s.holds];s.holds=[];s.productNotes={};s.productCategories={};if(ledger){s.deletedCategories=[];s.customCategories=[];s.categoryRenames={}}start(s);sync(s)
  }
  function sync(s){
   const r=s.rounds.at(-1);if(r.archived||r.voided)return r;
   const old=new Map(r.items.map(o=>[o.code,o]));
   const list=s.catalog.map(p=>{
-   const t=Stock.totals(s,p),a=t.amount,e=p.expected;
-   const kind=e==null?'未匹配':a===null?'漏扫':t.diff===null?'待核':a>e?'盘盈':a<e?'盘亏':'相符';
-   const hint=kind==='待核'?(Stock.unassigned(s,p.id)?'先分配货位':t.coverage==='partial'?'其他货位未盘':'挂单待核实'):({相符:'数量一致',盘亏:'回架核对',盘盈:'查是否漏录入',漏扫:'一次未扫，需补扫',未匹配:'缺少实际库存记录'})[kind];
+   const t=Stock.totals(s,p),a=s.ledger?Stock.roundCount(s,p.id):t.amount,e=p.expected;
+   const kind=e==null?'未匹配':a===null?'漏扫':!s.ledger&&t.diff===null?'待核':a>e?'盘盈':a<e?'盘亏':'相符';
+   const hint=kind==='待核'?(Stock.unassigned(s,p.id)?'先分配货位':t.coverage==='partial'?'其他货位未盘':'挂单待核实'):({相符:'数量一致',盘亏:'回架核对',盘盈:'查是否漏录入',漏扫:'本轮未扫，保留原实际库存',未匹配:'缺少实际库存记录'})[kind];
    const frozen=r.frozenPrices?.[p.code];return {code:p.code,id:p.id,source:p.source,r:[kind,p.name,s.productCategories?.[p.id]||p.category,e,a,frozen?frozen.retail:p.retail,frozen?frozen.cost:p.cost,hint],memberPrice:p.memberPrice??null}
   });
   for(const u of s.pending)list.push({code:u.code,note:u.note||'',r:['未匹配',u.name||'待识别商品',u.category||'—',null,u.qty,null,null,'系统无此码']});

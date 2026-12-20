@@ -24,7 +24,7 @@ function parseImport(matrix,header,codeCol,qtyCol,name){
   values[id]=actual;
   /* 毛重及后面的列不要（图片等不存），只留货号和门店会员价 */
   const source=exportHeaders.map(h=>row[heads.indexOf(h.split(/[（(]/)[0])]??'');
-  catalog.push({name:title,code,category,categoryPath:categoryLevels(category),retail,cost,memberPrice:Number.isFinite(memberPrice)&&memberPrice>=0?memberPrice:null,style:val('货号')||prior?.style||'',id,expected:prior?.expected??actual,actual,locations:prior?.locations||[defaultArea(category)],source})
+  catalog.push({name:title,code,category,categoryPath:categoryLevels(category),retail,cost,memberPrice:Number.isFinite(memberPrice)&&memberPrice>=0?memberPrice:null,style:val('货号')||prior?.style||'',id,expected:actual,actual,locations:prior?.locations||[defaultArea(category)],source})
  });
  if(!catalog.length&&!errors.length)errors.push('未找到商品');
  return {values,catalog,errors,name}
@@ -164,7 +164,7 @@ function storeSku(){
   stock.pending=stock.pending.filter(u=>u.code!==code);
   products.push(p);stock.catalog.push(p);
   stock.productCategories??={};stock.productCategories[id]=p.category;if(pendingMeta.note){stock.productNotes??={};stock.productNotes[id]=pendingMeta.note;}
-  Stock.recordUnassigned(stock,id,n,'scan');
+  if(stock.ledger)Stock.recordRoundScan(stock,id,n);else Stock.recordUnassigned(stock,id,n,'scan');
   stock.logs.unshift({id,mode:'note',from:'陌生商品建档',to:p.name+' · '+code+' · 零售 '+retail+' · 进货 '+(cost??'未填'),time:new Date().toISOString()});
   for(const row of stock.scanRows??[])if(row.code===code&&row.unknown){row.name=p.name;row.category=p.category;row.note=pendingMeta.note||row.note||'';row.unknown=false;row.book=null;}
   missing='';resetScanEdit();save();renderScanner();renderFloor();focus('barcode');

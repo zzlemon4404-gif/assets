@@ -15,9 +15,9 @@ async function writeTable(items,archive){
  /* 旧数据 source 是 32 列：只取保留列，毛重(9,10)及图片以后丢掉，货号(11)会员价(12)留下 */
  const kept=o.source?.length>exportHeaders.length?[0,1,2,3,4,5,6,7,8,11,12].map(k=>o.source[k]??''):o.source??[];
  const line=Array.from({length:exportHeaders.length},(_,k)=>kept[k]??'');
- line[0]||='标品';line[1]=o.code;line[2]=title;line[3]=qty??'';/* 库存列用账面库存，未盘留空 */line[4]=price??'';line[5]=cost??'';line[8]=cat||line[8];line[9]||=o.id||'';if(o.memberPrice!=null)line[10]=o.memberPrice;
+ line[0]||='标品';line[1]=o.code;line[2]=title;line[3]=qty??'';/* 差异导出库存列为本轮实盘，未盘留空；常规导出为实际库存。 */line[4]=price??'';line[5]=cost??'';line[8]=cat||line[8];line[9]||=o.id||'';if(o.memberPrice!=null)line[10]=o.memberPrice;
  const diff=['相符','盘盈','盘亏'].includes(kind)?qty-exp:null;
- if(archive)line.push(diff??'待定',diff==null?'待定':+(price*diff).toFixed(2),diff==null?'待定':+(cost*diff).toFixed(2),qty??'未盘',mark,note,kind==='相符'?'无需审核':o.done?'已审核':'待审核');
+ if(archive)line.push(diff??'待定',diff==null?'待定':+(price*diff).toFixed(2),diff==null?'待定':+(cost*diff).toFixed(2),exp??'—',mark,note,kind==='相符'?'无需审核':o.done?'已审核':'待审核');
  rows.push(line)
  });
  const esc=s=>String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -25,4 +25,4 @@ async function writeTable(items,archive){
  add('xl/worksheets/sheet1.xml','<worksheet xmlns="'+sheet+'"><sheetData>'+rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((v,j)=>'<c r="'+col(j)+(i+1)+'" '+(typeof v==='number'?'><v>'+v+'</v>':'t="inlineStr"><is><t>'+esc(v)+'</t></is>')+'</c>').join('')+'</row>').join('')+'</sheetData></worksheet>');
  const a=document.createElement('a');a.href=URL.createObjectURL(await zip.generateAsync({type:'blob',compression:'DEFLATE'}));a.download=archive?'拾数盘点-差异明细.xlsx':'拾数盘点-库存.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
-document.addEventListener('click',e=>{if(e.target.closest('[data-export]')){const archive=!!document.querySelector('#desktop');writeTable(archive?round.items:stock.rounds.at(-1).items,archive)}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-export]')){const archive=!!document.querySelector('#desktop');writeTable(archive?round.items:stock.rounds.at(-1).items.map(o=>{const p=Stock.products.find(p=>p.id===o.id);if(!p)return o;const r=[...o.r];r[4]=Stock.totals(stock,p).amount;return {...o,r}}),archive)}});
