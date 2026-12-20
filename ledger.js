@@ -1,6 +1,6 @@
 'use strict';
 
-let ledgerCat='';let ledgerView='compare';
+let ledgerCat='';let ledgerView='stock';/* 默认先看导入的实际库存，不一上来对比 */
 let ledgerMode='round';
 let ledgerQuery='';
 let ledgerFilter='';
@@ -72,22 +72,47 @@ function ledgerComparison(matches,batches){
   return controls+ledgerTable(headers,rows);
 }
 
+
+function ledgerImportedStock(matches){
+  /* 导入的实际库存按软件格式直接展现：不带总库存、不带差异，对比在后面标签 */
+  const rows=matches.map(p=>{
+    const t=totals(stock,p),f=stock.rounds.at(-1).frozenPrices?.[p.code];
+    const retail=f?f.retail:p.retail,cost=f?f.cost:p.cost,actual=t.amount;
+    return {p,actual,retail,cost};
+  });
+  const qty=rows.reduce((n,r)=>n+(r.actual??0),0);
+  const amount=rows.reduce((n,r)=>n+(r.actual??0)*(r.retail||0),0);
+  const source=stock.ledger?.name?('导入文件：'+safe(stock.ledger.name)):'模拟数据（导入 Excel 后这里显示导入的实际库存）';
+  return `<p class="muted">${source}　共 ${rows.length} 款　实际库存 ${qty} 件　零售金额 ${Store.cash(amount)}</p>
+  <div class="table-wrap stock-table ledger-table"><table><thead><tr>
+    <th>品名</th><th>条码</th><th>款号</th><th>品类</th><th class="num">实际库存</th><th class="num">零售价</th><th class="num">进货价</th><th class="num">零售金额</th>
+  </tr></thead><tbody>${rows.map(({p,actual,retail,cost})=>`<tr data-ledger-sku="${p.id}">
+    <td class="product-name-cell">${btn(p.name,'ledger-product',p.id,'product-link')}</td>
+    <td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
+    <td class="code">${safe(p.id)}</td><td>${safe(productCategory(p))}</td>
+    <td class="num">${actual===null?'未盘':num(actual)}</td>
+    <td class="num">${Store.cash(retail)}</td><td class="num">${Store.cash(cost)}</td>
+    <td class="num">${actual===null?'—':Store.cash(actual*(retail||0))}</td></tr>`).join('')||
+    '<tr><td colspan="8" class="empty">当前筛选下没有商品</td></tr>'}</tbody></table></div>`;
+}
+
 function renderLedger(){
   const batches=ledgerBatches();
   const latest=batches[0];
   const heading=`<div class="screen-head"><h1 id="ledger-title" tabindex="-1">实际库存</h1>
-    <p class="page-purpose">这页干嘛：导入 Excel 记实际库存，和总库存比对。差异审核去差异对账。</p>
+    <p class="page-purpose">这页干嘛：导入 Excel 后先按软件格式看实际库存；要和总库存比对，点后面的比对标签。差异审核去差异对账。</p>
     <span class="muted">${stock.ledger?"本机导入":"模拟盘点"}</span>
     <label class="file-label primary-import">导入 Excel 表格<input id="ledger-file" type="file" accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values"></label>
     <button id="link-import" class="quiet small-btn">粘贴链接</button>
     <button data-export>导出表格</button>${btn('生成总结','ledger-summary')}</div>`;
   const tabs=`<div class="ledger-tabs">
-    ${[['compare','总库存 / 实际库存比对'],['detail','明细'],['history','导入记录']].map(([id,label])=>
+    ${[['stock','实际库存'],['compare','总库存 / 实际库存比对'],['detail','明细'],['history','导入记录']].map(([id,label])=>
       `<button data-action="ledger-view" data-id="${id}" aria-pressed="${id===ledgerView}">${label}</button>`).join('')}
     <select id="ledger-cat" aria-label="品类">${opt('',ledgerCat,'全部品类')}${stockCategories().map(v=>opt(v,ledgerCat)).join('')}</select>${ledgerQuery&&ledgerView!=='history'?btn(`搜索 ${ledgerQuery} · 清除`,'ledger-clear','','quiet'):''}</div>`;
   const q=ledgerQuery.toLowerCase();
   const matches=products.filter(p=>!ledgerCat||productCategory(p)===ledgerCat).filter(p=>[p.name,p.code,p.id,productCategory(p)].some(v=>v.toLowerCase().includes(q)));
   let body='';
+  if(ledgerView==='stock')body=ledgerImportedStock(matches);
   if(ledgerView==='compare')body=ledgerComparison(matches,batches);
   if(ledgerView==='detail'){
     const rows=matches.map(p=>{const f=stock.rounds.at(-1).frozenPrices?.[p.code],retail=f?f.retail:p.retail,cost=f?f.cost:p.cost;return {p,cells:[safe(productCategory(p)),num(p.expected),number(totals(stock,p).amount),totals(stock,p).diff==null?"待定":signed(totals(stock,p).diff),Store.cash(retail),Store.cash(cost),p.expected==null?"—":Store.cash(retail*p.expected)]}});
