@@ -350,3 +350,30 @@ button.category-drop-ready{background:#e6f2ec!important;border-color:var(--green
 /* 账面库存表格同样不要内部滚动条小框 */
 .ledger-table,.ledger-table:last-of-type,.original-record .ledger-table{max-height:none}
 #ledger .table-wrap{overflow-x:auto;overflow-y:visible}
+
+/* ================= 扫码页回调：别撑满整屏，紧凑一点方便平时盘货看记录 ================= */
+#scan{min-height:0;align-content:start}
+#scan .screen-head h1{font-size:1.25rem}
+#scan .screen-head .page-purpose{font-size:.86rem}
+#scan .scan-protagonist{width:min(1180px,100%);min-height:0;margin:10px auto 12px;padding:12px 14px;border-radius:12px}
+#scan .scan-main-head h2{font-size:1.05rem}
+#scan .scan-main-head small{font-size:.8rem}
+#scan .scan-compact-grid{gap:12px}
+#scan .scan-compact-input,#scan .scan-compact-editor,#scan .scan-compact-log{padding:10px 12px}
+#scan .scan-compact-editor{max-height:300px}
+#scan .scan-main-form{gap:8px;margin:0 0 8px}
+#scan .scanner .scan-main-input{height:46px;font-size:1.06rem;font-weight:600;padding:6px 12px;border-radius:8px}
+#scan .scan-main-btn{font-size:.95rem;min-height:46px;padding:6px 18px;border-radius:8px}
+#scan .scan-summary{gap:6px;margin:8px 0;font-size:.82rem}
+#scan .scan-summary span{padding:4px 9px}
+#scan .scan-summary button{font-size:.8rem;min-height:32px;padding:4px 11px}
+#scan .scan-metric-heading{font-size:.88rem;margin:0 0 6px}
+#scan .scan-metric-heading small{font-size:.74rem}
+#scan .scan-panel-metrics{padding-top:8px;margin-top:8px}
+#scan .scan-bar-line{height:18px;font-size:.78rem;grid-template-columns:66px minmax(0,1fr) 42px}
+#scan .scan-bar-track,#scan .scan-distribution{height:6px}
+#scan .scan-distribution-labels{font-size:.76rem;margin-top:6px}
+#scan .scan-tools-top button{min-height:30px!important;padding:3px 9px!important;font-size:.78rem!important}
+#scan .scan-compact-log{flex:0 1 auto;min-height:0;margin-top:10px}
+#scan .scan-table-wrap{flex:0 1 auto;max-height:none}
+#scan .scan-table th,#scan .scan-table td{padding:7px 10px;font-size:.86rem;line-height:1.25}
