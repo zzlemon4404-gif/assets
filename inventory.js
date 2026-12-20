@@ -212,12 +212,26 @@ function inventoryRow(r,index){
     </tr>${open?inventoryHistory(r):''}`;
 }
 
+function inventoryKpis(rows){
+  const sum=k=>rows.reduce((n,r)=>n+(r[k]??0),0);
+  const diff=rows.reduce((n,r)=>n+(r.diff??0),0);
+  const counted=rows.filter(r=>r.at!=null).length;
+  const fmt=n=>n.toLocaleString('zh-CN');
+  return `<div class="kpi-row" aria-label="库存汇总">
+    <div class="kpi-card"><span>商品款数</span><strong>${fmt(rows.length)}</strong><small class="muted">当前筛选结果</small></div>
+    <div class="kpi-card"><span>账面库存</span><strong>${fmt(sum('expected'))}</strong><small class="muted">件</small></div>
+    <div class="kpi-card"><span>实际库存</span><strong>${fmt(sum('at'))}</strong><small class="muted">已录 ${counted} 款</small></div>
+    <div class="kpi-card"><span>差异件数</span><strong class="${diff>0?'up':diff<0?'down':''}">${diff>0?'+':''}${fmt(diff)}</strong><small class="muted">实际 − 账面</small></div>
+  </div>`;
+}
+
 function renderInventory(){
   const rows=stockRows();
   const visibleKeys=new Set(rows.map(row=>row.key));
   for(const id of checkedStock)if(!visibleKeys.has(id))checkedStock.delete(id);
   if(!rows.some(r=>r.key===activeStockRow))activeStockRow='';
   $('inventory').innerHTML=`<div class="screen-head"><h1 id="inventory-title" tabindex="-1">实际库存</h1><p class="page-purpose">这页干嘛：看实际库存、维护货位对应；点品名可改名保存，拖商品行到上方品类按钮就能归类。账面库存在账面库存页导入比对，差异去差异对账审核。</p><span class="muted">${stock.ledger?"本机导入":"模拟数据"}</span><button data-export>导出表格</button><button id="places">货位对应</button></div>
+    ${inventoryKpis(rows)}
     <div class="inventory-tools">
       <div class="inventory-categories" aria-label="按品类筛选">
         ${['',...stockCategories()].map(c=>`<button type="button" data-action="stock-category-filter" data-id="${safe(c)}" aria-pressed="${categoryFilter===c}">${safe(c||'全部')}</button>`).join('')}
