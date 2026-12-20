@@ -20,7 +20,7 @@ const Store=(()=>{
  function restart(s,ledger){
   const r=s.rounds.at(-1);if(!r.end){r.end=now();r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
   if(ledger){s.catalog=structuredClone(ledger.catalog);s.ledger={name:ledger.name,time:ledger.time,values:ledger.values};s.originalLedger=structuredClone({name:ledger.name,time:ledger.time,catalog:ledger.catalog,values:ledger.values});s.ledgerHistory=[ledger,...(s.ledgerHistory||[])];bind(s)}
-  s.counts={};if(ledger)for(const p of s.catalog){if(p.actual==null)continue;const locs=p.locations?.length?p.locations:['racket'];s.counts[p.id]=Object.fromEntries(locs.map((z,i)=>[z,i?0:p.actual]))}s.pending=[];s.unassigned={};s.holdOffset=s.holds.length;s.previousHolds=[...(s.previousHolds||[]),...s.holds];s.holds=[];s.productNotes={};s.productCategories={};start(s);sync(s)
+  s.counts={};if(ledger)for(const p of s.catalog){if(p.actual==null)continue;const locs=p.locations?.length?p.locations:['racket'];s.counts[p.id]=Object.fromEntries(locs.map((z,i)=>[z,i?0:p.actual]))}s.pending=[];s.unassigned={};s.holdOffset=s.holds.length;s.previousHolds=[...(s.previousHolds||[]),...s.holds];s.holds=[];s.productNotes={};s.productCategories={};if(ledger)s.deletedCategories=[];start(s);sync(s)
  }
  function sync(s){
   const r=s.rounds.at(-1);if(r.archived||r.voided)return r;

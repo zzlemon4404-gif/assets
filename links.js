@@ -1,7 +1,8 @@
 'use strict';
 function defaultArea(cat){return ({服装:'apparel',鞋:'shoes',其他:'bags'})[cat]||'racket'}
 function groupOf(value){
- return categories.find(t=>t!=='其他'&&value.includes(t))||(/袜|手胶/.test(value)?'配件':/上衣|裤|羽绒|短袖/.test(value)?'服装':'其他')
+ const t=String(value||'');
+ return autoCategoryByName(t)||stockCategories().find(c=>c===t)||categories.map(categoryDisplayName).find(c=>t.includes(c))||categoryDisplayName('其他')
 }
 function parseImport(matrix,header,codeCol,qtyCol,name){
  const heads=matrix[header].map(h=>String(h||'').split(/[（(]/)[0].trim());
@@ -15,7 +16,7 @@ function parseImport(matrix,header,codeCol,qtyCol,name){
   const error=!/^[a-zA-Z0-9._-]{4,40}$/.test(code)||/^9{3,}$/.test(code)?'条码不全或占位码':seen.has(code)?'条码重复':!raw||!Number.isSafeInteger(actual)||actual<0||actual===999?'库存缺失、负数或 999 占位':!title?'缺少商品名称':![retail,cost].every(v=>Number.isFinite(v)&&v>=0)?'请核对零售价和进货价':'';
   if(error){errors.push('第 '+(header+i+2)+' 行 · '+code+' · '+error);return}
   seen.add(code);
-  const category=groupOf(val('店内末级品类','系统末级品类','品类')||prior?.category||title);
+  const category=autoCategoryByName(title)||groupOf(val('店内末级品类','系统末级品类','品类')||prior?.category||title);
   const id=prior?.id||'SKU-'+code;
   values[id]=actual;
   const source=Array.from({length:32},(_,j)=>row[heads.indexOf(exportHeaders[j].split(/[（(]/)[0])]??'');
@@ -158,7 +159,7 @@ function storeSku(){
   const p={id,code,brand:String(f.brand).trim(),scanName:String(f.name).trim(),
     name:[f.brand,f.name,f.size,f.color].map(v=>String(v||'').trim()).filter(Boolean).join(' '),
     color:String(f.color).trim(),size:String(f.size).trim(),style:String(f.style).trim(),
-    retail,cost,expected:null,category:f.category,locations:[defaultArea(f.category)]};
+    retail,cost,expected:null,category:autoCategoryByName(f.name)||f.category,locations:[defaultArea(autoCategoryByName(f.name)||f.category)]};
   const prev=stock.pending.find(u=>u.code===code)?.qty||0;
   if(n+prev>99999){scanTip('件数超出范围，请核对');return;}
   stock.pending=stock.pending.filter(u=>u.code!==code);

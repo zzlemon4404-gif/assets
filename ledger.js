@@ -72,14 +72,18 @@ function ledgerCategoryError(value,except=''){
 function showLedgerCategoryManager(){
   if(!requireLedgerEdit())return;
   const custom=stock.customCategories??[];
+  const present=[...new Set(products.map(p=>productCategory(p)).filter(Boolean))];
+  const all=[...new Set([...stockCategories(),...present])];
   openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">管理品类</h1>${btn('关闭','close-detail')}</div>
     <div class="dialog-body ledger-category-manager">
-    <p class="muted">固定品类：${categories.map(safe).join('、')}。自定义品类可以添加、改名、删除；改名后已归到该品类的商品一起改，删除后这些商品回到原品类。</p>
+    <p class="muted">所有品类都能改名和删除：改名后该品类商品一起改；按「删除品类及物品」并两次确认后，该品类和里面的物品全部消失，不能撤销。商品也可按品名关键词自动归类（球拍、羽毛球线、鞋、服装、袜子手胶等配件）。</p>
+    <div class="custom-cat-add">${btn('按品名自动归类全部商品','ledger-cat-auto','','primary')}</div>
     <div class="custom-cat-add"><label>新品类<input id="ledger-new-cat" maxlength="16" placeholder="比如：训练用品"></label>${btn('添加品类','ledger-cat-add-submit','','primary')}</div>
-    ${custom.length?custom.map(c=>`<div class="custom-cat-row" data-cat="${safe(c)}">
-      <input value="${safe(c)}" maxlength="16" aria-label="自定义品类名称">
-      ${btn('改名','ledger-cat-rename',c)}${btn('删除','ledger-cat-delete',c,'danger-outline')}</div>`).join('')
-      :'<p class="muted">还没有自定义品类。</p>'}
+    ${all.length?all.map(c=>{const n=products.filter(p=>productCategory(p)===c).length;const isCustom=custom.includes(c);return `<div class="custom-cat-row" data-cat="${safe(c)}">
+      <input value="${safe(c)}" maxlength="16" aria-label="品类名称">${btn('改名','ledger-cat-rename',c)}
+      <span class="muted">${n} 款物品</span>
+      ${btn('删除品类及物品','ledger-cat-delete',c,'danger-outline')}</div>`}).join('')
+      :'<p class="muted">没有品类了。</p>'}
     <p id="ledger-cat-error" class="warn" role="alert"></p></div>`);
   focus('ledger-new-cat');
 }
@@ -88,7 +92,9 @@ function addLedgerCategory(){
   const value=$('ledger-new-cat')?.value.trim()||'';
   const error=ledgerCategoryError(value);
   if(error){$('ledger-cat-error').textContent=error;return;}
-  (stock.customCategories??=[]).push(value);
+  stock.deletedCategories=(stock.deletedCategories??[]).filter(c=>c!==value);
+  if(stock.categoryRenames)delete stock.categoryRenames[value];
+  if(!categories.includes(value))(stock.customCategories??=[]).push(value);
   ledgerCat=value;
   save();renderLedger();showLedgerCategoryManager();flash('品类已添加：'+value);
 }
@@ -99,27 +105,55 @@ function renameLedgerCategory(oldName){
   if(value===oldName){flash('品类名称没变');return;}
   const error=ledgerCategoryError(value,oldName);
   if(error){$('ledger-cat-error').textContent=error;return;}
+  stock.deletedCategories=(stock.deletedCategories??[]).filter(c=>c!==value);
+  const renames=stock.categoryRenames??={};
+  const base=Object.keys(renames).find(k=>renames[k]===oldName)||(categories.includes(oldName)?oldName:null);
+  if(base){if(value===base)delete renames[base];else renames[base]=value;}
   stock.customCategories=(stock.customCategories??[]).map(c=>c===oldName?value:c);
   for(const id of Object.keys(stock.productCategories??{}))if(stock.productCategories[id]===oldName)stock.productCategories[id]=value;
   for(const p of products)if(p.category===oldName)p.category=value;
   if(ledgerCat===oldName)ledgerCat=value;
+  if(typeof categoryFilter!=='undefined'&&categoryFilter===oldName)categoryFilter=value;
   stock.logs.unshift({id:'',zone:null,mode:'category',from:oldName,to:value,time:new Date().toISOString()});
   save();renderLedger();showLedgerCategoryManager();flash('品类已改名：'+oldName+' → '+value);
 }
+function autoClassifyAllProducts(){
+  if(!requireLedgerEdit())return;
+  if(!window.confirm('按品名关键词重新归类全部 '+products.length+' 款商品？手动改过的品类也会被覆盖，认不出关键词的归到「'+categoryDisplayName('其他')+'」。'))return;
+  let changed=0;
+  for(const p of products){
+    const cat=autoCategoryByName(p.name)||categoryDisplayName('其他');
+    if(productCategory(p)!==cat)changed++;
+    p.category=cat;(stock.productCategories??={})[p.id]=cat;
+  }
+  stock.logs.unshift({id:'',zone:null,mode:'category',from:'按品名自动归类',to:'共 '+products.length+' 款，改了 '+changed+' 款',time:new Date().toISOString()});
+  save();renderLedger();showLedgerCategoryManager();flash('已按品名自动归类：共 '+products.length+' 款，改了 '+changed+' 款');
+}
 function deleteLedgerCategory(nameToDelete){
   if(!requireLedgerEdit())return;
-  if(!window.confirm('删除自定义品类「'+nameToDelete+'」？已归到这个品类的商品会回到原品类。'))return;
-  stock.customCategories=(stock.customCategories??[]).filter(c=>c!==nameToDelete);
-  for(const p of products){
-    if(stock.productCategories?.[p.id]===nameToDelete){
-      if(p.category===nameToDelete)stock.productCategories[p.id]='其他';
-      else delete stock.productCategories[p.id];
-    }
-    if(p.category===nameToDelete)p.category='其他';
+  const victims=products.filter(p=>productCategory(p)===nameToDelete);
+  if(!window.confirm('删除品类「'+nameToDelete+'」？里面 '+victims.length+' 款物品会全部消失。'))return;
+  if(!window.confirm('再确认一次：真的删除「'+nameToDelete+'」和里面 '+victims.length+' 款物品吗？删了不能撤销。'))return;
+  const ids=new Set(victims.map(p=>p.id)),codes=new Set(victims.map(p=>p.code));
+  for(let i=products.length-1;i>=0;i--)if(ids.has(products[i].id))products.splice(i,1);
+  if(stock.catalog)stock.catalog=stock.catalog.filter(p=>!ids.has(p.id));
+  for(const id of ids){
+    delete stock.counts?.[id];delete stock.unassigned?.[id];
+    delete stock.productCategories?.[id];delete stock.productNotes?.[id];
+    if(stock.ledger?.values)delete stock.ledger.values[id];
   }
+  stock.holds=(stock.holds??[]).filter(h=>!ids.has(h.id));
+  const frozen=stock.rounds?.at(-1)?.frozenPrices;
+  if(frozen)for(const code of codes)delete frozen[code];
+  stock.customCategories=(stock.customCategories??[]).filter(c=>c!==nameToDelete);
+  const renames=stock.categoryRenames??={};
+  const base=Object.keys(renames).find(k=>renames[k]===nameToDelete)||(categories.includes(nameToDelete)?nameToDelete:null);
+  if(base)delete renames[base];
+  stock.deletedCategories=[...new Set([...(stock.deletedCategories??[]),nameToDelete,...(base?[base]:[])])];
   if(ledgerCat===nameToDelete)ledgerCat='';
-  stock.logs.unshift({id:'',zone:null,mode:'category',from:nameToDelete,to:'已删除',time:new Date().toISOString()});
-  save();renderLedger();showLedgerCategoryManager();flash('品类已删除：'+nameToDelete);
+  if(typeof categoryFilter!=='undefined'&&categoryFilter===nameToDelete)categoryFilter='';
+  stock.logs.unshift({id:'',zone:null,mode:'category',from:nameToDelete,to:'已删除品类及 '+victims.length+' 款物品',time:new Date().toISOString()});
+  save();renderLedger();showLedgerCategoryManager();flash('品类「'+nameToDelete+'」和里面 '+victims.length+' 款物品已删除');
 }
 function setLedgerActual(p,target){
   const current=totals(stock,p).amount??0;
@@ -356,6 +390,7 @@ function ledgerAction(action,id){
   if(action==='ledger-cat-add-submit'){addLedgerCategory();return;}
   if(action==='ledger-cat-rename'){renameLedgerCategory(id);return;}
   if(action==='ledger-cat-delete'){deleteLedgerCategory(id);return;}
+  if(action==='ledger-cat-auto'){autoClassifyAllProducts();return;}
   if(action==='ledger-edit-product'){showLedgerEditProduct(id);return;}
   if(action==='ledger-cancel'){cancelLedgerAction();return;}
   if(action==='ledger-confirm'&&ledgerReview){

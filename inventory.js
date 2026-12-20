@@ -7,7 +7,22 @@ const statusStyles = {'未盘':'unseen','已盘':'done','超实际库存':'over'
 const chip = text => `<span class="status-chip ${statusStyles[text]}">${text}</span>`;
 const opt = (value,current,label=value) => `<option value="${safe(value)}" ${value===current?'selected':''}>${safe(label)}</option>`;
 const num = n => n===null?'—':n.toLocaleString('zh-CN');
-const stockCategories = () => [...categories,...(stock.customCategories??[])];
+const categoryDisplayName = base => stock.categoryRenames?.[base]||base;
+const stockCategories = () => [...new Set([...categories.filter(c=>!(stock.deletedCategories??[]).includes(c)&&!(stock.deletedCategories??[]).includes(categoryDisplayName(c))).map(categoryDisplayName),...(stock.customCategories??[])])].filter(c=>!(stock.deletedCategories??[]).includes(c));
+/* 按品名关键词自动归类：顺序从具体到宽泛，认不出返回空 */
+function autoCategoryByName(name){
+  const t=String(name||'');
+  const rules=[
+    [/羽毛球线|球线|拍线|线管/,'羽毛球线'],
+    [/羽毛球拍|球拍|拍框|空拍/,'球拍'],
+    [/鞋垫|鞋带|袜|手胶|握把|护腕|护膝|护踝|护肘|头带|发带|毛巾|水壶|水杯|球包|拍包|背包|手提包|减震器|护线管|胶带|腕带/,'配件'],
+    [/鞋|靴/,'鞋'],
+    [/上衣|T恤|短袖|长袖|外套|夹克|卫衣|背心|裤|裙|球服|运动服|羽绒|衣服|服装/,'服装'],
+    [/羽毛球|球筒|训练球/,'其他'],
+  ];
+  for(const [re,base] of rules)if(re.test(t))return categoryDisplayName(base);
+  return '';
+}
 const productCategory = product => stock.productCategories?.[product.id]??product.category;
 const countedLocations = product => locations(stock,product).filter(id=>count(stock,product.id,id)!==null);
 
@@ -231,7 +246,9 @@ function saveInventoryDialog(form){
   const log=(product,from,to)=>stock.logs.unshift({id:product,zone:null,mode:'category',from,to,time:new Date().toISOString()});
   if(mode==='stock-add-category'){
     if(!value||stockCategories().includes(value))return error('请输入一个新的品类名称。');
-    (stock.customCategories??=[]).push(value);
+    stock.deletedCategories=(stock.deletedCategories??[]).filter(c=>c!==value);
+    if(stock.categoryRenames)delete stock.categoryRenames[value];
+    if(!categories.includes(value))(stock.customCategories??=[]).push(value);
   }else if(mode==='stock-category'||mode==='stock-batch-category'){
     if(!stockCategories().includes(value))return error('请选择品类。');
     const overrides=stock.productCategories??={};

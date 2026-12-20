@@ -178,7 +178,7 @@ function barcodeFigure(code){
 }
 function scanField(label,key,extra=''){
   const f=ensureScanEdit();
-  if(key==='category')return '<label class="scan-field">'+label+'<select data-scan-field="category">'+(categories.includes(f.category)?categories:[f.category,...categories]).map(c=>opt(c,f.category)).join('')+'</select></label>';
+  if(key==='category'){const cats=stockCategories();return '<label class="scan-field">'+label+'<select data-scan-field="category">'+(cats.includes(f.category)?cats:[f.category,...cats]).map(c=>opt(c,f.category)).join('')+'</select></label>';}
   return '<label class="scan-field '+extra+'">'+label+'<input data-scan-field="'+key+'" value="'+safe(f[key])+'" autocomplete="off" placeholder="点此修改"'+(['retail','cost'].includes(key)?' inputmode="decimal"':'')+'></label>';
 }
 function scanRight(){
