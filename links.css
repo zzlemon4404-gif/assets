@@ -318,3 +318,61 @@ th{font-size:.95rem}
 .scan-page .scan-protagonist{margin-top:14px}
 .scan-page .more-settings{width:min(1240px,calc(100% - 44px));margin:0 auto 18px}
 @media(max-width:710px){.scan-page .more-settings{width:calc(100% - 16px)}}
+
+/* Compact desktop scan workspace. Scoped to the existing scan page only. */
+#scan .screen-head{align-items:center;gap:10px;margin-bottom:6px}
+#scan .screen-head h1{font-size:1.12rem;margin:0}
+#scan .screen-head .page-purpose{margin:2px 0;font-size:.78rem}
+#scan .screen-head button{min-height:30px;padding:3px 10px;font-size:.8rem}
+#scan .scan-protagonist{width:min(1240px,100%);box-sizing:border-box;margin:0 auto;padding:12px 14px;border-radius:8px}
+#scan .scan-main-head{gap:10px;margin:0 0 7px;padding:0 0 7px}
+#scan .scan-main-head h2{font-size:1.05rem;margin:0}#scan .scan-main-head small{font-size:.78rem}
+#scan .scan-compact-grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:10px;align-items:stretch}
+#scan .scan-compact-input,#scan .scan-compact-editor,#scan .scan-compact-log{min-width:0;border:1px solid #33463a;border-radius:7px;background:#151e18;padding:9px 10px}
+#scan .scan-compact-editor{display:flex;flex-direction:column;max-height:264px}
+#scan .scan-editor-inner{min-height:0;overflow:auto;padding-right:3px;scrollbar-width:thin}
+#scan .scan-main-form{gap:6px;margin:0 0 6px}
+#scan .scan-main-form label{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+#scan .scanner .scan-main-input{height:38px;font-size:.96rem;font-weight:500;padding:5px 9px;border:1px solid var(--green);border-radius:6px}
+#scan .scan-main-btn{font-size:.84rem;min-height:38px;padding:4px 13px;border-radius:6px}
+#scan .scan-summary{gap:5px;margin:5px 0;font-size:.72rem;align-items:center}
+#scan .scan-summary span{padding:2px 5px;border-radius:4px}
+#scan .scan-summary button{font-size:.72rem;min-height:24px;padding:2px 6px;border-radius:4px}
+#scan .scan-panel-metrics{border-top:1px solid #2d3b31;padding-top:5px;margin-top:6px}
+#scan .scan-metric-heading{display:flex;justify-content:space-between;align-items:center;gap:5px;font-size:.82rem;margin:0 0 5px}
+#scan .scan-metric-heading small{font-size:.69rem;color:var(--soft)}
+#scan .scan-bar-line{display:grid;grid-template-columns:60px minmax(0,1fr) 38px;align-items:center;gap:6px;height:16px;font-size:.67rem}
+#scan .scan-bar-line b{font-variant-numeric:tabular-nums;text-align:right}
+#scan .scan-bar-track,#scan .scan-distribution{display:flex;overflow:hidden;height:6px;border-radius:3px;background:#2d3d32}
+#scan .scan-bar-track i,#scan .scan-distribution i{display:block;height:100%}
+#scan .scan-bar-track .counted,#scan .segment-0{background:#8fd8a9}
+#scan .scan-bar-track .book,#scan .segment-1{background:#a8c8df}
+#scan .segment-2{background:#e1be87}#scan .segment-3{background:#c1aad8}#scan .segment-4{background:#dbaba5}#scan .segment-5{background:#82c9c2}
+#scan .scan-distribution-labels{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:4px;font-size:.67rem}
+#scan .scan-distribution-labels span{white-space:nowrap}
+#scan .scan-distribution-labels i{display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:4px}
+#scan .scan-category-chart p{margin:4px 0;font-size:.7rem}
+#scan .scan-right-empty{padding:10px 7px;color:var(--soft);font-size:.79rem}
+#scan .scan-right-empty p{margin:4px 0;font-size:.73rem}
+#scan .scan-compact-product{margin:3px 0;padding:6px 8px;border-radius:5px}
+#scan .scan-compact-product h3{font-size:.85rem;margin:3px 0;line-height:1.25}
+#scan .scan-compact-product p,#scan .scan-compact-product small{font-size:.73rem;margin:2px 0}
+#scan .scan-match-note{font-size:.74rem;color:#ffc285}
+#scan .scan-compact-editor .unknown-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:4px 0;gap:3px 6px;padding:4px;border-radius:5px}
+#scan .scan-compact-editor .unknown-editor-head,#scan .scan-compact-editor .unknown-barcode{display:none}
+#scan .scan-compact-editor .unknown-editor label,#scan .scan-compact-editor .scan-fields label,#scan .scan-compact-editor .scan-actions label{font-size:.72rem}
+#scan .scan-compact-editor input,#scan .scan-compact-editor select,#scan .scan-compact-editor button{height:25px;min-height:25px;font-size:.72rem;padding:2px 6px}
+#scan .scan-compact-editor .scan-right h3{margin:4px 0;font-size:.76rem}
+#scan .scan-compact-editor .scan-save-row small,#scan .scan-compact-editor .scan-right h3 small{display:none}
+#scan .scan-compact-editor .scan-fields{gap:4px}
+#scan .scan-compact-editor .scan-actions{gap:4px;margin:5px 0 0;padding:0}
+#scan .scan-compact-log{margin-top:8px;padding:7px 9px}
+#scan .scan-table-wrap{max-height:clamp(88px,calc(100vh - 450px),320px);border-radius:5px}
+#scan .scan-table{min-width:620px}
+#scan .scan-table th,#scan .scan-table td{padding:4px 8px;font-size:.76rem;line-height:1.18}
+#scan .scan-row-code small{margin:2px 0 0;font-size:.63rem}
+#scan .scan-empty{min-height:0;padding:12px;font-size:.76rem}
+#scan .scan-secondary{margin-top:6px}
+#scan .scan-secondary>summary{font-size:.74rem;padding:4px 8px;border-radius:4px}
+#scan .more-settings{margin-top:5px}
+@media(max-width:760px){#scan .scan-compact-grid{grid-template-columns:1fr}#scan .scan-compact-editor{max-height:none}}

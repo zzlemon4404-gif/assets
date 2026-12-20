@@ -234,7 +234,7 @@ function unknownEditor(){
 function scanRowsView(){
   const rows=stock.scanRows??[];
   if(!rows.length)return '<div class="scan-empty">还没扫。把光标放在上面大框里，扫码枪扫一件，这里就多一行。</div>';
-  return scanCategorySummary()+'<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>条码</th><th>商品 · 品类</th><th class="num">累计</th><th class="num">账面</th><th class="num">还差</th><th>状态</th></tr></thead><tbody>'
+  return '<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>条码</th><th>商品 · 品类</th><th class="num">累计</th><th class="num">账面</th><th class="num">还差</th><th>状态</th></tr></thead><tbody>'
     +rows.map((row,i)=>{
       const st=scanRowStatus(row),m=scanRowMeta(row);
       const remain=row.unknown||row.book==null?'—':row.cumulative<row.book?(row.book-row.cumulative):row.cumulative>row.book?('多 '+(row.cumulative-row.book)):'0';
@@ -249,32 +249,44 @@ function scanSummaryView(){
   const diffs=Store.sync(stock).items.filter(o=>o.r[0]!=='相符').length;
   return '<div class="scan-summary"><span>已扫记录 <b>'+rows.length+'</b> 行</span><span class="'+(unknown?'scan-summary-red':'')+'">陌生码 <b>'+unknown+'</b> 款</span><span>和账面不一样 <b>'+diffs+'</b> 款</span>'+btn('去差异对账看多了少了','reconciliation','','primary')+'</div>';
 }
+function scanQuantityChart(row){
+  const counted=row?.cumulative??null,book=row?.book??null;
+  const max=Math.max(1,counted??0,book??0);
+  const bar=(name,value,cls)=>'<div class="scan-bar-line"><span>'+name+'</span><div class="scan-bar-track"><i class="'+cls+'" style="width:'+((value??0)*100/max)+'%"></i></div><b>'+(value??'—')+'</b></div>';
+  const tag=row?scanRowStatus(row).label:'等待扫码';
+  return '<section class="scan-panel-metrics" aria-label="实盘／账面对比"><div class="scan-metric-heading"><strong>实盘／账面对比</strong><small>'+safe(tag)+'</small></div>'+bar('本轮实盘',counted,'counted')+bar('账面库存',book,'book')+'</section>';
+}
+function scanCategoryChart(){
+  const latest=new Map();
+  for(const r of stock.scanRows??[])if(!latest.has(r.code))latest.set(r.code,r);
+  const byCat=new Map();
+  for(const r of latest.values()){
+    const sku=scanRowMeta(r),key=categoryPathText(sku.category).split(/\s*[›\/＞]\s*/)[0]||'未分类';
+    byCat.set(key,(byCat.get(key)||0)+(r.cumulative||0));
+  }
+  const rows=[...byCat].sort((a,b)=>b[1]-a[1]),total=rows.reduce((n,r)=>n+r[1],0)||1;
+  return '<section class="scan-panel-metrics scan-category-chart" aria-label="分类分布"><div class="scan-metric-heading"><strong>分类分布</strong><small>按本轮扫码件数</small></div>'+
+    (rows.length?'<div class="scan-distribution">'+rows.map(([name,n],i)=>'<i class="segment-'+i%6+'" style="width:'+(100*n/total)+'%" title="'+safe(name+' '+n+' 件')+'"></i>').join('')+'</div><div class="scan-distribution-labels">'+rows.map(([name,n],i)=>'<span><i class="segment-'+i%6+'"></i>'+safe(name)+' <b>'+n+'</b></span>').join('')+'</div>':'<p class="muted">扫码后显示各品类件数</p>')+'</section>';
+}
 function checkoutView(){
-  const orders=openHolds();
-  const latest=(stock.scanRows??[])[0];
-  const head='<div class="dock-header scan-main-head"><h2>扫码录入</h2><small>扫一下多一行 · 自动和账面对比 · 多了少了进差异对账</small></div>';
-  const known=draft?item(draft.id):null;
-  const statusLine=missing?unknownEditor()
-    :known&&latest?'<section class="scan-popup known" aria-label="刚扫到的账面商品"><figure class="scan-popup-barcode">'+barcodeFigure(known.code)+'</figure><div class="scan-popup-main"><span class="status-chip done">账面已有 · 已记一行</span><h3>'+safe(known.name)+'</h3><span class="category-chip">'+safe(categoryPathText(stock.productCategories?.[known.id]||known.category))+'</span><p>累计 <b>'+latest.cumulative+'</b> 件 · 账面 <b>'+(latest.book??'—')+'</b> 件 · '+scanRowStatus(latest).label+'</p><small>账面已有商品信息不能改；不用停，继续扫下一件。</small></div></section>'
-    :scanNotice?'<div class="scan-status-line"><span class="scan-stranger">'+safe(scanNotice.text)+'</span></div>':'';
-  const main='<form class="scan-main-form" id="scan-form"><label for="barcode">条码</label><input id="barcode" class="scan-main-input" inputmode="numeric" autocomplete="off" maxlength="40" required autofocus placeholder="扫码枪扫这里，或输入条码按回车"><button class="primary scan-main-btn">记一行</button></form>'
-    +statusLine+scanSummaryView()+scanRowsView();
-  let secondary='';
+  const orders=openHolds(),latest=(stock.scanRows??[])[0],known=draft?item(draft.id):null;
+  const head='<div class="dock-header scan-main-head"><h2>扫码工作台</h2><small>扫一件记一行 · 自动对账</small></div>';
+  const form='<form class="scan-main-form" id="scan-form"><label class="scan-input-label" for="barcode">条码</label><input id="barcode" class="scan-main-input" inputmode="numeric" autocomplete="off" maxlength="40" required autofocus placeholder="扫码枪扫这里，或输入条码按回车"><button class="primary scan-main-btn">记一行</button></form>';
+  const status=known&&latest?'<section class="scan-popup known scan-compact-product" aria-label="刚扫到的账面商品"><div class="scan-popup-main"><span class="status-chip done">账面已有 · 只读</span><h3>'+safe(known.name)+'</h3><p>累计 <b>'+latest.cumulative+'</b> 件 · 账面 <b>'+(latest.book??'—')+'</b> 件</p><small>'+safe(categoryPathText(stock.productCategories?.[known.id]||known.category))+'</small></div></section>'
+    :missing?'<div class="scan-match-note">未匹配账面 · '+safe(missing)+'</div>'
+    :'<div class="scan-right-empty"><strong>等待扫码</strong><p>已知商品信息会显示在这里；陌生码可在这里补品名、品类和备注。</p></div>';
+  let right=status;
   if(missing){
     const qty=stock.pending.find(u=>u.code===missing)?.qty||1;
-    secondary+='<form class="entry scan-actions" id="unmatched-form"><label>陌生码累计数量<input id="missing-qty" class="quantity" inputmode="numeric" value="'+qty+'" required></label>'
-      +'<button type="button" class="primary" id="store-sku">按右边信息建档并计入</button><button>保存累计数量</button>'+btn('继续扫码','cancel-scan')+'</form>';
+    right+=unknownEditor()+scanRight()+'<form class="entry scan-actions" id="unmatched-form"><label>累计数量<input id="missing-qty" class="quantity" inputmode="numeric" value="'+qty+'" required></label>'
+      +'<button type="button" class="primary" id="store-sku">建档并计入</button><button>保存数量</button></form>';
   }else if(draft){
-    secondary+='<form class="entry scan-actions" id="qty-form"><label>手动追加<input id="scan-qty" class="quantity" inputmode="numeric" maxlength="5" value="1" required></label><button class="primary">手动追加</button>'+btn('完成','cancel-scan')+'</form>';
+    right+='<form class="entry scan-actions" id="qty-form"><label>手动追加<input id="scan-qty" class="quantity" inputmode="numeric" maxlength="5" value="1" required></label><button class="primary">追加</button>'+btn('完成','cancel-scan')+'</form>';
   }
-  const figCode=missing||(draft?item(draft.id)?.code:'');
-  secondary+='<figure class="scan-barcode-fig" id="scan-barcode-fig">'+barcodeFigure(figCode||'')+'</figure>'
-    +scanTalkPhoto()
-    +'<div class="scan-actions">'+btn(orders?`挂单（待核实 ${orders} 条）`:'挂单','holds')
-    +'<button type="button" id="prefs">扫码设置</button><details class="demo-menu"><summary>演示</summary>'+btn('模拟扫码','simulate')+'</details>'
-    +'<button type="button" data-action="close-scanner">回卖场工作台</button></div>'
-    +(missing?scanRight():'');
-  return head+main+'<details class="scan-secondary"><summary>更多功能：陌生码建档 / 说话识图 / 手动追加 / 挂单设置（点开）</summary><div class="scan-secondary-body">'+secondary+'</div></details>';
+  const toolsHtml=scanTalkPhoto()+'<div class="scan-actions">'+btn(orders?'挂单（待核实 '+orders+' 条）':'挂单','holds')+'<button type="button" id="prefs">扫码设置</button><details class="demo-menu"><summary>演示</summary>'+btn('模拟扫码','simulate')+'</details></div>';
+  return head+'<div class="scan-compact-grid"><div class="scan-compact-input">'+form+scanSummaryView()+scanQuantityChart(latest)+scanCategoryChart()+'</div><aside class="scan-compact-editor" aria-label="当前商品编辑"><div class="scan-metric-heading"><strong>当前商品 / 编辑</strong></div><div class="scan-editor-inner">'+right+'</div></aside></div>'
+    +'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>本轮扫码记录</strong><small>最近扫描在最上面</small></div>'+scanRowsView()+'</section>'
+    +'<details class="scan-secondary"><summary>更多功能：说话识图 / 挂单 / 扫码设置</summary><div class="scan-secondary-body">'+toolsHtml+'</div></details>';
 }
 function applyScanEditToProduct(p){
   const f=ensureScanEdit(),changes=[];
