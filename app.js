@@ -367,8 +367,9 @@ function operationText(r){
 }
 function renderRecords(){
   const logs=stock.logs.filter(r=>(!recordZone||r.zone===recordZone||r.source===recordZone)&&(!recordItem||r.id===recordItem));
-  $('records').innerHTML=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1><p class="page-purpose">这页干嘛：看每一轮结果和操作流水，只看不改。</p>${btn('返回','records-back')}</div><div class="roundList">${stock.rounds.slice().reverse().map(r=>`<a href="./reconciliation.html?round=${r.id}">${(r.end||r.start).slice(0,10)} 盘点差异信息 · 第 ${r.id} 轮　${r.voided?'已作废':r.archived?'已归档':r.end?'已锁定':'进行中'}　${r.items.filter(o=>o.done).length} 项已审</a>`).join('')}</div><h2>操作记录</h2><div class="filters"><select id="record-zone" aria-label="按货位筛选"><option value="">全部货位</option>${shelves.map(id=>`<option value="${id}" ${recordZone===id?'selected':''}>${name(id)}</option>`).join('')}</select>${recordItem?`<span>${recordItem}</span>${btn('清除商品筛选','clear-record')}`:''}</div>`+
-    (logs.length?`<ul class="log">${logs.map(r=>`<li><div>${item(r.id)?title(item(r.id)):`<strong>${safe(r.code??'未匹配条码')}</strong>`}<small class="meta">${operations[r.mode]} · ${safe(operationText(r))}</small></div><small>${date.format(new Date(r.time))}</small>${r.zone?btn('定位到货架','locate-zone',`${r.id}|${r.zone}`):''}</li>`).join('')}</ul>`:'<p class="empty">当前范围暂无操作记录</p>');
+  $('records').innerHTML=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1><p class="page-purpose">这页干嘛：看每一轮结果和操作流水；全部清空在页尾危险区。</p>${btn('返回','records-back')}</div><div class="roundList">${stock.rounds.slice().reverse().map(r=>`<a href="./reconciliation.html?round=${r.id}">${(r.end||r.start).slice(0,10)} 盘点差异信息 · 第 ${r.id} 轮　${r.voided?'已作废':r.archived?'已归档':r.end?'已锁定':'进行中'}　${r.items.filter(o=>o.done).length} 项已审</a>`).join('')}</div><h2>操作记录</h2><div class="filters"><select id="record-zone" aria-label="按货位筛选"><option value="">全部货位</option>${shelves.map(id=>`<option value="${id}" ${recordZone===id?'selected':''}>${name(id)}</option>`).join('')}</select>${recordItem?`<span>${recordItem}</span>${btn('清除商品筛选','clear-record')}`:''}</div>`+
+    (logs.length?`<ul class="log">${logs.map(r=>`<li><div>${item(r.id)?title(item(r.id)):`<strong>${safe(r.code??'未匹配条码')}</strong>`}<small class="meta">${operations[r.mode]} · ${safe(operationText(r))}</small></div><small>${date.format(new Date(r.time))}</small>${r.zone?btn('定位到货架','locate-zone',`${r.id}|${r.zone}`):''}</li>`).join('')}</ul>`:'<p class="empty">当前范围暂无操作记录</p>')+
+    `<section class="danger-zone" aria-label="危险区"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空','clear-all','','clear-all-btn')}</section>`;
 }
 
 // Only the submitted filter survives leaving the search field.
@@ -478,6 +479,11 @@ document.addEventListener('click',e=>{
     show('inventory');focus('inventory-title');return;
   }
   if(action==='records-back'){show(previousPage);return;}
+  if(action==='clear-all'){
+    if(!window.confirm('全部清空？导入的库存、扫码、挂单、审核、自定义品类和全部盘点记录都会删掉，回到模拟初始数据。'))return;
+    if(!window.confirm('再确认一次：真的全部清空吗？清空后不能撤销。'))return;
+    Store.clearAll();location.hash='floor';location.reload();return;
+  }
   if(action==='ledger'){if(leaveDraft())show('ledger');return;}
   if(action==='reconciliation'){if(leaveDraft())location.assign('./reconciliation.html');return;}
   if(action==='records'){if(leaveDraft()){recordZone='';recordItem='';show('records');}return;}

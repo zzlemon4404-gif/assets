@@ -7,16 +7,16 @@
 <title>拾数盘点 · 操作样板</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="operations.css">
-<script src="stock.js?v=17" defer></script>
-<script src="scene.js?v=17" defer></script>
-<script src="inventory.js?v=17" defer></script>
-<link rel="stylesheet" href="review.css?v=17">
+<script src="stock.js?v=19" defer></script>
+<script src="scene.js?v=19" defer></script>
+<script src="inventory.js?v=19" defer></script>
+<link rel="stylesheet" href="review.css?v=19">
 <script src="jszip.min.js" defer></script>
-<script src="export.js?v=17" defer></script><script src="workbook.js?v=17" defer></script>
-<script src="review.js?v=17" defer></script>
-<script src="ledger.js?v=17" defer></script>
-<script src="transfers.js?v=17" defer></script>
-<script src="shared.js?v=17" defer></script><script src="app.js?v=17" defer></script><script src="links.js?v=17" defer></script><link rel="stylesheet" href="links.css?v=17">
+<script src="export.js?v=19" defer></script><script src="workbook.js?v=19" defer></script>
+<script src="review.js?v=19" defer></script>
+<script src="ledger.js?v=19" defer></script>
+<script src="transfers.js?v=19" defer></script>
+<script src="shared.js?v=19" defer></script><script src="app.js?v=19" defer></script><script src="links.js?v=19" defer></script><link rel="stylesheet" href="links.css?v=19">
 </head>
 <body>
 <header class="bar">
@@ -34,7 +34,7 @@
 <div class="shell">
   <main>
     <section id="floor" aria-label="卖场工作台">
-      <div class="floor-head"><div><h1>卖场工作台</h1><p class="page-purpose">这页干嘛：扫码盘点。点扫码录入或点 2.5D 收银台，扫一件自动加一。</p></div><button type="button" class="primary scan-entry" data-action="open-scanner">扫码录入（F2）</button></div>
+      <div class="floor-head"><div><h1>卖场工作台</h1><p class="page-purpose">这页干嘛：扫码盘点。点扫码录入或点 2.5D 收银台，扫一件自动加一。全部清空在页尾危险区。</p></div><button type="button" class="primary scan-entry" data-action="open-scanner">扫码录入（F2）</button></div>
       <div class="stage" id="stage" tabindex="-1">
         <canvas id="scene" aria-label="可旋转的 2.5D 卖场模型"></canvas>
         <div class="map" id="map" aria-label="卖场货位"></div>
@@ -48,6 +48,7 @@
       </div>
       <section id="scanner" class="dock scanner" aria-label="收银台扫码录入" hidden></section>
       <footer id="status" class="status" aria-label="盘点进度"></footer>
+      <section class="danger-zone" aria-label="危险区"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div><button type="button" class="clear-all-btn" data-action="clear-all">全部清空</button></section>
     </section>
     <section id="inventory" class="sheet" aria-labelledby="inventory-title" hidden></section>
     <section id="ledger" class="sheet" aria-labelledby="ledger-title" hidden></section>

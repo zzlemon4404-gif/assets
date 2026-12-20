@@ -123,3 +123,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .ledger-edit-form .wide{grid-column:1/-1}
 .ledger-edit-form input,.ledger-edit-form select{width:100%}
 @media(max-width:710px){.ledger-edit-form{grid-template-columns:1fr}.ledger-categories{flex-wrap:nowrap;overflow:auto;padding-bottom:4px}.ledger-categories button{flex:none}}
+
+/* 全部清空：危险区红色按钮，远离常用操作 */
+.danger-zone{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:28px;padding:14px 16px;border:1px solid #6e3a36;border-radius:6px;background:#2c1d1b}
+.danger-zone div{display:grid;gap:4px;margin-right:auto}
+.danger-zone strong{color:#ffaba6}
+.danger-zone small{color:#e8c8c4}
+.clear-all-btn{background:#a23832;border-color:#c0392b;color:#fff;font-weight:700;padding:.65rem 1.3rem}
+.clear-all-btn:hover{background:#8b1e1e;color:#fff}

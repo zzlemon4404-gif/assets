@@ -285,7 +285,7 @@ function renderLedger(){
   const editable=ledgerEditable();
   const heading=`<div class="screen-head ledger-head">${btn('原库存记录','ledger-original','','quiet')}
     <h1 id="ledger-title" tabindex="-1">实际库存</h1>
-    <p class="page-purpose">这页干嘛：导入 Excel 后先按软件格式看实际库存；左上角「原库存记录」看刚导入未更改的信息，本页显示更改后的。权限切到「可更改」后能改信息、增删改自定义品类和做比对；「仅查看」只能看、筛选和导出。</p>
+    <p class="page-purpose">这页干嘛：导入 Excel 后先按软件格式看实际库存；左上角「原库存记录」看刚导入未更改的信息，本页显示更改后的。权限切到「可更改」后能改信息、增删改自定义品类和做比对；「仅查看」只能看、筛选和导出。全部清空在页尾危险区。</p>
     <span class="muted">${stock.ledger?"本机导入":"模拟盘点"}</span>
     <div class="ledger-permission" role="group" aria-label="实际库存权限"><span>权限</span>
       <button type="button" data-action="ledger-permission" data-id="view" aria-pressed="${!editable}">仅查看</button>
@@ -329,7 +329,7 @@ function renderLedger(){
   }
   $('ledger').innerHTML=heading+
     (ledgerNotice?`<p role="status" class="callout">${safe(ledgerNotice)}</p>`:'')+
-    (preview||tabs+body);
+    (preview||tabs+body)+`<section class="danger-zone" aria-label="危险区"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空','clear-all','','clear-all-btn')}</section>`;
 }
 
 function cancelLedgerAction(){

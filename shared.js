@@ -55,7 +55,8 @@ const Store=(()=>{
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  addEventListener('storage',e=>{if(e.key===key&&document.visibilityState==='visible')location.reload()});
  const cash=n=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
- return {key,load,sync,write,restart,cash,model}
+ function clearAll(){localStorage.removeItem(key)}
+ return {key,load,sync,write,restart,clearAll,cash,model}
 })();
 document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState==='visible'){
