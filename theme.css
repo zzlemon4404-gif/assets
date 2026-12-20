@@ -331,3 +331,18 @@ button.category-drop-ready{background:#e6f2ec!important;border-color:var(--green
 *::-webkit-scrollbar-thumb{background:#c9d2d8;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
 *::-webkit-scrollbar-thumb:hover{background:#a9b6bf;background-clip:padding-box}
 *{scrollbar-width:thin;scrollbar-color:#c9d2d8 transparent}
+
+/* ================= 页面铺满：去掉 1240px 宽度上限，内容占满视口 ================= */
+.sheet{width:100%;max-width:none;margin:0;padding:20px clamp(16px,2vw,36px) 36px}
+.floor-head{width:100%;max-width:none;padding:20px clamp(16px,2vw,36px) 6px}
+#status{width:100%;max-width:none;padding:12px clamp(16px,2vw,36px)}
+.scan-page .screen-head{width:100%;max-width:none}
+.scan-protagonist,.scan-page .scan-protagonist,#scan .scan-protagonist{width:100%;max-width:none}
+.scan-page .more-settings,.more-functions,.scan-secondary{width:100%;max-width:none}
+
+/* 扫码页撑满高度：卡片跟着视口变高，记录区吃掉剩余空间 */
+#scan{min-height:calc(100dvh - 120px);align-content:start}
+#scan .scan-protagonist{display:flex;flex-direction:column;min-height:calc(100dvh - 200px)}
+#scan .scan-compact-grid{flex:0 0 auto;width:100%}
+#scan .scan-compact-log{flex:1 1 auto;display:flex;flex-direction:column;min-height:170px}
+#scan .scan-table-wrap{flex:1 1 auto;max-height:none}
