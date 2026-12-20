@@ -190,6 +190,21 @@ td{padding:11px 10px;font-size:.88rem;border-top:1px solid #edf0f3}
 .flag.blue{background:#edf0fb;color:#4b5bb0}
 footer{height:auto;min-height:80px;padding:12px 22px;gap:18px;flex-wrap:wrap}
 .end,.progress b{font-variant-numeric:tabular-nums}
+/* ===== 筛选区重做：状态=分段控件，品类=轻量小标签，层级拉开 ===== */
+.stats{background:transparent;border:0;padding:0;margin:4px 0 12px;gap:18px;font-size:.86rem;color:#6b7482}
+.stats b{font-size:1rem;margin:0 4px;color:#1f2733}
+.filters{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px;background:#fff;border:1px solid #e3e7ec;border-radius:10px;padding:4px;margin-bottom:10px}
+.filters button{min-height:34px;padding:5px 12px;font-size:.86rem;border-radius:8px;border:1px solid transparent;background:transparent;color:#5a6572}
+.filters button:hover{background:#f1f4f6;color:#1f2733}
+.filters button.active{background:#1f7a4d;color:#fff;border-color:#1f7a4d;font-weight:700}
+.filters em{font-size:.78rem;opacity:.75;margin-left:5px;font-style:normal}
+.filters .divider{width:1px;height:20px;background:#e3e7ec;margin:0 4px}
+.category-filters{gap:6px;margin-bottom:14px;align-items:center}
+.category-filters .cat-label{font-size:.82rem;color:#6b7482;margin-right:2px}
+.category-filters button{min-height:30px;padding:3px 10px;font-size:.8rem;border-radius:6px;background:#fff;border:1px solid #e3e7ec;color:#5a6572}
+.category-filters button:hover{background:#f1f4f6;color:#1f2733}
+.category-filters button.active{background:#e6f2ec;border-color:#bfd9cd;color:#1f7a4d;font-weight:700}
+.category-filters em{font-size:.74rem;opacity:.8;margin-left:4px;font-style:normal}
 </style>
 <div id="desktop"><header><strong><i>◈</i>拾数盘点</strong><nav aria-label="页面"><a href="./">卖场工作台</a><a href="./#scan">扫码录入</a><a href="./#inventory">实际库存</a><a href="./#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./#records">盘点记录</a></nav><div class="push gold money-text"><span>零售总货值 <b id="moneyRetail">—</b></span><span>进货总价 <b id="moneyCost">—</b></span><span>盈亏 <b id="moneyProfit">待定</b></span></div></header>
 <main><div class="row"><h1>异常项清单</h1><p class="page-purpose">这页干嘛：审核本轮实盘和账面库存的差异，标记备注后确认，审完结束本轮。</p><span class="live">扫码自动更新</span><div class="push muted"><span id="sourceLabel">模拟数据</span>　<button data-export>导出差异</button><button id="scope"></button> <button id="events">操作流水</button> <button id="history">本轮与历史</button> <button id="scan">扫码录入（F2）</button></div></div>
