@@ -312,3 +312,11 @@ button.category-drop-ready{background:#e6f2ec!important;border-color:var(--green
 .kpi-card strong.down{color:#c0392b}
 .kpi-card small{font-size:.76rem}
 @media(max-width:720px){.kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 选中行/悬停行：覆盖旧深色高优先级规则，改回浅色可读 */
+.stock-table tbody tr[data-stock-row]:hover{background:#f4f7f5}
+.stock-table tbody tr.selected-row{background:#eaf4ee}
+.stock-table tbody tr.selected-row:hover{background:#e2efe8}
+.stock-table tbody tr[data-stock-row]:hover td,.stock-table tbody tr.selected-row td{color:var(--ink)}
+#stock-grid tbody tr.selected-row td,#area-grid tbody tr.selected-row td{color:var(--ink)}
+.stock-table tbody tr.selected-row .meta,.stock-table tbody tr.selected-row small{color:var(--soft)}
