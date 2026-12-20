@@ -1,6 +1,6 @@
 'use strict';
 
-let stockZone='', categoryFilter='', statusFilter='', sortMode='', activeStockRow='';
+let stockZone='', categoryFilter='', statusFilter='', sortMode='', activeStockRow='', renamingProduct='';
 const checkedStock = new Set();
 const noteDrafts = new Map();
 const statusStyles = {'未盘':'unseen','已盘':'done','超实际库存':'over','未匹配':'unmatched','差异待定':'partial','未放置':'partial'};
@@ -155,6 +155,45 @@ function saveInventoryNote(form){
   toggleInventoryNote(id,false);
 }
 
+/* 点品名改名：账面/实际库存两页共用，行内输入保存；原库存记录只看不改，不用这个 */
+function productNameEditor(p){
+  if(renamingProduct!==p.id)return `<button type="button" class="product-link rename-name" data-action="rename-product" data-id="${safe(p.id)}" title="点品名改名" aria-label="改品名：${safe(p.name)}">${safe(p.name)}<span class="rename-hint" aria-hidden="true">✎</span></button>`;
+  return `<form class="rename-form" data-rename-product="${safe(p.id)}"><input id="rename-input-${safe(p.id)}" name="name" maxlength="80" value="${safe(p.name)}" aria-label="新品名" required><button type="submit" class="primary">保存</button>${btn('取消','rename-cancel',p.id,'quiet')}</form>`;
+}
+function rerenderRenamePage(){if(page==='ledger')renderLedger();else renderInventory();}
+function focusRenameName(id){
+  const el=[...document.querySelectorAll('[data-action="rename-product"]')].find(b=>b.dataset.id===id);
+  el?.focus({preventScroll:true});
+}
+function startRenameProduct(id){
+  if(page==='ledger'&&!requireLedgerEdit())return;
+  if(!item(id))return;
+  renamingProduct=id;
+  rerenderRenamePage();
+  focus('rename-input-'+id,true);
+}
+function cancelRenameProduct(id){
+  renamingProduct='';
+  rerenderRenamePage();
+  focusRenameName(id);
+}
+function saveRenameProduct(form){
+  const id=form.dataset.renameProduct,p=item(id);
+  if(!p)return;
+  if(page==='ledger'&&!requireLedgerEdit())return;
+  const value=String(new FormData(form).get('name')??'').trim();
+  if(!value){flash('品名不能为空。',true);focus('rename-input-'+id,true);return;}
+  if(value===p.name){cancelRenameProduct(id);flash('品名没变');return;}
+  const before=p.name;
+  p.name=value;p.scanName=value;
+  const cat=stock.catalog?.find(o=>o.id===id);
+  if(cat&&cat!==p){cat.name=value;cat.scanName=value;}
+  stock.logs.unshift({id,zone:null,mode:'rename',from:before,to:value,time:new Date().toISOString()});
+  renamingProduct='';
+  save();rerenderRenamePage();focusRenameName(id);
+  flash('品名已保存：'+value);
+}
+
 function inventoryRow(r,index){
   const open=r.key===activeStockRow;
   const diff=r.diff!==null?signed(r.diff):r.partial||r.status==='差异待定'?'待定':'—';
@@ -162,7 +201,7 @@ function inventoryRow(r,index){
   const chart=r.diff!==null?comparisonBar(r.expected,r.at):`<span class="muted">${r.at===null?'未盘':r.p?'待定':'—'}</span>`;
   return `<tr data-stock-row="${safe(r.key)}" ${r.p?`data-sku="${r.key}" data-category-drag title="拖到上方品类按钮归类"`:''} aria-expanded="${open}" tabindex="${open||(!activeStockRow&&!index)?0:-1}" class="${open?'selected-row':''}">
     <td class="stock-check">${r.p?`<input type="checkbox" data-pick="${safe(r.key)}" aria-label="选中 ${safe(r.name)}" ${checkedStock.has(r.key)?'checked':''}>`:''}</td>
-    <td class="stock-name">${safe(r.name)}<small class="meta digits">${safe(r.code)}</small><div class="stock-mobile-data"><span>${r.p?safe(r.key)+' · ':''}${safe(r.code)}</span>
+    <td class="stock-name">${r.p?productNameEditor(r.p):safe(r.name)}<small class="meta digits">${safe(r.code)}</small><div class="stock-mobile-data"><span>${r.p?safe(r.key)+' · ':''}${safe(r.code)}</span>
       <span>${safe(r.place)} · 实际库存 ${num(r.expected)} · ${r.partial?'已录':'账面库存'} ${r.at===null?'未盘':num(r.at)} · 差异 ${diff}</span>
       </div>${inventoryNote(r)}</td>
     <td class="code stock-desktop">${r.p?safe(r.key):'—'}</td><td class="code stock-desktop"><figure class="table-barcode">${barcodeFigure(r.code)}</figure></td>
@@ -178,7 +217,7 @@ function renderInventory(){
   const visibleKeys=new Set(rows.map(row=>row.key));
   for(const id of checkedStock)if(!visibleKeys.has(id))checkedStock.delete(id);
   if(!rows.some(r=>r.key===activeStockRow))activeStockRow='';
-  $('inventory').innerHTML=`<div class="screen-head"><h1 id="inventory-title" tabindex="-1">实际库存</h1><p class="page-purpose">这页干嘛：看实际库存、维护货位对应；拖商品行到上方品类按钮就能归类。账面库存在账面库存页导入比对，差异去差异对账审核。</p><span class="muted">模拟数据</span><button data-export>导出表格</button><button id="places">货位对应</button></div>
+  $('inventory').innerHTML=`<div class="screen-head"><h1 id="inventory-title" tabindex="-1">实际库存</h1><p class="page-purpose">这页干嘛：看实际库存、维护货位对应；点品名可改名保存，拖商品行到上方品类按钮就能归类。账面库存在账面库存页导入比对，差异去差异对账审核。</p><span class="muted">模拟数据</span><button data-export>导出表格</button><button id="places">货位对应</button></div>
     <div class="inventory-tools">
       <div class="inventory-categories" aria-label="按品类筛选">
         ${['',...stockCategories()].map(c=>`<button type="button" data-action="stock-category-filter" data-id="${safe(c)}" aria-pressed="${categoryFilter===c}">${safe(c||'全部')}</button>`).join('')}

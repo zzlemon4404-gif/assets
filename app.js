@@ -69,6 +69,7 @@ function show(next){
   closeCheckoutMenu();
   const changing=page!==next;
   if(changing){
+    renamingProduct='';
     pageScroll[page]=scrollY;
     if(next==='records')previousPage=page;
     feedback.hidden=true;
@@ -354,10 +355,10 @@ function showHolds(){
   const confirmation=current?`<form id="hold-verify" class="hold-verify"><h3>核实 ${current.ref} · ${current.qty} 件</h3><label><input type="checkbox" name="verified" required> 已拿货、原实际库存包含、此前未扣减</label><div class="entry"><label>实际货位<select name="zone" required><option value="">选择货位</option>${locations(stock,item(current.id)).map(id=>opt(id,'',name(id))).join('')}</select></label><label>是否已计入账面库存<select name="counted" required><option value="">请选择</option><option value="yes">已计入：扣账面库存，实际库存冻结</option><option value="no">尚未计入：仅记录，实际库存冻结</option></select></label><button class="primary">确认计入本轮</button>${btn('返回','hold-back')}</div><p id="hold-error" class="warn" role="alert"></p></form>`:'';
   openDialog(`<div class="dialog-head"><div><h1 id="detail-title" tabindex="-1">临时挂单</h1><small>先拿货、后开单。保存后进入待核实，核实后计入本轮。</small></div>${btn('关闭','close-detail')}</div><div class="dialog-body"><form class="entry hold-create" id="hold-create"><label class="barcode">商品（搜品名或条码）<input name="product" list="hold-products" required placeholder="输入品名、条码或款号搜索" autocomplete="off"><datalist id="hold-products">${products.map(p=>`<option value="${safe(p.id)} ${safe(p.name)} ${safe(p.code)}"></option>`).join('')}</datalist></label><label>数量<input class="quantity" name="amount" inputmode="numeric" maxlength="5" placeholder="件" required></label><label>备注<input name="note" maxlength="80" placeholder="可选"></label><button class="primary">保存挂单</button></form><p id="hold-create-error" class="warn" role="alert"></p>${confirmation}<label class="hold-search">搜挂单 <input id="hold-search" type="search" placeholder="品名、条码、款号或挂单号" autocomplete="off"></label><ul class="log" id="hold-list">${list.map(h=>`<li data-hold-search="${safe((h.ref+' '+(item(h.id)?.name??'')+' '+(item(h.id)?.code??'')+' '+h.id+' '+(h.note??'')).toLowerCase())}"><div><strong>${h.ref} · ${safe(item(h.id)?.name??'商品')} · ${h.qty} 件</strong><small class="meta">${holdStatus[h.status]}${h.zone?` · ${name(h.zone)}`:''}${h.note?` · ${safe(h.note)}`:''}</small></div>${h.status==='pending'?`${btn('核实挂单','hold-open',h.ref)}${btn('取消挂单','hold-cancel',h.ref,'quiet')}`:h.status==='applied'?btn('登记京东已补单','hold-billed',h.ref):''}</li>`).join('')||'<li class="muted">暂无挂单记录</li>'}</ul></div>`);
 }
-const operations={location:"货位对应",undo:'撤销',scan:'扫码录入',append:'追加录入',recount:'重新录入',edit:'修改账面库存',allocate:'分配货位',transfer:'库内转移','hold-create':'保存挂单','hold-apply':'核实计入','hold-billed':'登记京东补单','hold-cancelled':'取消挂单',unmatched:'登记未匹配',note:'编辑备注',category:'更改品类'};
+const operations={location:"货位对应",undo:'撤销',scan:'扫码录入',append:'追加录入',recount:'重新录入',edit:'修改账面库存',allocate:'分配货位',transfer:'库内转移','hold-create':'保存挂单','hold-apply':'核实计入','hold-billed':'登记京东补单','hold-cancelled':'取消挂单',unmatched:'登记未匹配',note:'编辑备注',category:'更改品类',rename:'改品名'};
 function operationText(r){
   if(r.mode==='undo')return operations[r.original]+' · '+operationText({...r,mode:r.original});
-  if(r.mode==='note'||r.mode==='category')return `${r.from||'—'} → ${r.to||'—'}`;
+  if(r.mode==='note'||r.mode==='category'||r.mode==='rename')return `${r.from||'—'} → ${r.to||'—'}`;
   if(r.ref)return `${r.ref} · ${r.qty} 件${r.zone?` · ${name(r.zone)}`:''}`;
   if(r.mode==='unmatched')return `${r.qty} 件`;
   if(r.amount)return `${name(r.source)} → ${name(r.zone)} · ${r.amount} 件`;
@@ -402,6 +403,7 @@ searchForm.addEventListener('submit',e=>{
 document.addEventListener('submit',e=>{
   const f=e.target;
   if(f.dataset.noteProduct){e.preventDefault();saveInventoryNote(f);return;}
+  if(f.dataset.renameProduct){e.preventDefault();saveRenameProduct(f);return;}
   if(!['scan-form','qty-form','edit-form','unmatched-form','hold-create','hold-verify','stock-edit-form'].includes(f.id))return;
   e.preventDefault();
   if(f.id==='stock-edit-form'){saveInventoryDialog(f);return;}
@@ -498,6 +500,8 @@ document.addEventListener('click',e=>{
   if(action==='hold-cancel'||action==='hold-billed'){
     if(Stock.closeHold(stock,id,action==='hold-billed'?'billed':'cancelled')){save();holdRef='';renderScanner();showHolds();}return;
   }
+  if(action==='rename-product'){startRenameProduct(id);return;}
+  if(action==='rename-cancel'){cancelRenameProduct(id);return;}
   if(action.startsWith('ledger-')){ledgerAction(action,id);return;}
   if(action==='tab'){inventoryTab=id;stockZone='';checkedStock.clear();renderInventory();return;}
   if(action==='clear-zone'){stockZone='';checkedStock.clear();renderInventory();return;}
@@ -583,6 +587,8 @@ document.addEventListener('keydown',e=>{
   }
   const noteForm=target.closest('[data-note-product]');
   if(noteForm&&escape){e.preventDefault();toggleInventoryNote(noteForm.dataset.noteProduct,false);return;}
+  const renameForm=target.closest('[data-rename-product]');
+  if(renameForm&&escape){e.preventDefault();cancelRenameProduct(renameForm.dataset.renameProduct);return;}
   const row=target.closest('[data-stock-row]');
   if(row&&target===row&&['ArrowUp','ArrowDown','Enter',' ','Home','End'].includes(e.key)){
     e.preventDefault();

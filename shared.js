@@ -42,7 +42,7 @@ const Store=(()=>{
   const delta=s.logs.slice(0,s.logs.length-r.offset).reverse();
   for(const e of delta){
    if(['scan','append','recount','unmatched'].includes(e.mode))r.scans++;
-   const action=({scan:'扫码',append:'追加',recount:'重录',edit:'修改',unmatched:'未匹配',undo:'撤销',transfer:'移动',note:'备注',allocate:'分配'})[e.mode]||e.mode;
+   const action=({scan:'扫码',append:'追加',recount:'重录',edit:'修改',unmatched:'未匹配',undo:'撤销',transfer:'移动',note:'备注',allocate:'分配',rename:'改品名'})[e.mode]||e.mode;
    r.events.push({time:now(),text:action+' '+(e.code||e.id||'')+' '+(e.qty??e.after??'')})
   }
   r.offset=s.logs.length;return r

@@ -150,3 +150,11 @@ button.category-drop-ready{background:#294a36!important;border-color:#9ce2b4!imp
 .scan-category-chip{display:inline-block;padding:.18rem .6rem;border-radius:999px;background:#294a36;border:1px solid #3b674c;color:#e0f4e7;font-size:.88rem;font-weight:700;vertical-align:middle}
 /* 品类按钮吸顶，拖下面的商品行也能放到 */
 .inventory-categories,.ledger-categories{position:sticky;top:0;z-index:6;background:#141916;padding:8px 0}
+
+/* 点品名改名：品名旁小铅笔，点开行内输入保存/取消 */
+.rename-name{cursor:pointer}
+.stock-name .rename-name{display:block;text-align:left;line-height:1.45;font:inherit}
+.rename-hint{margin-left:.35rem;color:#8fae97;font-size:.85em}
+.rename-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rename-form input{flex:1 1 180px;min-width:0}
+.rename-form button{min-height:34px}
