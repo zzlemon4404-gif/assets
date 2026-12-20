@@ -1,0 +1,63 @@
+#scene {touch-action:none}
+#stage:focus {outline:none}
+.status button {font-size:inherit;min-height:30px;padding:3px 8px}
+.feedback button {pointer-events:auto;margin-left:12px;min-height:32px;padding:4px 12px}
+.drag-tip {font-size:14px;color:var(--soft)}
+tr[data-sku] {user-select:none;cursor:grab;-webkit-touch-callout:none}
+tr[data-sku] input {user-select:text}
+#stock-grid tr.picked,#area-grid tr.picked {background:#254b37;box-shadow:inset 3px 0 var(--green)}
+#stock-grid tr[data-sku] {cursor:grab}
+#area-grid .stock-check,#stock-grid .stock-check {min-width:38px;width:38px;cursor:crosshair}
+#area-grid input[type=checkbox] {margin:0;min-height:0;width:16px;height:16px;accent-color:var(--green)}
+#area-grid .product-link,.ledger-table .product-link {text-decoration:none}
+.selection-rect {position:fixed;z-index:12;pointer-events:none;border:1px solid var(--green);background:#94eeb726}
+#inventory .stock-table {max-height:max(370px,calc(100dvh - 285px))}
+#move-dialog {width:min(1000px,96vw);max-width:96vw;padding:0;max-height:95dvh;border:1px solid #526759;border-radius:10px;background:var(--panel);color:var(--ink);overflow:auto}
+#move-dialog::backdrop {background:#08110cc7}
+#move-dialog:has(#move-map[hidden]) {width:min(780px,96vw)}
+#move-dialog.dragging-stock {cursor:grabbing;user-select:none}
+#move-map {height:min(60dvh,560px);position:relative;background:radial-gradient(ellipse,#2a302a,#121813)}
+#move-scene {display:block;width:100%;height:100%}
+#move-zones .hotspot {min-height:39px;padding:7px 15px;font-weight:600}
+#move-zones button:disabled {opacity:.45;cursor:default}
+#move-zones .drop-ready,#move-zones button:enabled:hover {color:#13261b;background:var(--green);box-shadow:0 0 0 6px #82dd9d33}
+#move-ghost {position:absolute;z-index:4;pointer-events:none;padding:7px 12px;background:#16291f;border:1px solid var(--green);border-radius:5px}
+#move-ghost.invalid {border-color:var(--gold)}
+#move-content:not(:has(form)) {display:flex;justify-content:space-between;gap:12px;padding:12px 18px;color:var(--soft)}
+.move-lines {max-height:60dvh;overflow:auto}
+.move-line {display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 190px 114px;gap:9px 16px;padding:18px;border-bottom:1px solid var(--line)}
+.move-line label {display:grid;gap:6px;font-size:14px;color:var(--soft)}
+.move-line input,.move-line select {width:100%;color:var(--ink);font-size:16px}
+.move-line output {grid-column:2/-1;font-size:14px}
+#confirm-move .dialog-actions {justify-content:flex-end}
+#confirm-move button:disabled {opacity:.45;cursor:default}
+#ledger {grid-template-columns:minmax(0,1fr);padding:clamp(14px,2vw,30px)}
+#ledger.receiving {outline:2px dashed var(--green);outline-offset:-5px}
+.ledger-tabs,.ledger-controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ledger-tabs {border-bottom:1px solid var(--line)}
+.ledger-tabs button {background:transparent;border:0;border-bottom:2px solid transparent;color:var(--soft);border-radius:0}
+.ledger-tabs button[aria-pressed=true] {border-color:var(--green);color:var(--green)}
+.ledger-controls select {max-width:min(250px,70vw)}
+.ledger-table:last-of-type {max-height:65dvh}
+.ledger-table td:first-child {max-width:365px;white-space:normal}
+.ledger-table .comparison-bar {width:100px}
+.ledger-note {font-size:14px}
+@media(max-width:710px) {
+  .drag-tip {display:none}
+  #inventory .stock-table {max-height:none}
+  #move-map {height: min(365px,52dvh)}
+  #move-zones .hotspot {min-height:34px;padding:5px 7px;font-size:13px}
+  #move-dialog h1 {font-size:18px}
+  .move-line {grid-template-columns:minmax(0,1fr) 92px;padding:12px;gap:10px}
+  .move-line>div,.move-line output {grid-column:1/-1}
+  .ledger-tabs button,.ledger-controls button {padding:6px 8px}
+  .ledger-table table,.ledger-table tbody {display:block;min-width:0;width:100%}
+  .ledger-table thead {display:none}
+  .ledger-table tr {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:11px;border-bottom:1px solid var(--line)}
+  .ledger-table td {border:0;padding:2px;font-size:14px}
+  .ledger-table td:first-child,.ledger-table td.code {width:100%;min-width:0}
+  .ledger-table .meta {display:inline;margin-left:10px}
+  .ledger-table .num:before {content:attr(data-label) " ";color:var(--soft)}
+  .ledger-table .product-link {font-size:15px}
+  .ledger-table .comparison-bar {width:80px}
+}

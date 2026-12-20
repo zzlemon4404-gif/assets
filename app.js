@@ -1,0 +1,672 @@
+'use strict';
+
+const $ = id => document.getElementById(id);
+const {zones,products,categories,count,totals,locations,unassigned,expectedAt,currentExpected} = Stock;
+const key='shishu-workbench-demo-v1';
+const name=id=>zones[id]?.label??'未放置区域';
+const item=id=>products.find(p=>p.id===id);
+const number=n=>n===null?'未盘':`${n} 件`;
+const signed=n=>`${n>0?'+':''}${n}`;
+const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const btn=(label,action,id='',style='')=>`<button type="button" class="${style}" data-action="${action}" data-id="${safe(id)}">${safe(label)}</button>`;
+const title=p=>`<span class="name">${safe(p.name)}</span><small class="meta">${p.id} · ${safe(p.code)}</small>${priceTag(p,totals(stock,p).amount)}`;
+const date=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+const stock=Store.load();
+function priceTag(p,n){return '<small class="meta prices">零售 '+Store.cash(p.retail)+'　进货 '+Store.cash(p.cost)+'　金额 '+(n==null?'待定':Store.cash(n*p.retail))+'</small>'}
+function paintBalance(){
+ const r=Store.sync(stock),list=r.items,known=list.filter(o=>o.r[3]!=null);
+ const value=known.reduce((v,o)=>v+o.r[3]*o.r[5],0),diff=known.reduce((v,o)=>v+(o.r[4]-o.r[3])*o.r[5],0);
+ const progress=document.getElementById('roundProgress');
+ if(progress){const n=known.filter(o=>o.r[4]!=null).length;progress.innerHTML='<progress max="'+known.length+'" value="'+n+'"></progress> 已录 '+n+' / '+known.length+' 款'}
+ const partial=list.some(o=>['未匹配','待核','漏扫'].includes(o.r[0]));
+ const costValue=known.reduce((v,o)=>v+o.r[3]*(o.r[6]||0),0),fmtMoney=n=>'¥ '+n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ $('coins').innerHTML='<span>零售总货值 <b>'+fmtMoney(value)+'</b></span><span>进货总价 <b>'+fmtMoney(costValue)+'</b></span><span>盈亏 <b style="color:'+(partial?'#ffdf93':diff<0?'#ff9690':'#7eefbc')+'">'+(partial?'待定':fmtMoney(diff))+'</b></span>';
+}
+paintBalance();if(!stock.revision)Store.write(stock);
+const shelves=Object.keys(zones).filter(id=>id!=='checkout');
+const pendingItems=()=>products.filter(p=>unassigned(stock,p.id)>0);
+let page='floor',zone=null,draft=null,missing='',inventoryTab='all',query='',recordZone='',recordItem='';
+let detailZone=null,selectedItem='',edit='',timer,backFromDialog=null;
+const detail=$('detail');
+function save(){if(stock.rounds.at(-1).end){alert('本轮已锁定，请在差异对账中作废重开或导入新一轮。');location.reload();return}paintBalance();Store.write(stock)}
+function focus(id,select=false){const el=$(id);if(!el)return;el.focus({preventScroll:true});if(select)el.select();}
+const feedback=$('feedback');
+function flash(message,error=false,canUndo=false){
+  const host=$('move-dialog').open?$('move-dialog'):detail.open?detail:document.body;
+  host.appendChild(feedback);
+  feedback.textContent=message;
+  if(canUndo)feedback.insertAdjacentHTML('beforeend',btn('撤销','undo-last'));
+  feedback.classList.toggle('error',error);
+  feedback.hidden=false;
+  clearTimeout(timer);
+  timer=setTimeout(()=>{feedback.hidden=true;},canUndo?6500:3200);
+}
+function scrollDock(id='scanner'){if(matchMedia('(max-width:710px)').matches)$(id).scrollIntoView({block:'nearest'});}
+
+const quick=document.createElement('div');quick.className='list-only-in-mobile';quick.setAttribute('aria-label','按名称选区域');$('stage').after(quick);
+quick.innerHTML=Object.keys(zones).map(id=>btn(name(id),'zone',id)).join('');
+$('map').innerHTML=Object.keys(zones).map(id=>btn(name(id),'zone',id,'hotspot')).join('');
+const markers=[...$('map').children];
+const rotation=$('view-rotation');
+let scrubbing=false;
+const camera=createScene($('scene'),(positions,{W,H,angle,zoom,panned})=>{
+  $('view-angle').textContent=`${zoom}% · ${angle}°`;
+  if(!scrubbing)rotation.value=angle;
+  rotation.style.setProperty('--progress',`${(Number(rotation.value)+180)/3.6}%`);
+  $('reset-camera').hidden=!zone&&zoom===100&&angle===0&&!panned;
+  for(const b of markers){
+    const [x,y]=positions[b.dataset.id];
+    b.hidden=x<42||x>W-42||y<42||y>H-70;
+    b.style.left=`${x}px`;b.style.top=`${y}px`;
+  }
+});
+
+const searchBox=$('search-text');
+const pageScroll={};
+let previousPage='floor';
+function show(next){
+  closeCheckoutMenu();
+  const changing=page!==next;
+  if(changing){
+    pageScroll[page]=scrollY;
+    if(next==='records')previousPage=page;
+    feedback.hidden=true;
+    rangeAnchor='';
+  }
+  page=next;
+  for(const id of ['floor','inventory','ledger','records'])$(id).hidden=id!==page;
+  for(const b of document.querySelectorAll('.nav button,.top-records')){
+    if(b.dataset.action===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  }
+  if(next==='floor'){renderFloor();camera.refresh();}
+  if(next==='inventory')renderInventory();
+  if(next==='ledger')renderLedger();
+  if(next==='records')renderRecords();
+  if(changing){
+    history.replaceState(null,'','#'+next);
+    window.scrollTo(0,next==='floor'?0:pageScroll[next]??0);
+  }
+}
+function leaveDraft(){
+  if(page!=='floor'||zone!=='checkout')return true;
+  const pending=draft||missing||$('barcode')?.value.trim();
+  if(pending&&!window.confirm('这笔扫码还没保存。要放弃输入并离开吗？')){
+    focusScanner();return false;
+  }
+  if(pending)cancelScan();
+  return true;
+}
+function selectZone(id,refocus=false){
+  if(!Object.hasOwn(zones,id))return false;
+  if(id!==zone&&!leaveDraft())return false;
+  if(id==='checkout'&&zone!==id&&!draft&&!missing)renderScanner();
+  zone=id;camera.focus(id,refocus);show('floor');
+  return true;
+}
+function overview(){
+  if(!leaveDraft())return;
+  zone=null;lastPick=null;camera.reset();show('floor');focus('stage');
+}
+function focusScanner(){focus(draft?.repeat?'repeat-title':draft?'scan-qty':missing?'missing-qty':'barcode');scrollDock();}
+function cancelScan(){
+  draft=null;missing='';scanNotice=null;resetScanEdit();
+  renderScanner();focus('barcode');
+}
+function openInventory(){
+  if(!leaveDraft())return;
+  show('inventory');
+  focus('inventory-title');
+}
+
+function renderFloor(){
+  for(const b of [...markers,...quick.children])b.setAttribute('aria-pressed',String(b.dataset.id===zone));
+  const coverage=shelves.map(id=>Stock.coverage(stock,id));
+  $('status').innerHTML=`<strong class="accent">已盘区域 ${coverage.filter(s=>s==='已盘').length}</strong><span>部分已盘 ${coverage.filter(s=>s==='部分已盘').length}</span><span>未盘区域 ${coverage.filter(s=>s==='未盘').length}</span>${btn(`未放置区域 ${pendingItems().length} 款`,'pending-list','','quiet')}<span class="note">${stock.ledger?"本机导入 · 冻结快照":"模拟数据"}</span>`;
+  const scanner=$('scanner');scanner.hidden=false;
+  if(!scanner.hidden&&!scanner.childElementCount)renderScanner();
+  const summary=$('region-summary');summary.hidden=!zone||zone==='checkout';
+  if(!summary.hidden){
+    const p=products.filter(p=>locations(stock,p).includes(zone));
+    const last=stock.logs.find(r=>r.zone===zone||r.source===zone);
+    const checked=p.filter(x=>count(stock,x.id,zone)!==null).length;
+    const remaining=p.length-checked;
+    summary.innerHTML=`<h2>${name(zone)}</h2><p class="muted">已盘 ${checked} / ${p.length} 款${remaining?` · 待盘 ${remaining} 款`:''}</p><small>${last?`最近操作 ${date.format(new Date(last.time))}`:'本轮暂无操作记录'}</small>${btn('库存详情','detail',zone)}`;
+  }
+}
+
+const openHolds=()=> (stock.holds??[]).filter(h=>h.status==='pending').length;
+function renderScanner(){ $('scanner').innerHTML=checkoutView(); }
+/* 扫码框定版：左右显示，左扫码右产品信息；框外尺寸不变 */
+let scanEdit=null,scanEditKey=null;
+const blankScanEdit=()=>({brand:'',name:'',category:'其他',color:'',size:'',style:'',retail:'',cost:''});
+const scanBrands=['李宁','尤尼克斯','胜利','安踏','耐克','阿迪达斯','特步','361度','匹克','鸿星尔克'];
+function scanEditFromProduct(p){
+  const brand=p.brand||scanBrands.find(b=>p.name.startsWith(b))||'';
+  return {brand,name:p.scanName||p.name,category:stock.productCategories?.[p.id]||p.category||'其他',color:p.color||'',size:p.size||'',style:p.style||p.id||'',retail:p.retail??'',cost:p.cost??''};
+}
+function ensureScanEdit(){
+  const key=draft?('id:'+draft.id):missing?('code:'+missing):'';
+  if(scanEdit&&scanEditKey===key)return scanEdit;
+  if(draft)scanEdit=scanEditFromProduct(item(draft.id));
+  else if(missing&&scanEditKey===''&&scanEdit&&(scanEdit.name||scanEdit.brand))scanEdit=scanEdit; /* 先说话/识图再扫陌生码，保留已填 */
+  else scanEdit=blankScanEdit();
+  scanEditKey=key;return scanEdit;
+}
+function resetScanEdit(){scanEdit=blankScanEdit();scanEditKey='';}
+const code128Patterns={"0":"BaBbBb","1":"BbBaBb","2":"BbBbBa","3":"AbAbBc","4":"AbAcBb","5":"AcAbBb","6":"AbBbAc","7":"AbBcAb","8":"AcBbAb","9":"BbAbAc","10":"BbAcAb","11":"BcAbAb","12":"AaBbCb","13":"AbBaCb","14":"AbBbCa","15":"AaCbBb","16":"AbCaBb","17":"AbCbBa","18":"BbCbAa","19":"BbAaCb","20":"BbAbCa","21":"BaCbAb","22":"BbCaAb","23":"CaBaCa","24":"CaAbBb","25":"CbAaBb","26":"CbAbBa","27":"CaBbAb","28":"CbBaAb","29":"CbBbAa","30":"BaBaBc","31":"BaBcBa","32":"BcBaBa","33":"AaAcBc","34":"AcAaBc","35":"AcAcBa","36":"AaBcAc","37":"AcBaAc","38":"AcBcAa","39":"BaAcAc","40":"BcAaAc","41":"BcAcAa","42":"AaBaCc","43":"AaBcCa","44":"AcBaCa","45":"AaCaBc","46":"AaCcBa","47":"AcCaBa","48":"CaCaBa","49":"BaAcCa","50":"BcAaCa","51":"BaCaAc","52":"BaCcAa","53":"BaCaCa","54":"CaAaBc","55":"CaAcBa","56":"CcAaBa","57":"CaBaAc","58":"CaBcAa","59":"CcBaAa","60":"CaDaAa","61":"BbAdAa","62":"DcAaAa","63":"AaAbBd","64":"AaAdBb","65":"AbAaBd","66":"AbAdBa","67":"AdAaBb","68":"AdAbBa","69":"AaBbAd","70":"AaBdAb","71":"AbBaAd","72":"AbBdAa","73":"AdBaAb","74":"AdBbAa","75":"BdAbAa","76":"BbAaAd","77":"DaCaAa","78":"BdAaAb","79":"AcDaAa","80":"AaAbDb","81":"AbAaDb","82":"AbAbDa","83":"AaDbAb","84":"AbDaAb","85":"AbDbAa","86":"DaAbAb","87":"DbAaAb","88":"DbAbAa","89":"BaBaDa","90":"BaDaBa","91":"DaBaBa","92":"AaAaDc","93":"AaAcDa","94":"AcAaDa","95":"AaDaAc","96":"AaDcAa","97":"DaAaAc","98":"DaAcAa","99":"AaCaDa","100":"AaDaCa","101":"CaAaDa","102":"DaAaCa","103":"BaAdAb","104":"BaAbAd","105":"BaAbCb","106":"BcCaAaB"};
+function barcodeFigure(code){
+  code=String(code||'').trim().slice(0,40);
+  if(!code||/[^\x20-\x7e]/.test(code))return '<span class="scan-barcode-empty">扫码后<br>生成条码图</span>';
+  const ids=[104,...Array.from(code,c=>c.charCodeAt(0)-32)];
+  const seq=[...ids,ids.reduce((v,n,i)=>v+n*(i||1),0)%103,106].map(k=>code128Patterns[k]).join('');
+  let x=10,path='';
+  for(const k of seq){const w=k.toLowerCase().charCodeAt(0)-96;if(k===k.toUpperCase())path+='M'+x+' 0h'+w+'v34h-'+w+'Z';x+=w;}
+  return '<svg class="scan-barcode-svg" viewBox="0 0 '+(x+10)+' 34" preserveAspectRatio="none" role="img" aria-label="条形码 '+safe(code)+'"><rect width="100%" height="100%" fill="#fff"/><path d="'+path+'" fill="#111"/></svg>'
+    +'<button type="button" class="scan-code-copy" data-copy-code="'+safe(code)+'" title="点击复制条码数字">'+safe(code)+' ⧉</button>';
+}
+function scanField(label,key,extra=''){
+  const f=ensureScanEdit();
+  if(key==='category')return '<label class="scan-field">'+label+'<select data-scan-field="category">'+(categories.includes(f.category)?categories:[f.category,...categories]).map(c=>opt(c,f.category)).join('')+'</select></label>';
+  return '<label class="scan-field '+extra+'">'+label+'<input data-scan-field="'+key+'" value="'+safe(f[key])+'" autocomplete="off" placeholder="点此修改"'+(['retail','cost'].includes(key)?' inputmode="decimal"':'')+'></label>';
+}
+function scanRight(){
+  return '<div class="scan-right" aria-label="产品信息"><h3>产品信息 <small>可点击修改</small></h3><div class="scan-fields">'
+    +scanField('品名','name','wide')+scanField('品类','category')
+    +scanField('颜色','color')+scanField('尺码','size')
+    +scanField('款号','style')+scanField('零售价','retail')
+    +scanField('进货价','cost')
+    +'</div></div>';
+}
+function scanTalkPhoto(){
+  return '<div class="scan-talk-photo"><button type="button" id="scan-talk" class="scan-big-btn">🎙 说话</button>'
+    +'<button type="button" id="scan-photo-btn" class="scan-big-btn">📷 图片识别</button>'
+    +'<input type="file" id="scan-photo" accept="image/*" hidden>'
+    +'<span id="scan-tip" class="scan-tip" role="status">说「李宁羽绒服 XL 蓝色 899」，或把标签照片拖进框里</span>'
+    +'<img id="scan-photo-preview" alt="标签照片预览" hidden></div>';
+}
+function checkoutView(){
+  const due=shelves.filter(id=>Stock.coverage(stock,id)!=='已盘');
+  const reminder=due.length?`待盘点 ${due.length} 个区域：${due.map(name).join('、')}`:'本轮各区域已盘点';
+  const orders=openHolds();
+  if(stock.rounds.at(-1).end)return '本轮已锁定 · 请在差异对账中查看或重开';
+  const f=ensureScanEdit();
+  const head=`<div class="dock-header"><h2>扫码录入</h2><small>${reminder}　已扫 ${stock.rounds.at(-1).scans} 次　未匹配 ${stock.rounds.at(-1).items.filter(o=>o.r[0]==="未匹配").length} 款</small>${btn(orders?`挂单 ${orders} 条待核实 🔍`:'挂单 🔍','holds')}</div>`;
+  const brandLine='<div class="scan-brand-line"><label>品牌 <input data-scan-field="brand" value="'+safe(f.brand)+'" autocomplete="off" placeholder="品牌"></label>'
+    +(missing?'<span class="scan-stranger">⚠ 陌生商品，系统里没有这个码</span>':draft?'<span class="status-chip done">已识别</span>':'')
+    +'</div>';
+  let left='';
+  if(missing){
+    left=brandLine
+      +'<div class="scan-code-row"><label class="scan-code-label">条码<input id="barcode" class="scan-code-input" value="'+safe(missing)+'" readonly></label><figure class="scan-barcode-fig" id="scan-barcode-fig">'+barcodeFigure(missing)+'</figure></div>'
+      +scanTalkPhoto()
+      +'<form class="entry scan-actions" id="unmatched-form"><label>已盘数量<input id="missing-qty" class="quantity" inputmode="numeric" value="1" required></label>'
+      +'<button type="button" class="primary" id="store-sku">保存并计入本轮</button><button>先记未匹配</button>'+btn('返回扫码','cancel-scan')+'</form>';
+  }else if(!draft){
+    left=brandLine
+      +'<form class="entry scan-code-form" id="scan-form"><div class="scan-code-row"><label class="scan-code-label">条码（F2）<input id="barcode" class="scan-code-input" inputmode="numeric" autocomplete="off" maxlength="40" required placeholder="扫码或输入条码"></label>'
+      +'<figure class="scan-barcode-fig" id="scan-barcode-fig">'+barcodeFigure('')+'</figure></div>'
+      +'<div class="scan-actions"><button class="primary">识别</button><button type="button" id="prefs">设置</button><details class="demo-menu"><summary>演示</summary>'+btn('模拟扫码','simulate')+'</details></div></form>'
+      +scanTalkPhoto()
+      +(scanNotice?`<p class="callout scan-warning" role="status"><span class="status-chip ${scanNotice.type}">${scanNotice.type==='over'?'超账面':'未匹配'}</span> ${safe(scanNotice.text)}</p>`:'');
+  }else{
+    const p=item(draft.id),current=unassigned(stock,p.id);
+    const numbers='<small class="meta scan-numbers">账面 '+(p.expected??'未匹配')+'　已扫 '+(totals(stock,p).amount??'未盘')+'　还差 '+(p.expected==null?'待定':Math.max(0,p.expected-(totals(stock,p).amount??0)))+'　未分配 '+current+' 件</small>';
+    left=brandLine
+      +'<div class="scan-code-row"><label class="scan-code-label">条码<input id="barcode" class="scan-code-input" value="'+safe(p.code)+'" readonly></label><figure class="scan-barcode-fig" id="scan-barcode-fig">'+barcodeFigure(p.code)+'</figure></div>'
+      +numbers+scanTalkPhoto();
+    if(draft.repeat){
+      left+='<p id="repeat-title" class="callout" tabindex="-1">这款商品在未放置区域已有 '+current+' 件，本次输入 '+draft.qty+' 件。</p>'
+        +'<div class="actions scan-actions">'+btn('追加到 '+(current+draft.qty)+' 件','append')+btn('重录为 '+draft.qty+' 件','recount','','danger-outline')+btn('取消','cancel-scan')+'</div>';
+    }else{
+      left+='<form class="entry scan-actions" id="qty-form"><label>已盘数量<input id="scan-qty" class="quantity" inputmode="numeric" maxlength="5" value="'+safe(draft.qty)+'" required></label><button class="primary">Enter 确认 · 保存进未分配</button>'+btn('取消','cancel-scan')+'</form><p id="scan-over" class="callout scan-warning" hidden></p>';
+    }
+  }
+  return head+'<div class="scan-split"><div class="scan-left">'+left+'</div>'+scanRight()+'</div>';
+}
+function applyScanEditToProduct(p){
+  const f=ensureScanEdit(),changes=[];
+  const retail=Number(f.retail),cost=Number(f.cost);
+  if(!String(f.name).trim()||f.retail===''||f.cost===''||![retail,cost].every(v=>Number.isFinite(v)&&v>=0))return null;
+  const next={brand:String(f.brand).trim(),scanName:String(f.name).trim(),category:f.category,color:String(f.color).trim(),size:String(f.size).trim(),style:String(f.style).trim(),retail,cost};
+  next.name=p.scanName||missing?[next.brand,next.scanName,next.size,next.color].filter(Boolean).join(' '):next.scanName;
+  for(const k of ['brand','name','category','color','size','style','retail','cost'])if(String(p[k]??'')!==String(next[k]??''))changes.push(k+'：'+(p[k]??'—')+' → '+next[k]);
+  Object.assign(p,next);
+  stock.productCategories??={};stock.productCategories[p.id]=next.category;
+  const cat=stock.catalog.find(o=>o.id===p.id);if(cat&&cat!==p)Object.assign(cat,next);
+  if(changes.length)stock.logs.unshift({id:p.id,mode:'note',from:'扫码框修改产品信息',to:changes.join('；'),time:new Date().toISOString()});
+  return p;
+}
+let scanNotice=null;
+function suggestOver(){
+  const p=item(draft?.id),node=$('scan-over');if(!p||!node)return;
+  const input=Stock.quantity(draft.qty),existing=unassigned(stock,p.id),adjusted=currentExpected(stock,p);
+  const total=(totals(stock,p).amount??0)-existing+(input??0);
+  node.hidden=adjusted==null||input===null||total<=adjusted;
+  node.innerHTML=`<span class="status-chip over">超账面</span> 即使重录未放置数量，累计已录 ${total} 件也超过本轮应有 ${adjusted} 件。请核对数量。`;
+}
+function beginScan(code){
+  scanNotice=null;
+  const p=Stock.match(code);if(!p){missing=code.trim().slice(0,40);if(missing){renderScanner();focus('missing-qty',true);if(stock.autoVoice)quickCreate(true);}return;}
+  draft={id:p.id,qty:1,repeat:false};renderScanner();suggestOver();focus('scan-qty',true);
+}
+function submitScan(action){
+  if(!draft)return;
+  if(!applyScanEditToProduct(item(draft.id))){flash('请核对品名、零售价和进货价。',true);return;}
+  const row=Stock.recordUnassigned(stock,draft.id,draft.qty,action);
+  if(!row){flash('请输入 1 到 99999 件，并核对录入方式。',true);return;}
+  const p=item(draft.id),total=totals(stock,p).amount,expected=currentExpected(stock,p);
+  scanNotice=expected!=null&&total>expected?{type:'over',text:`${p.name}累计已录 ${total} 件，超过本轮应有 ${expected} 件，待分配核对。`}:null;
+  rememberUndo([row]);draft=null;resetScanEdit();renderScanner();renderFloor();focus('barcode');flash(`已录入 ${row.after} 件 · 未放置区域`,false,true);
+}
+
+function openDialog(html){
+  if(!detail.open){backFromDialog=document.activeElement;detail.innerHTML=html;detail.showModal();}
+  else detail.innerHTML=html;
+  focus('detail-title');
+}
+function openDetails(id,product=''){
+  if(!shelves.includes(id))return;
+  if(zone!==id&&!selectZone(id))return;
+  detailZone=id;selectedItem=product;edit='';areaSelection.clear();rangeAnchor='';renderDetails();
+}
+
+function areaActions(){
+  if(edit)return '';
+  if(areaSelection.size){
+    const movable=[...areaSelection].every(id=>count(stock,id,detailZone)>0);
+    return `<strong>已选 ${areaSelection.size} 款</strong>
+      ${movable?btn('移动到货位','move-checked','area','primary'):'<span class="muted">仅有已录数量的商品可以移动</span>'}
+      ${btn('清空选中','clear-area-selection')}`;
+  }
+  return `${selectedItem?btn('改数量','edit',selectedItem,'primary'):''}
+    ${selectedItem&&count(stock,selectedItem,detailZone)>0?btn('转移','transfer',selectedItem):''}
+    ${btn('区域记录','area-records',detailZone)}${btn('在总库存查看','filter-zone',detailZone)}`;
+}
+
+function renderDetails(){
+  const id=detailZone;
+  const rows=products.filter(p=>locations(stock,p).includes(id)).map(p=>{
+    const n=count(stock,p.id,id),expected=expectedAt(stock,p,id);
+    const diff=expected===null?'缺本区应有数':n===null?'待定':signed(n-expected);
+    const entry=`<form id="edit-form" class="entry"><label>本区实盘<input id="edit-qty" class="quantity" inputmode="numeric" maxlength="5" value="${n??''}" required></label>
+      <button class="primary">确认修改</button>${btn('取消','cancel-edit')}</form>`;
+    return `<tr data-sku="${p.id}" class="${selectedItem===p.id?'selected-row':''}">
+      <td class="stock-check"><input type="checkbox" data-pick="${p.id}" aria-label="选中 ${safe(p.name)}" ${edit?'disabled':''}></td>
+      <td>${btn(p.name,'choose-row',p.id,'product-link')}<small class="meta">${p.id} · ${safe(p.code)}</small>${priceTag(p,totals(stock,p).amount)}</td>
+      <td class="num">${expected===null?'—':number(expected)}</td>
+      <td class="num">${edit===p.id?entry:number(n)}</td>
+      <td class="num ${expected===null||n===null?'muted':''}">${diff}</td></tr>`;
+  }).join('');
+  openDialog(`<div class="dialog-head"><div><h1 id="detail-title" tabindex="-1">${name(id)} · 区域库存</h1>
+    <small class="drag-tip">拖动左列框选 · 拖商品行移货</small></div>${btn('关闭','close-detail')}</div>
+    <div class="dialog-body"><div class="table-wrap"><table id="area-grid">
+    <thead><tr><th class="stock-check"><input type="checkbox" data-pick-all aria-label="选择本区全部商品"></th>
+    <th>商品</th><th class="num">本区应有</th><th class="num">本区实盘</th><th class="num">本区差异</th></tr></thead>
+    <tbody>${rows}</tbody></table></div></div>
+    <div class="dialog-actions" id="area-actions">${areaActions()}</div>`);
+  refreshSelection('area',false);
+  if(edit)$('area-grid').querySelector('[data-pick-all]').disabled=true;
+}
+function openLocations(p){
+  detailZone=null;
+  const counted=countedLocations(p);
+  const choices=counted.length?counted:locations(stock,p);
+  if(choices.length===1){selectZone(choices[0],true);return;}
+  openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">选择货位</h1>${btn('关闭','close-detail')}</div><div class="dialog-body"><p>${title(p)}</p><div class="location-list">${choices.map(id=>btn(`${name(id)} · ${number(count(stock,p.id,id))}`,'inventory-locate-zone',id)).join('')}</div></div>`);
+}
+detail.addEventListener('cancel',e=>{
+  if(edit){e.preventDefault();edit='';renderDetails();}
+  else if(detailZone&&areaSelection.size){e.preventDefault();areaSelection.clear();refreshSelection('area');}
+  else if($('hold-verify')){e.preventDefault();holdRef='';showHolds();}
+});
+detail.addEventListener('close',()=>{
+  if(detail.open)return;
+  detailZone=null;edit='';areaSelection.clear();
+  if(backFromDialog?.isConnected)backFromDialog.focus({preventScroll:true});
+});
+
+let holdRef='';
+const holdStatus={pending:'待核实',applied:'已计入',billed:'已补单',cancelled:'已取消'};
+function showHolds(){
+  const list=stock.holds??[];
+  const current=list.find(h=>h.ref===holdRef&&h.status==='pending');
+  const confirmation=current?`<form id="hold-verify" class="hold-verify"><h3>核实 ${current.ref} · ${current.qty} 件</h3><label><input type="checkbox" name="verified" required> 已拿货、原账面包含、此前未扣减</label><div class="entry"><label>实际货位<select name="zone" required><option value="">选择货位</option>${locations(stock,item(current.id)).map(id=>opt(id,'',name(id))).join('')}</select></label><label>是否已计入实盘<select name="counted" required><option value="">请选择</option><option value="yes">已计入：扣实盘，账面冻结</option><option value="no">尚未计入：仅记录，账面冻结</option></select></label><button class="primary">确认计入本轮</button>${btn('返回','hold-back')}</div><p id="hold-error" class="warn" role="alert"></p></form>`:'';
+  openDialog(`<div class="dialog-head"><div><h1 id="detail-title" tabindex="-1">临时挂单</h1><small>先拿货、后开单。保存后进入待核实，核实后计入本轮。</small></div>${btn('关闭','close-detail')}</div><div class="dialog-body"><form class="entry hold-create" id="hold-create"><label class="barcode">商品（搜品名或条码）<input name="product" list="hold-products" required placeholder="输入品名、条码或款号搜索" autocomplete="off"><datalist id="hold-products">${products.map(p=>`<option value="${safe(p.id)} ${safe(p.name)} ${safe(p.code)}"></option>`).join('')}</datalist></label><label>数量<input class="quantity" name="amount" inputmode="numeric" maxlength="5" placeholder="件" required></label><label>备注<input name="note" maxlength="80" placeholder="可选"></label><button class="primary">保存挂单</button></form><p id="hold-create-error" class="warn" role="alert"></p>${confirmation}<label class="hold-search">搜挂单 <input id="hold-search" type="search" placeholder="品名、条码、款号或挂单号" autocomplete="off"></label><ul class="log" id="hold-list">${list.map(h=>`<li data-hold-search="${safe((h.ref+' '+(item(h.id)?.name??'')+' '+(item(h.id)?.code??'')+' '+h.id+' '+(h.note??'')).toLowerCase())}"><div><strong>${h.ref} · ${safe(item(h.id)?.name??'商品')} · ${h.qty} 件</strong><small class="meta">${holdStatus[h.status]}${h.zone?` · ${name(h.zone)}`:''}${h.note?` · ${safe(h.note)}`:''}</small></div>${h.status==='pending'?`${btn('核实挂单','hold-open',h.ref)}${btn('取消挂单','hold-cancel',h.ref,'quiet')}`:h.status==='applied'?btn('登记京东已补单','hold-billed',h.ref):''}</li>`).join('')||'<li class="muted">暂无挂单记录</li>'}</ul></div>`);
+}
+const operations={location:"货位对应",undo:'撤销',scan:'扫码录入',append:'追加录入',recount:'重新录入',edit:'修改实盘',allocate:'分配货位',transfer:'库内转移','hold-create':'保存挂单','hold-apply':'核实计入','hold-billed':'登记京东补单','hold-cancelled':'取消挂单',unmatched:'登记未匹配',note:'编辑备注',category:'更改品类'};
+function operationText(r){
+  if(r.mode==='undo')return operations[r.original]+' · '+operationText({...r,mode:r.original});
+  if(r.mode==='note'||r.mode==='category')return `${r.from||'—'} → ${r.to||'—'}`;
+  if(r.ref)return `${r.ref} · ${r.qty} 件${r.zone?` · ${name(r.zone)}`:''}`;
+  if(r.mode==='unmatched')return `${r.qty} 件`;
+  if(r.amount)return `${name(r.source)} → ${name(r.zone)} · ${r.amount} 件`;
+  return `${name(r.zone)} · ${number(r.before)} → ${number(r.after)}`;
+}
+function renderRecords(){
+  const logs=stock.logs.filter(r=>(!recordZone||r.zone===recordZone||r.source===recordZone)&&(!recordItem||r.id===recordItem));
+  $('records').innerHTML=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1>${btn('返回','records-back')}</div><div class="roundList">${stock.rounds.slice().reverse().map(r=>`<a href="./reconciliation.html?round=${r.id}">${(r.end||r.start).slice(0,10)} 盘点差异信息 · 第 ${r.id} 轮　${r.voided?'已作废':r.archived?'已归档':r.end?'已锁定':'进行中'}　${r.items.filter(o=>o.done).length} 项已审</a>`).join('')}</div><h2>操作记录</h2><div class="filters"><select id="record-zone" aria-label="按货位筛选"><option value="">全部货位</option>${shelves.map(id=>`<option value="${id}" ${recordZone===id?'selected':''}>${name(id)}</option>`).join('')}</select>${recordItem?`<span>${recordItem}</span>${btn('清除商品筛选','clear-record')}`:''}</div>`+
+    (logs.length?`<ul class="log">${logs.map(r=>`<li><div>${item(r.id)?title(item(r.id)):`<strong>${safe(r.code??'未匹配条码')}</strong>`}<small class="meta">${operations[r.mode]} · ${safe(operationText(r))}</small></div><small>${date.format(new Date(r.time))}</small>${r.zone?btn('定位到货架','locate-zone',`${r.id}|${r.zone}`):''}</li>`).join('')}</ul>`:'<p class="empty">当前范围暂无操作记录</p>');
+}
+
+// Only the submitted filter survives leaving the search field.
+const searchForm=$('search');
+searchForm.addEventListener('focusout',e=>{
+  if(!searchForm.contains(e.relatedTarget)){
+    setTimeout(()=>{if(!searchForm.contains(document.activeElement))searchBox.value='';},0);
+  }
+});
+document.addEventListener('pointerdown',e=>{
+  if(!searchForm.contains(e.target))searchBox.value='';
+  if(!e.target.closest('#checkout-menu'))closeCheckoutMenu();
+});
+searchForm.addEventListener('submit',e=>{
+  e.preventDefault();
+  const value=searchBox.value.trim();
+  if(!leaveDraft())return;
+  searchBox.value='';
+  if(page==='ledger'){
+    ledgerQuery=value;
+    renderLedger();
+    focus('ledger-title');
+    return;
+  }
+  query=value;inventoryTab='all';stockZone='';categoryFilter='';statusFilter='';
+  checkedStock.clear();activeStockRow='';pageScroll.inventory=0;
+  show('inventory');
+  $('stock-grid').querySelector('tr[data-stock-row]')?.focus({preventScroll:true});
+  if(!value)focus('inventory-title');
+});
+
+document.addEventListener('submit',e=>{
+  const f=e.target;
+  if(f.dataset.noteProduct){e.preventDefault();saveInventoryNote(f);return;}
+  if(!['scan-form','qty-form','edit-form','unmatched-form','hold-create','hold-verify','stock-edit-form'].includes(f.id))return;
+  e.preventDefault();
+  if(f.id==='stock-edit-form'){saveInventoryDialog(f);return;}
+  if(f.id==='scan-form'){beginScan($('barcode').value);return;}
+  if(f.id==='qty-form'){
+    const n=Stock.quantity($('scan-qty').value);if(!n){flash('扫码入库请输入至少 1 件。',true);return;}
+    draft.qty=n;if(unassigned(stock,draft.id)>0){draft.repeat=true;renderScanner();focus('repeat-title');}else submitScan('scan');return;
+  }
+  if(f.id==='unmatched-form'){
+    const qty=Stock.quantity($('missing-qty').value);
+    if(!qty){flash('请输入至少 1 件。',true);return;}
+    const existing=stock.pending.find(u=>u.code===missing);
+    if(existing&&existing.qty+qty<=99999)existing.qty+=qty;
+    else if(!Stock.deferCode(stock,missing,qty)){flash('请核对件数',true);return}
+    if(existing||stock.pending.some(u=>u.code===missing)){
+      stock.logs.unshift({zone:null,code:missing,qty,mode:'unmatched',time:new Date().toISOString()});
+      scanNotice={type:'unmatched',text:`${missing} · ${qty} 件，已放入未匹配列表。`};save();
+    }else scanNotice={type:'unmatched',text:`${missing} 已有待核记录。`};
+    missing='';resetScanEdit();renderScanner();renderFloor();focus('barcode');return;
+  }
+  if(f.id==='hold-create'){
+    const d=new FormData(f);
+    const holdProduct=products.find(p=>String(d.get('product')).trim()===p.id||String(d.get('product')).trim().startsWith(p.id+' '))||products.find(p=>p.code===String(d.get('product')).trim()||p.name===String(d.get('product')).trim());
+    if(!holdProduct||!Stock.addHold(stock,holdProduct.id,d.get('amount'),d.get('note'))){$('hold-create-error').textContent='请选商品，输入 1 到 99999 件。';return;}
+    holdRef='';save();renderScanner();showHolds();return;
+  }
+  if(f.id==='hold-verify'){
+    const d=new FormData(f);
+    if(!Stock.applyHold(stock,holdRef,d.get('zone'),d.get('counted')==='yes',d.get('verified')==='on')){$('hold-error').textContent='数量超过该货位已录数量或本轮应有，请重新核对。';return;}
+    holdRef='';save();renderScanner();renderFloor();showHolds();return;
+  }
+  if(f.id==='edit-form'){
+    const row=Stock.commit(stock,{id:edit,zone:detailZone,value:$('edit-qty').value,mode:'edit'});
+    if(!row){flash('请输入 0 到 99999 的整数。',true);return;}
+    rememberUndo([row]);edit='';renderDetails();renderFloor();flash('已保存',false,true);
+  }
+});
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#checkout-menu'))closeCheckoutMenu();
+  const row=e.target.closest('[data-stock-row]');if(row&&!e.target.closest('form,input,button')){selectStockRow(row,true);return;}
+  const area=e.target.closest('#area-grid tr[data-sku]');
+  if(area&&!e.target.closest('form,input')){
+    if(edit){focus('edit-qty');return;}
+    areaSelection.clear();
+    selectedItem=area.dataset.sku;
+    for(const row of $('area-grid').tBodies[0].rows)row.classList.toggle('selected-row',row===area);
+    refreshSelection('area');
+    return;
+  }
+  const copyBtn=e.target.closest('[data-copy-code]');
+  if(copyBtn){
+    const code=copyBtn.dataset.copyCode;
+    if(navigator.clipboard?.writeText)navigator.clipboard.writeText(code).then(()=>flash('条码已复制：'+code)).catch(()=>flash('复制失败，请长按数字复制：'+code,true));
+    else flash('当前浏览器不支持自动复制，请长按数字复制：'+code,true);
+    return;
+  }
+  const b=e.target.closest('button[data-action]');if(!b)return;
+  const {action,id}=b.dataset;
+  if(action==='floor'){show('floor');if(zone==='checkout')focusScanner();return;}
+  if(action==='undo-last'){feedback.hidden=true;undoLast();return;}
+  if(action==='inventory'){openInventory();return;}
+  if(action==='pending-list'){
+    if(!leaveDraft())return;
+    stockZone='';query='';inventoryTab='pending';categoryFilter='';statusFilter='';checkedStock.clear();
+    show('inventory');focus('inventory-title');return;
+  }
+  if(action==='records-back'){show(previousPage);return;}
+  if(action==='ledger'){if(leaveDraft())show('ledger');return;}
+  if(action==='reconciliation'){if(leaveDraft())location.assign('./reconciliation.html');return;}
+  if(action==='records'){if(leaveDraft()){recordZone='';recordItem='';show('records');}return;}
+  if(action==='zone'){pickZone(id,e);return;}
+  if(action==='detail'){openDetails(id);return;}
+  if(action==='overview'){overview();return;}
+  if(action==='zoom-out'||action==='zoom-in'){camera.zoom(action==='zoom-out'?-.2:.2);return;}
+  if(action==='simulate'){beginScan(products[0].code);return;}
+  if(action==='cancel-scan'){cancelScan();return;}
+  if(action==='append'||action==='recount'){submitScan(action);return;}
+  if(action==='holds'){holdRef='';showHolds();return;}
+  if(action==='hold-open'||action==='hold-back'){holdRef=action==='hold-open'?id:'';showHolds();return;}
+  if(action==='hold-cancel'||action==='hold-billed'){
+    if(Stock.closeHold(stock,id,action==='hold-billed'?'billed':'cancelled')){save();holdRef='';renderScanner();showHolds();}return;
+  }
+  if(action.startsWith('ledger-')){ledgerAction(action,id);return;}
+  if(action==='tab'){inventoryTab=id;stockZone='';checkedStock.clear();renderInventory();return;}
+  if(action==='clear-zone'){stockZone='';checkedStock.clear();renderInventory();return;}
+  if(action==='clear-search'){query='';checkedStock.clear();renderInventory();return;}
+  if(action==='stock-category-filter'){categoryFilter=id;checkedStock.clear();renderInventory();$('inventory').querySelector('[aria-pressed="true"]')?.focus();return;}
+  if(action==='stock-clear-checked'){checkedStock.clear();renderInventory();return;}
+  if(action==='stock-note'||action==='stock-note-cancel'){toggleInventoryNote(id,action==='stock-note');return;}
+  if(['stock-edit','stock-category','stock-add-category','stock-batch-category'].includes(action)){inventoryDialog(action,id);return;}
+  if(action==='move-checked'){
+    const scope=id==='area'?'area':'inventory';
+    startMove([...selectionFor(scope)],scope);return;
+  }
+  if(action==='allocate'){startMove([id],'inventory','checkout');return;}
+  if(action==='transfer'||action==='stock-move'){startMove([id],action==='transfer'?'area':'inventory');return;}
+  if(action==='clear-area-selection'){areaSelection.clear();refreshSelection('area');return;}
+  if(action==='locate-product'){openLocations(item(id));return;}
+  if(action==='inventory-locate-zone'){detail.close();selectZone(id,true);return;}
+  if(action==='locate-zone'){const [p,z]=id.split('|');selectZone(z);openDetails(z,p);return;}
+  if(action==='close-detail'){if(edit){edit='';renderDetails();}else detail.close();return;}
+  if(action==='edit'){edit=id;renderDetails();focus('edit-qty',true);return;}
+  if(action==='cancel-edit'){edit='';renderDetails();return;}
+  if(action==='filter-zone'){detail.close();stockZone=id;query='';inventoryTab='all';categoryFilter='';statusFilter='';checkedStock.clear();show('inventory');return;}
+  if(action==='area-records'||action==='product-records'){if(detail.open)detail.close();recordZone=action==='area-records'?id:'';recordItem=action==='product-records'?id:'';show('records');return;}
+  if(action==='clear-record'){recordItem='';renderRecords();}
+});
+document.addEventListener('input',e=>{
+  if(e.target.name==='note'&&e.target.form?.dataset.noteProduct)noteDrafts.set(e.target.form.dataset.noteProduct,e.target.value);
+  if(e.target.id==='scan-qty'&&draft){draft.qty=e.target.value;suggestOver();}
+  if(e.target.dataset?.scanField){ensureScanEdit()[e.target.dataset.scanField]=e.target.value;}
+  if(e.target.id==='barcode'&&!draft&&!missing){const fig=$('scan-barcode-fig');if(fig)fig.innerHTML=barcodeFigure(e.target.value);}
+  if(e.target.id==='hold-search'){
+    const q=e.target.value.trim().toLowerCase();
+    for(const li of document.querySelectorAll('#hold-list li[data-hold-search]'))li.hidden=!!q&&!li.dataset.holdSearch.includes(q);
+  }
+});
+document.addEventListener('change',e=>{
+  const input=e.target;
+  const {id,value}=input;
+  if(id==='stock-form-zone'&&input.form.dataset.mode==='stock-edit'){
+    const product=input.form.dataset.product;
+    $('stock-form-value').value=(value==='pending'?unassigned(stock,product):count(stock,product,value))??'';
+    if(value)focus('stock-form-value',true);
+    return;
+  }
+  if(id==='record-zone'){recordZone=value;renderRecords();focus(id);return;}
+  if(id==='ledger-file'){loadLedger(e.target.files[0]);return;}
+  if(id==='ledger-first'||id==='ledger-second'||id==='ledger-filter'){changeLedgerView(id,value);return;}
+  if(id==='status-filter'){statusFilter=value;checkedStock.clear();}
+  else if(id==='stock-sort')sortMode=value;
+  else return;
+  renderInventory();focus(id);
+});
+document.addEventListener('keydown',e=>{
+  if(e.isComposing||e.keyCode===229)return;
+  const target=e.target;
+  const escape=e.key==='Escape';
+  if(gesture?.active){
+    if(escape){e.preventDefault();endGesture(null,true);}
+    return;
+  }
+  if(movePlan)return;
+  const command=e.metaKey||e.ctrlKey;
+  if(command&&e.key.toLowerCase()==='z'&&!e.shiftKey){
+    if(target.closest('input,textarea,select,[contenteditable]')&&!(target.id==='barcode'&&!target.value))return;
+    if(detail.open&&(!detailZone||edit))return;
+    if(draft||missing)return;
+    e.preventDefault();
+    if(!e.repeat)undoLast();
+    return;
+  }
+  if(detail.open)return;
+  if(command&&e.key.toLowerCase()==='f'){
+    e.preventDefault();searchBox.focus();searchBox.select();return;
+  }
+  if(escape&&searchForm.contains(target)){
+    e.preventDefault();searchBox.value='';searchBox.blur();focus(page==='floor'?'stage':page+'-title');return;
+  }
+  if(e.key==='F2'){
+    e.preventDefault();
+    if(page!=='floor'||zone!=='checkout')selectZone('checkout');
+    focusScanner();return;
+  }
+  const noteForm=target.closest('[data-note-product]');
+  if(noteForm&&escape){e.preventDefault();toggleInventoryNote(noteForm.dataset.noteProduct,false);return;}
+  const row=target.closest('[data-stock-row]');
+  if(row&&target===row&&['ArrowUp','ArrowDown','Enter',' ','Home','End'].includes(e.key)){
+    e.preventDefault();
+    const rows=[...$('stock-grid').querySelectorAll('[data-stock-row]')];
+    const index=rows.indexOf(row);
+    if(e.key==='Enter')selectStockRow(row,true);
+    else if(e.key===' '){
+      if(row.dataset.sku)togglePick('inventory',row.dataset.sku,e);
+    }else{
+      const next=e.key==='Home'?rows[0]:e.key==='End'?rows.at(-1):rows[index+(e.key==='ArrowUp'?-1:1)];
+      if(next&&e.shiftKey&&next.dataset.sku){
+        rangeAnchor=rangeAnchor||row.dataset.sku;
+        selectRange('inventory',rangeAnchor,next.dataset.sku);
+        refreshSelection('inventory');
+      }else rangeAnchor='';
+      next?.focus();
+    }
+    return;
+  }
+  if(page==='inventory'&&command&&e.key.toLowerCase()==='a'&&!target.closest('input,textarea,select')){
+    e.preventDefault();
+    const all=$('stock-grid').querySelector('[data-pick-all]');
+    if(!all.checked)all.click();
+    return;
+  }
+  if(!escape||e.repeat)return;
+  e.preventDefault();
+  if(!feedback.hidden)feedback.hidden=true;
+  if(page==='records'){show(previousPage);return;}
+  if(page==='ledger'&&cancelLedgerAction())return;
+  if(page==='inventory'){
+    if(checkedStock.size){checkedStock.clear();refreshSelection('inventory');return;}
+    if(activeStockRow){const id=activeStockRow;activeStockRow='';renderInventory();focusStockRow(id);return;}
+    if(query){query='';renderInventory();return;}
+  }
+  if(!$('checkout-menu').hidden){closeCheckoutMenu();focus('stage');return;}
+  if(page==='floor'&&zone==='checkout'){
+    const menu=$('scanner').querySelector('details[open]');
+    if(menu){menu.open=false;focus('barcode');return;}
+    if(draft||missing||$('barcode')?.value){cancelScan();return;}
+  }
+  overview();
+});
+let lastPick=null;
+let stageDrag=null,suppressClick=false;
+const sceneEl=$('scene');
+function closeCheckoutMenu(){$('checkout-menu').hidden=true;}
+function hitScene(e){const bounds=sceneEl.getBoundingClientRect();return camera.hit(e.clientX-bounds.left,e.clientY-bounds.top);}
+function nearby(previous,e){return previous&&performance.now()-previous.time<480&&Math.hypot(e.clientX-previous.x,e.clientY-previous.y)<9;}
+function pickZone(id,e){
+  if(!id||page!=='floor'||detail.open||movePlan)return;
+  const double=e.detail>0&&lastPick?.id===id&&nearby(lastPick,e);
+  if(double){lastPick=null;if(id==='checkout')openInventory();else openDetails(id);return;}
+  lastPick=e.detail>0?{id,x:e.clientX,y:e.clientY,time:performance.now()}:null;
+  selectZone(id,true);
+  if(id==='checkout')focusScanner();
+}
+document.addEventListener('contextmenu',e=>{
+  if(page!=='floor'||detail.open||movePlan)return;
+  const marker=e.target.closest('[data-action="zone"]');
+  const target=marker?.dataset.id??(e.target===sceneEl?hitScene(e):null);
+  if(target!=='checkout')return;
+  e.preventDefault();lastPick=null;
+  const menu=$('checkout-menu'),anchor=marker?.getBoundingClientRect();
+  menu.hidden=false;
+  const x=e.clientX||anchor?.left||12,y=e.clientY||anchor?.bottom||12;
+  menu.style.left=`${Math.max(8,Math.min(x,innerWidth-menu.offsetWidth-8))}px`;
+  menu.style.top=`${Math.max(8,Math.min(y,innerHeight-menu.offsetHeight-8))}px`;
+  menu.querySelector('button').focus({preventScroll:true});
+});
+const contacts=new Map();
+function pointerDistance(){
+  const [a,b]=contacts.values();
+  return Math.hypot(a.x-b.x,a.y-b.y);
+}
+sceneEl.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
+  if(!contacts.size){
+    suppressClick=false;
+    stageDrag={startX:e.clientX,startY:e.clientY,moved:false};
+  }
+  contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  sceneEl.setPointerCapture(e.pointerId);
+});
+sceneEl.addEventListener('pointermove',e=>{
+  const prev=contacts.get(e.pointerId);
+  if(!prev||!stageDrag)return;
+  const dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+  const distance=contacts.size===2?pointerDistance():0;
+  if(contacts.size===1&&!stageDrag.moved&&Math.hypot(e.clientX-stageDrag.startX,e.clientY-stageDrag.startY)<5)return;
+  if(!stageDrag.moved){stageDrag.moved=true;lastPick=null;sceneEl.classList.add('dragging');}
+  contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(contacts.size===2){
+    const rect=sceneEl.getBoundingClientRect();
+    const [a,b]=contacts.values();
+    camera.zoom((pointerDistance()-distance)*.006,(a.x+b.x)/2-rect.left,(a.y+b.y)/2-rect.top);
+  }else camera.pan(dx,dy);
+});
+function endPan(e){
+  if(!contacts.delete(e.pointerId)||contacts.size)return;
+  suppressClick=stageDrag.moved;
+  stageDrag=null;
+  sceneEl.classList.remove('dragging');
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])sceneEl.addEventListener(event,endPan);
+$('stage').addEventListener('wheel',e=>{
+  if(e.target.closest('.region-summary,.view-controls'))return;
+  e.preventDefault();closeCheckoutMenu();
+  const bounds=sceneEl.getBoundingClientRect();
+  camera.zoom(Math.max(-.22,Math.min(.22,-e.deltaY*(e.deltaMode ? .015 : .0025))),e.clientX-bounds.left,e.clientY-bounds.top);
+},{passive:false});
+sceneEl.addEventListener('click',e=>{
+  if(suppressClick){suppressClick=false;return;}
+  const id=nearby(lastPick,e)?lastPick.id:hitScene(e);
+  if(id)pickZone(id,e);else lastPick=null;
+});
+rotation.addEventListener('pointerdown',()=>{scrubbing=true;});
+rotation.addEventListener('input',()=>{camera.orient(Number(rotation.value));});
+for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>{if(scrubbing){scrubbing=false;camera.refresh();}});
+setupTransfers();
+setupLedger();
+const firstPage=location.hash.slice(1);
+show(['inventory','ledger','records'].includes(firstPage)?firstPage:'floor');
