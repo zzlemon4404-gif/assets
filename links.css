@@ -138,3 +138,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .more-settings-panel small{color:#e8c8c4}
 .clear-all-btn{background:#a23832;border-color:#c0392b;color:#fff;font-weight:700;padding:.65rem 1.3rem}
 .clear-all-btn:hover{background:#8b1e1e;color:#fff}
+
+/* 商品拖拽挪品类 */
+tr[data-category-drag]{cursor:grab}
+body.dragging-category{cursor:grabbing;user-select:none}
+body.dragging-category tr[data-category-drag]{cursor:grabbing}
+.category-drag-ghost{position:fixed;z-index:9999;pointer-events:none;padding:8px 14px;border-radius:6px;background:#212c25;border:1px solid #6f8877;color:#eef4ef;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.45);white-space:nowrap}
+.category-drag-ghost.ready{background:#294a36;border-color:#9ce2b4;color:#e0f4e7}
+button.category-drop-zone{outline:1px dashed #6f8877;outline-offset:2px}
+button.category-drop-ready{background:#294a36!important;border-color:#9ce2b4!important;color:#e0f4e7!important;outline:2px solid #9ce2b4;outline-offset:2px;transform:scale(1.06)}
+.scan-category-chip{display:inline-block;padding:.18rem .6rem;border-radius:999px;background:#294a36;border:1px solid #3b674c;color:#e0f4e7;font-size:.88rem;font-weight:700;vertical-align:middle}
+/* 品类按钮吸顶，拖下面的商品行也能放到 */
+.inventory-categories,.ledger-categories{position:sticky;top:0;z-index:6;background:#141916;padding:8px 0}

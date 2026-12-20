@@ -149,7 +149,7 @@ function inventoryRow(r,index){
   const diff=r.diff!==null?signed(r.diff):r.partial||r.status==='差异待定'?'待定':'—';
   const actual=r.at===null?'未盘':`${r.partial?'小计 ':''}${num(r.at)}`;
   const chart=r.diff!==null?comparisonBar(r.expected,r.at):`<span class="muted">${r.at===null?'未盘':r.p?'待定':'—'}</span>`;
-  return `<tr data-stock-row="${safe(r.key)}" ${r.p?`data-sku="${r.key}"`:''} aria-expanded="${open}" tabindex="${open||(!activeStockRow&&!index)?0:-1}" class="${open?'selected-row':''}">
+  return `<tr data-stock-row="${safe(r.key)}" ${r.p?`data-sku="${r.key}" data-category-drag title="拖到上方品类按钮归类"`:''} aria-expanded="${open}" tabindex="${open||(!activeStockRow&&!index)?0:-1}" class="${open?'selected-row':''}">
     <td class="stock-check">${r.p?`<input type="checkbox" data-pick="${safe(r.key)}" aria-label="选中 ${safe(r.name)}" ${checkedStock.has(r.key)?'checked':''}>`:''}</td>
     <td class="stock-name">${safe(r.name)}<small class="meta digits">${safe(r.code)}</small><div class="stock-mobile-data"><span>${r.p?safe(r.key)+' · ':''}${safe(r.code)}</span>
       <span>${safe(r.place)} · 实际库存 ${num(r.expected)} · ${r.partial?'已录':'账面库存'} ${r.at===null?'未盘':num(r.at)} · 差异 ${diff}</span>
@@ -167,7 +167,7 @@ function renderInventory(){
   const visibleKeys=new Set(rows.map(row=>row.key));
   for(const id of checkedStock)if(!visibleKeys.has(id))checkedStock.delete(id);
   if(!rows.some(r=>r.key===activeStockRow))activeStockRow='';
-  $('inventory').innerHTML=`<div class="screen-head"><h1 id="inventory-title" tabindex="-1">实际库存</h1><p class="page-purpose">这页干嘛：看实际库存、维护货位对应。账面库存在账面库存页导入比对，差异去差异对账审核。</p><span class="muted">模拟数据</span><button data-export>导出表格</button><button id="places">货位对应</button></div>
+  $('inventory').innerHTML=`<div class="screen-head"><h1 id="inventory-title" tabindex="-1">实际库存</h1><p class="page-purpose">这页干嘛：看实际库存、维护货位对应；拖商品行到上方品类按钮就能归类。账面库存在账面库存页导入比对，差异去差异对账审核。</p><span class="muted">模拟数据</span><button data-export>导出表格</button><button id="places">货位对应</button></div>
     <div class="inventory-tools">
       <div class="inventory-categories" aria-label="按品类筛选">
         ${['',...stockCategories()].map(c=>`<button type="button" data-action="stock-category-filter" data-id="${safe(c)}" aria-pressed="${categoryFilter===c}">${safe(c||'全部')}</button>`).join('')}
@@ -180,7 +180,7 @@ function renderInventory(){
         ${stockZone?btn(`货位 ${name(stockZone)} · 清除`,'clear-zone'):''}${query?btn(`搜索 ${query} · 清除`,'clear-search'):''}
         <select id="status-filter" aria-label="盘点状态">${opt('',statusFilter,'全部状态')}${Object.keys(statusStyles).filter(s=>s!=='未放置').map(s=>opt(s,statusFilter)).join('')}</select>
         <select id="stock-sort" aria-label="库存排序">${opt('',sortMode,'排序')}${opt('large',sortMode,'差异最大优先')}${opt('small',sortMode,'差异最小优先')}${opt('category',sortMode,'按品类')}</select>
-        <span class="drag-tip muted">拖动左列框选 · 拖商品行移货</span><span class="inventory-legend muted"><i></i> 账面库存 <b></b> 实际库存</span>
+        <span class="drag-tip muted">拖商品行到上方品类按钮归类（勾选多款一起拖）· 拖动左列框选</span><span class="inventory-legend muted"><i></i> 账面库存 <b></b> 实际库存</span>
       </div>
       <div id="selection-tools">${inventoryActionBar()}</div>
     </div>

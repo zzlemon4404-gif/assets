@@ -182,7 +182,7 @@ function scanField(label,key,extra=''){
   return '<label class="scan-field '+extra+'">'+label+'<input data-scan-field="'+key+'" value="'+safe(f[key])+'" autocomplete="off" placeholder="点此修改"'+(['retail','cost'].includes(key)?' inputmode="decimal"':'')+'></label>';
 }
 function scanRight(){
-  return '<div class="scan-right" aria-label="产品信息"><h3>产品信息 <small>可点击修改</small></h3><div class="scan-fields">'
+  return '<div class="scan-right" aria-label="产品信息"><h3>产品信息 <small>可点击修改</small> <span class="scan-category-chip" id="scan-category-chip">归类：'+safe(ensureScanEdit().category||'未分类')+'</span></h3><div class="scan-fields">'
     +scanField('品名','name','wide')+scanField('品类','category')
     +scanField('颜色','color')+scanField('尺码','size')
     +scanField('款号','style')+scanField('零售价','retail')
@@ -220,7 +220,7 @@ function checkoutView(){
       +(scanNotice?`<p class="callout scan-warning" role="status"><span class="status-chip ${scanNotice.type}">${scanNotice.type==='over'?'超实际库存':'未匹配'}</span> ${safe(scanNotice.text)}</p>`:'');
   }else{
     const p=item(draft.id),current=unassigned(stock,p.id);
-    const numbers='<small class="meta scan-numbers">实际库存 '+(p.expected??'未匹配')+'　已扫 '+(totals(stock,p).amount??'未盘')+'　还差 '+(p.expected==null?'待定':Math.max(0,p.expected-(totals(stock,p).amount??0)))+'　未分配 '+current+' 件</small>';
+    const numbers='<small class="meta scan-numbers">品类 '+(safe(productCategory(p)||'未分类'))+'　实际库存 '+(p.expected??'未匹配')+'　已扫 '+(totals(stock,p).amount??'未盘')+'　还差 '+(p.expected==null?'待定':Math.max(0,p.expected-(totals(stock,p).amount??0)))+'　未分配 '+current+' 件</small>';
     left=statusLine
       +'<form class="entry scan-code-form" id="scan-form"><div class="scan-code-row"><label class="scan-code-label">条码（连扫自动加一）<input id="barcode" class="scan-code-input" inputmode="numeric" autocomplete="off" maxlength="40" placeholder="继续扫下一件"></label><figure class="scan-barcode-fig" id="scan-barcode-fig">'+barcodeFigure(p.code)+'</figure></div></form>'
       +numbers+scanTalkPhoto();
@@ -526,7 +526,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
   if(e.target.name==='note'&&e.target.form?.dataset.noteProduct)noteDrafts.set(e.target.form.dataset.noteProduct,e.target.value);
   if(e.target.id==='scan-qty'&&draft){draft.qty=e.target.value;suggestOver();}
-  if(e.target.dataset?.scanField){ensureScanEdit()[e.target.dataset.scanField]=e.target.value;markScanDirty();}
+  if(e.target.dataset?.scanField){ensureScanEdit()[e.target.dataset.scanField]=e.target.value;markScanDirty();if(e.target.dataset.scanField==='category'){const chip=$('scan-category-chip');if(chip)chip.textContent='归类：'+(e.target.value||'未分类');}}
   if(e.target.id==='barcode'&&!draft&&!missing){const fig=$('scan-barcode-fig');if(fig)fig.innerHTML=barcodeFigure(e.target.value);}
   if(e.target.id==='hold-search'){
     const q=e.target.value.trim().toLowerCase();

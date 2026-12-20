@@ -280,24 +280,69 @@ function trackMarquee(e,g) {
   });
 }
 
+/* 商品拖拽挪品类：账面/实际库存页拖商品行到上方品类按钮松手归类 */
+function categoryDropTarget(e){
+  const under=document.elementFromPoint(e.clientX,e.clientY);
+  const btn=under?.closest('button[data-action="stock-category-filter"],button[data-action="ledger-cat"]');
+  if(!btn||!btn.dataset.id)return null; /* 「全部品类」不是归类目标 */
+  return {el:btn,category:btn.dataset.id==='__none__'?'':btn.dataset.id,label:btn.dataset.id==='__none__'?'未分类':btn.dataset.id};
+}
+function clearCategoryDropMarks(){
+  for(const el of document.querySelectorAll('.category-drop-ready'))el.classList.remove('category-drop-ready');
+  document.body.classList.remove('dragging-category');
+}
+function assignCategoryByDrag(ids,category,label){
+  if(page==='ledger'&&!ledgerEditable()){flash('当前是仅查看，切到「可更改」后再拖拽归类。',true);return;}
+  if(category&&!stockCategories().includes(category)&&!products.some(p=>productCategory(p)===category)){
+    flash('这个品类不存在了，刷新后再拖。',true);return;
+  }
+  let changed=0;
+  for(const id of ids){
+    const product=item(id);if(!product)continue;
+    const before=productCategory(product)||'';
+    if(before===category)continue;
+    (stock.productCategories??={})[id]=category;
+    product.category=category;
+    const cat=stock.catalog?.find(o=>o.id===id);if(cat&&cat!==product)cat.category=category;
+    stock.logs.unshift({id,zone:null,mode:'category',from:before||'未分类',to:label,time:new Date().toISOString()});
+    changed++;
+  }
+  if(!changed){flash(ids.length>1?'选中的商品已经都在「'+label+'」了':'已经在「'+label+'」了，不用挪');return;}
+  save();
+  if(page==='ledger')renderLedger();else renderInventory();
+  flash('已归到「'+label+'」：'+changed+' 款');
+}
+function trackCategoryDrag(e,g){
+  if(e.clientY<72)window.scrollBy(0,-16);else if(e.clientY>innerHeight-40)window.scrollBy(0,16);
+  const target=categoryDropTarget(e);
+  for(const el of document.querySelectorAll('button[data-action="stock-category-filter"],button[data-action="ledger-cat"]'))
+    el.classList.toggle('category-drop-ready',!!target&&el===target.el);
+  const ghost=g.ghost;
+  ghost.textContent=target?('松手归到「'+target.label+'」'):('拖到上方品类按钮归类 · '+g.ids.length+' 款');
+  ghost.classList.toggle('ready',!!target);
+  ghost.style.left=Math.max(4,Math.min(innerWidth-ghost.offsetWidth-4,e.clientX+14))+'px';
+  ghost.style.top=Math.max(4,Math.min(innerHeight-ghost.offsetHeight-4,e.clientY+18))+'px';
+}
+
 function beginGesture(e){
   if(!e.isPrimary||e.button!==0||movePlan||edit)return;
   const row=e.target.closest('tr[data-sku]');
-  if(!row||e.target.closest('form, .stock-note-button'))return;
+  if(!row||e.target.closest('form, .stock-note-button, input:not([type="checkbox"]), select, textarea'))return;
   const id=row.dataset.sku;
   const scope=row.closest('#area-grid')?'area':'inventory';
   const range=!!e.target.closest('.stock-check')||e.shiftKey;
+  const categoryDrag=!range&&row.hasAttribute('data-category-drag')&&(page==='inventory'||page==='ledger');
   if(e.pointerType==='touch' && range)return;
   const selected=selectionFor(scope);
   const area=row.closest('.table-wrap');
   const rect=area.getBoundingClientRect();
   gesture={
-    id,scope,mode:range?'range':'move',startX:e.clientX,startY:e.clientY,
+    id,scope,mode:range?'range':categoryDrag?'category':'move',startX:e.clientX,startY:e.clientY,
     startLeft:e.clientX-rect.left+area.scrollLeft,startTop:e.clientY-rect.top+area.scrollTop,
     initial:new Set(selected),base:e.ctrlKey||e.metaKey||range?new Set(selected):new Set(),
     remove:selected.has(id),pointer:e.pointerId,active:false
   };
-  if(e.pointerType==='touch'){
+  if(e.pointerType==='touch'&&gesture.mode!=='category'){
     gesture.timer=setTimeout(()=>{
       const g=gesture;
       if(!g)return;
@@ -315,7 +360,19 @@ function updateGesture(e){
   if(!g.active){
     if(Math.hypot(e.clientX-g.startX,e.clientY-g.startY)<6)return;
     if(e.pointerType==='touch'){clearTimeout(g.timer);gesture=null;return;}
-    if(g.mode==='move'){
+    if(g.mode==='category'){
+      if(page==='ledger'&&!ledgerEditable()){
+        gesture=null;suppressRowClick();
+        flash('当前是仅查看，切到「可更改」后再拖拽归类。',true);return;
+      }
+      g.ids=(page==='inventory'&&g.initial.has(g.id))?[...g.initial]:[g.id];
+      g.ghost=document.createElement('div');
+      g.ghost.className='category-drag-ghost';
+      document.body.appendChild(g.ghost);
+      document.body.classList.add('dragging-category');
+      for(const el of document.querySelectorAll('button[data-action="stock-category-filter"],button[data-action="ledger-cat"]'))
+        if(el.dataset.id)el.classList.add('category-drop-zone');
+    }else if(g.mode==='move'){
       const ids=g.initial.has(g.id)?[...g.initial]:[g.id];
       if(!startMove(ids,g.scope,'',true)){gesture=null;suppressRowClick();return;}
     }else{
@@ -324,11 +381,12 @@ function updateGesture(e){
       (g.scope==='area'?detail:document.body).appendChild(g.box);
     }
     g.active=true;
-    g.capture=g.mode==='move'?$('move-dialog'):tableFor(g.scope);
-    g.capture.setPointerCapture(e.pointerId);
+    g.capture=g.mode==='move'?$('move-dialog'):g.mode==='category'?document.body:tableFor(g.scope);
+    try{g.capture.setPointerCapture(e.pointerId);}catch(_){}
   }
   e.preventDefault();
-  if(g.mode==='move')trackMove(e);
+  if(g.mode==='category')trackCategoryDrag(e,g);
+  else if(g.mode==='move')trackMove(e);
   else trackMarquee(e,g);
 }
 
@@ -345,8 +403,16 @@ function endGesture(e,cancel=false){
   clearTimeout(g.timer);
   if(!g.active)return;
   cancelAnimationFrame(g.frame);
-  if(g.capture.hasPointerCapture(g.pointer))g.capture.releasePointerCapture(g.pointer);
+  if(g.capture?.hasPointerCapture?.(g.pointer))g.capture.releasePointerCapture(g.pointer);
   suppressRowClick();
+  if(g.mode==='category'){
+    const target=cancel||!e?null:categoryDropTarget(e);
+    g.ghost?.remove();
+    clearCategoryDropMarks();
+    for(const el of document.querySelectorAll('.category-drop-zone'))el.classList.remove('category-drop-zone');
+    if(target)assignCategoryByDrag(g.ids,target.category,target.label);
+    return;
+  }
   if(g.mode==='range'){
     g.box.remove();
     if(cancel){

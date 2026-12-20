@@ -255,7 +255,7 @@ function ledgerFilterRow(){
 function ledgerTable(headers,rows){
   return `<div class="table-wrap stock-table ledger-table"><table><thead><tr><th>品名</th><th>款号 / 条码</th>
     ${headers.map(h=>`<th class="num">${h}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(({p,cells})=>`<tr data-ledger-sku="${p.id}">
+    <tbody>${rows.map(({p,cells})=>`<tr data-ledger-sku="${p.id}" data-sku="${p.id}" data-category-drag title="拖到上方品类按钮归类">
       <td>${btn(p.name,'ledger-product',p.id,'product-link')}<small class="meta digits">${safe(p.code)}</small></td>
       <td class="code">${p.id}<figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
       ${cells.map((cell,i)=>`<td class="num" data-label="${headers[i]}">${cell}</td>`).join('')}</tr>`).join('')||
@@ -302,7 +302,7 @@ function ledgerImportedStock(matches){
   return `<p class="muted">${source}　共 ${rows.length} 款　账面库存 ${qty} 件　零售金额 ${Store.cash(amount)}</p>
   <div class="table-wrap stock-table ledger-table"><table><thead><tr>
     <th>品名</th><th>条码</th><th>款号</th><th>品类</th><th class="num">账面库存</th><th class="num">零售价</th><th class="num">进货价</th><th class="num">零售金额</th>${ledgerEditable()?'<th>操作</th>':''}
-  </tr></thead><tbody>${rows.map(({p,actual,retail,cost})=>`<tr data-ledger-sku="${p.id}">
+  </tr></thead><tbody>${rows.map(({p,actual,retail,cost})=>`<tr data-ledger-sku="${p.id}" data-sku="${p.id}" data-category-drag title="拖到上方品类按钮归类">
     <td class="product-name-cell">${btn(p.name,'ledger-product',p.id,'product-link')}</td>
     <td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
     <td class="code">${safe(p.id)}</td><td>${safe(productCategory(p)||'未分类')}</td>
@@ -319,7 +319,7 @@ function renderLedger(){
   const editable=ledgerEditable();
   const heading=`<div class="screen-head ledger-head">${btn('原库存记录','ledger-original','','quiet')}
     <h1 id="ledger-title" tabindex="-1">账面库存</h1>
-    <p class="page-purpose">这页干嘛：导入 Excel 后先按软件格式看账面库存；左上角「原库存记录」看刚导入未更改的信息，本页显示更改后的。权限切到「可更改」后能改信息、增删改自定义品类和做比对；「仅查看」只能看、筛选和导出。</p>
+    <p class="page-purpose">这页干嘛：导入 Excel 后先按软件格式看账面库存；左上角「原库存记录」看刚导入未更改的信息，本页显示更改后的。权限切到「可更改」后能拖商品行到上方品类按钮归类、改信息、增删改自定义品类和做比对；「仅查看」只能看、筛选和导出。</p>
     <span class="muted">${stock.ledger?"本机导入":"模拟盘点"}</span>
     <div class="ledger-permission" role="group" aria-label="账面库存权限"><span>权限</span>
       <button type="button" data-action="ledger-permission" data-id="view" aria-pressed="${!editable}">仅查看</button>
