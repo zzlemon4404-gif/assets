@@ -88,3 +88,14 @@ th,td{padding:10px 12px}
 td .table-barcode{margin-left:0;margin-right:auto}
 .scan-barcode-fig{width:172px;box-sizing:border-box}
 .scan-barcode-fig .scan-barcode-svg{width:100%;height:42px;max-width:none;margin:0 auto}
+
+/* 钱统一右上角：五页同一位置同格式，顶栏第一行最右 */
+.bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"brand nav nav money" "search search last progress";align-items:center;column-gap:14px;row-gap:6px;padding:9px 20px}
+.bar .brand{grid-area:brand}
+.bar .nav{grid-area:nav;justify-self:start}
+.bar #coins{grid-area:money;justify-self:end;margin-left:0;display:flex;gap:14px;flex-wrap:nowrap;white-space:nowrap;font-size:14px;color:#eef4ef;font-variant-numeric:tabular-nums}
+.bar #coins span{font-size:14px;background:transparent;border:0;padding:0;color:#eef4ef}
+.bar #coins b{color:#ffdd97;font-weight:700}
+.bar .search{grid-area:search;flex:none;min-width:0;margin-left:0}
+.bar #last-review{grid-area:last;justify-self:end}
+.bar #roundProgress{grid-area:progress;justify-self:end;margin-left:0;white-space:nowrap}
