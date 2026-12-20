@@ -176,8 +176,8 @@ function quickCreate(auto=false){
 }
 /* 图片拖到扫码台（或第一页）松手自动识别：认文件，也认微信/网页拖来的图片链接 */
 function scanDropHost(e){
-  if(page!=='floor')return null;
-  return e.target.closest?.('#scanner')||e.target.closest?.('#floor')||null;
+  if(page!=='scan')return null;
+  return e.target.closest?.('#scanner')||e.target.closest?.('#scan')||null;
 }
 function isImageDrag(e){
   const types=[...(e.dataTransfer?.types||[])];
@@ -194,8 +194,7 @@ function markScanDrop(e){
   if(scannerOpen)scanTip('松手自动识别这张图片');
 }
 function ensureScannerForPhoto(){
-  if(page!=='floor')return false;
-  if(!scannerOpen&&!selectZone('checkout'))return false;
+  if(page!=='scan')return false;
   if(!$('scanner').childElementCount)renderScanner();
   $('scanner').scrollIntoView({block:'nearest',behavior:'smooth'});
   return true;
@@ -244,7 +243,7 @@ document.addEventListener('drop',e=>{
   else scanTip('没收到图片，请把标签照片拖到扫码台松手');
 });
 document.addEventListener('paste',e=>{
-  if(page!=='floor')return;
+  if(page!=='scan')return;
   const file=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));
   if(!file)return;
   e.preventDefault();
@@ -274,4 +273,4 @@ document.addEventListener('click',e=>{
  $('load-url').onclick=async()=>{try{const u=new URL($('remote').value);if(u.protocol!=='https:')throw Error();$('result').textContent='正在读取…';const res=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok||res.headers.get('content-type')?.includes('text/html'))throw Error();const blob=await res.blob();d.close();loadLedger(new File([blob],'链接导入.xlsx'))}catch{if(d.open)$('result').textContent='链接需要登录或禁止读取，请下载后使用导入表格。'}}
  }
 });
-if(page==='floor'&&$('barcode'))focus('barcode');
+if(page==='scan'&&$('barcode'))focus('barcode');

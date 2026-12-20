@@ -122,7 +122,7 @@ footer{height:88px;padding:0 28px;background:#141b16}
 #scan{border-radius:999px}
 button,select,input{border-radius:10px}
 </style>
-<div id="desktop"><header><strong><i>◈</i>拾数盘点</strong><nav aria-label="页面"><a href="./">卖场工作台</a><a href="./#inventory">实际库存</a><a href="./#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./#records">盘点记录</a></nav><div class="push gold money-text"><span>零售总货值 <b id="moneyRetail">—</b></span><span>进货总价 <b id="moneyCost">—</b></span><span>盈亏 <b id="moneyProfit">待定</b></span></div></header>
+<div id="desktop"><header><strong><i>◈</i>拾数盘点</strong><nav aria-label="页面"><a href="./">卖场工作台</a><a href="./#scan">扫码录入</a><a href="./#inventory">实际库存</a><a href="./#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./#records">盘点记录</a></nav><div class="push gold money-text"><span>零售总货值 <b id="moneyRetail">—</b></span><span>进货总价 <b id="moneyCost">—</b></span><span>盈亏 <b id="moneyProfit">待定</b></span></div></header>
 <main><div class="row"><h1>异常项清单</h1><p class="page-purpose">这页干嘛：审核实际库存和账面库存的差异，标记备注后确认，审完结束本轮。</p><span class="live">扫码自动更新</span><div class="push muted"><span id="sourceLabel">模拟数据</span>　<button data-export>导出差异</button><button id="scope"></button> <button id="events">操作流水</button> <button id="history">本轮与历史</button> <button id="scan">扫码录入（F2）</button></div></div>
 <div class="row stats"><span>扫描次数<b>826</b></span><span>实际库存件数<b>1,286</b></span><span>账面库存件数<b>1,124</b></span><span class="push">差异金额按零售价　·　差异成本按进货价</span></div>
 <div class="filters"><span>全部<em>8</em></span><span>漏扫<em>1</em></span><span>盘亏<em>3</em></span><span>盘盈<em>2</em></span><span>未匹配<em>1</em></span><span>待核<em>0</em></span><div class="divider"></div><span>待审核<em>5</em></span><span>已审核<em>3</em></span></div>
@@ -237,8 +237,8 @@ function confirmBox(title,text,label,action){
  $('#cancel').onclick=()=>ask.close();$('#ok').onclick=()=>{ask.close();action()}
 }
 $('#scope').onclick=()=>{allLines=!allLines;resetAll()};
-/* 扫码只有一个入口一条流程：去工作台同一个扫码台 */
-$('#scan').onclick=()=>{if(!locked)location.assign('./?scan=1#floor')};
+/* 扫码只有一个入口一条流程：去扫码录入页同一个扫码台 */
+$('#scan').onclick=()=>{if(!locked)location.assign('./#scan')};
 document.addEventListener('keydown',e=>{if(e.key==='F2'){e.preventDefault();$('#scan').click()}});
 function openRound(r){ask.close();round=r;allLines=!!r.end;resetAll()}
 $('#history').onclick=()=>{
@@ -256,7 +256,7 @@ $('#void').onclick=()=>confirmBox('作废并重开？','原记录保留并标记
 });
 $('.end').onclick=()=>{
  if(locked)return openRound(db.at(-1));
- if(round.end)return location.assign('./?scan=1#floor');
+ if(round.end)return location.assign('./#scan');
  const n=rows.filter(o=>!o.done).length;
  if(n)return confirmBox('还有 '+n+' 项待审核','请先完成审核，已填的备注会保留。','查看待审核',()=>{type='全部';state='待审核';category='';allLines=false;render()});
  confirmBox('结束本轮盘点？',($('#moneyProfit').textContent==='待定'?'本轮盈亏仍为待定。':'')+'确认后保存完整表，不锁定，之后随时能继续扫码。','确认结束',()=>{round.end=stamp();log('结束盘点 · 保存完整快照（不锁定）');openRound(round)})

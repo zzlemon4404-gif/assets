@@ -28,7 +28,7 @@ function undoLast() {
   save();
   show(page);
   if (detail.open && detailZone) renderDetails();
-  if (page==='floor' && scannerOpen) {
+  if (page==='scan' && scannerOpen) {
     scanNotice=null;
     renderScanner();
     focusScanner();
