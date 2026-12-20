@@ -15,7 +15,7 @@ const Store=(()=>{
   s.rounds??=[];if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(!r.end&&!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s
  }
  function start(s){
-  s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结总库存 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
+  s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结实际库存 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
  }
  function restart(s,ledger){
   const r=s.rounds.at(-1);if(!r.end){r.end=now();r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
@@ -28,7 +28,7 @@ const Store=(()=>{
   const list=s.catalog.map(p=>{
    const t=Stock.totals(s,p),a=t.amount,e=p.expected;
    const kind=e==null?'未匹配':a===null?'漏扫':t.diff===null?'待核':a>e?'盘盈':a<e?'盘亏':'相符';
-   const hint=kind==='待核'?(Stock.unassigned(s,p.id)?'先分配货位':t.coverage==='partial'?'其他货位未盘':'挂单待核实'):({相符:'数量一致',盘亏:'回架核对',盘盈:'查是否漏录入',漏扫:'一次未扫，需补扫',未匹配:'缺少总库存记录'})[kind];
+   const hint=kind==='待核'?(Stock.unassigned(s,p.id)?'先分配货位':t.coverage==='partial'?'其他货位未盘':'挂单待核实'):({相符:'数量一致',盘亏:'回架核对',盘盈:'查是否漏录入',漏扫:'一次未扫，需补扫',未匹配:'缺少实际库存记录'})[kind];
    const frozen=r.frozenPrices?.[p.code];return {code:p.code,id:p.id,source:p.source,r:[kind,p.name,s.productCategories?.[p.id]||p.category,e,a,frozen?frozen.retail:p.retail,frozen?frozen.cost:p.cost,hint]}
   });
   for(const u of s.pending)list.push({code:u.code,r:['未匹配','待识别商品','—',null,u.qty,null,null,'系统无此码']});

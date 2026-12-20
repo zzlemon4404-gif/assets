@@ -100,7 +100,7 @@ td .table-barcode{margin-left:0;margin-right:auto}
 .bar #last-review{grid-area:last;justify-self:end}
 .bar #roundProgress{grid-area:progress;justify-self:end;margin-left:0;white-space:nowrap}
 
-/* 实际库存：品类按钮 / 权限切换 / 原库存记录 */
+/* 账面库存：品类按钮 / 权限切换 / 原库存记录 */
 .ledger-head{align-items:center}
 .ledger-head h1{margin-right:0}
 .ledger-permission{display:inline-flex;align-items:center;gap:6px;color:var(--soft)}
