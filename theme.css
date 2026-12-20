@@ -320,3 +320,14 @@ button.category-drop-ready{background:#e6f2ec!important;border-color:var(--green
 .stock-table tbody tr[data-stock-row]:hover td,.stock-table tbody tr.selected-row td{color:var(--ink)}
 #stock-grid tbody tr.selected-row td,#area-grid tbody tr.selected-row td{color:var(--ink)}
 .stock-table tbody tr.selected-row .meta,.stock-table tbody tr.selected-row small{color:var(--soft)}
+
+/* 库存表格不再内部滚动：去掉那个带箭头的滚动条小框，整页自然滚动 */
+#inventory .stock-table,.stock-table{max-height:none}
+#inventory .table-wrap.stock-table{overflow-x:auto;overflow-y:visible}
+/* 其余滚动区域：隐藏两端箭头小框，滚动条做细做淡 */
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:#c9d2d8;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:#a9b6bf;background-clip:padding-box}
+*{scrollbar-width:thin;scrollbar-color:#c9d2d8 transparent}
