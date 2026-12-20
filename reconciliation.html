@@ -35,11 +35,19 @@ main .muted button{border:1px solid #35443b;color:#1e2e29}
 .inline-barcode svg{width:auto;height:32px;max-width:170px}
 .filters button{border-radius:6px}
 .end{border-radius:6px}
+/* 商品分类筛选：与账面页一样的品类按钮行，可和类型/审核筛选叠加 */
+.filters{margin-bottom:10px}
+.category-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.category-filters .cat-label{color:#586b64;font-size:14px;margin-right:4px}
+.category-filters button{padding:8px 15px;background:white;border:1px solid #d8e0dc;border-radius:6px;white-space:nowrap}
+.category-filters button.active{background:#1e5946;color:white;border-color:#1e5946}
+.category-filters em{font:14px Arial;opacity:.85;margin-left:7px}
 </style>
 <div id="desktop"><header><strong><i>◈</i>拾数盘点</strong><nav aria-label="页面"><a href="./">卖场工作台</a><a href="./#inventory">总库存（账面）</a><a href="./#ledger">实盘</a><span class="on" aria-current="page">差异对账</span><a href="./#records">盘点记录</a></nav><div class="push gold money-text"><span>零售总货值 <b id="moneyRetail">—</b></span><span>进货总价 <b id="moneyCost">—</b></span><span>盈亏 <b id="moneyProfit">待定</b></span></div></header>
 <main><div class="row"><h1>异常项清单</h1><p class="page-purpose">这页干嘛：审核账面和实盘的差异，标记备注后确认，审完结束本轮。</p><span class="live">扫码自动更新</span><div class="push muted"><span id="sourceLabel">模拟数据</span>　<button data-export>导出差异</button><button id="scope"></button> <button id="events">操作流水</button> <button id="history">本轮与历史</button> <button id="scan">扫码录入（F2）</button></div></div>
 <div class="row stats"><span>扫描次数<b>826</b></span><span>账面件数<b>1,286</b></span><span>实盘件数<b>1,124</b></span><span class="push">差异金额按零售价　·　差异成本按进货价</span></div>
-<div class="filters"><span>全部<em>8</em></span><span>漏扫<em>1</em></span><span>盘亏<em>3</em></span><span>盘盈<em>2</em></span><span>未匹配<em>1</em></span><span>待核<em>0</em></span><div class="divider"></div><span>待审核<em>5</em></span><span>已审核<em>3</em></span><span class="category">全部品类 <b>⌄</b></span></div>
+<div class="filters"><span>全部<em>8</em></span><span>漏扫<em>1</em></span><span>盘亏<em>3</em></span><span>盘盈<em>2</em></span><span>未匹配<em>1</em></span><span>待核<em>0</em></span><div class="divider"></div><span>待审核<em>5</em></span><span>已审核<em>3</em></span></div>
+<div class="category-filters" aria-label="按品类筛选"><span class="cat-label">商品分类</span><span>全部品类</span><span>服装</span><span>鞋</span><span>配件</span><span>球拍</span><span>羽毛球线</span><span>其他</span></div>
 <div class="wrap"><table><colgroup id="cols"></colgroup><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
 <div class="caption">部分已盘 · 差异待定　　未盘商品保留「未盘」，未匹配条码单独核对。</div></main>
 <footer><span class="danger-zone"><small>危险区</small><button id="void">作废重开</button></span><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><div class="progress">审核进度<div class="track"><i style="width:37.5%"></i></div><b>3 / 8</b> 项</div><span class="push muted">还有 5 项待审核</span><button class="end">结束本轮盘点</button></footer></div>
@@ -76,7 +84,7 @@ function encode(code){
  const ids=[104,...Array.from(code,c=>c.charCodeAt(0)-32)];
  return [...ids,ids.reduce((v,n,i)=>v+n*(i||1),0)%103,106].map(k=>patterns[k]).join('')
 }
-let type='全部',state='',category='';allLines=!!round.end;
+let type='全部',state='',category='',catOptions=[];allLines=!!round.end;
 const options=(list,val)=>list.map(t=>'<option '+(t===val?'selected':'')+'>'+escapeText(t)+'</option>').join('');
 const status=r=>r.r[0]==='相符'?'无需审核':r.done?'已审核':'待审核';
 function inlineBarcode(code){
@@ -93,8 +101,15 @@ function render(){
  const active=j===0?type==='全部'&&!state:t===type||t===state;
  const count=subset.filter(o=>!j||(j<6?check(o)&&o.r[0]===t:match(o)&&status(o)===t)).length;
  return (j===6?'<div class="divider"></div>':'')+'<button class="'+(active?'active':'')+'" aria-pressed="'+active+'" data-filter="'+t+'">'+t+'<em>'+count+'</em></button>'
- }).join('')+'<select aria-label="品类" class="category select"><option value="">全部品类</option>'+options([...new Set([...Stock.categories,...round.items.map(o=>o.r[2]).filter(c=>c!=='—')])],category)+'</select>';
- $('.category').onchange=e=>{category=e.target.value;render()};
+ }).join('');
+ /* 商品分类按钮行：与账面/实盘页同一套品类（含自定义品类），计数按当前类型+审核筛选算，可叠加 */
+ const catBase=(allLines?round.items:rows).filter(o=>match(o)&&check(o));
+ catOptions=['',...new Set([...Stock.categories,...(work.customCategories||[]),...round.items.map(o=>o.r[2]).filter(c=>c&&c!=='—')])];
+ if(round.items.some(o=>o.r[2]==='—'))catOptions.push('—');
+ $('.category-filters').innerHTML='<span class="cat-label">商品分类</span>'+catOptions.map((c,i)=>{
+ const active=category===c,count=c?catBase.filter(o=>o.r[2]===c).length:catBase.length;
+ return '<button class="'+(active?'active':'')+'" aria-pressed="'+active+'" data-cat-i="'+i+'">'+escapeText(c==='—'?'未分类':c||'全部品类')+'<em>'+count+'</em></button>'
+ }).join('');
  $('#body').innerHTML=visible.map(({i,code,done,r:[t,title,cat,e,a,p,c,h,m,n]})=>{
  const same=t==='相符';const color=({盘亏:'loss',盘盈:'gain',漏扫:'warn',未匹配:'blue'})[t]||'',diff=color||same?a-e:null;
  const money=v=>v==null?'—':v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -117,7 +132,8 @@ function render(){
  $('footer .muted').textContent=locked?'本轮已锁定':count===rows.length?'全部已审核':'还有 '+(rows.length-count)+' 项待审核';
 }
 function resetAll(){type='全部';state=category='';render()}
-$('.filters').onclick=e=>{const t=e.target.closest('button')?.dataset.filter;if(!t)return;if(t==='全部')return resetAll();if(t.endsWith('审核'))state=t===state?'':t;else type=t===type?'全部':t;render()};
+$('.filters').onclick=e=>{const t=e.target.closest('button')?.dataset.filter;if(!t)return;if(t==='全部'){type='全部';state='';render();return}if(t.endsWith('审核'))state=t===state?'':t;else type=t===type?'全部':t;render()};
+$('.category-filters').onclick=e=>{const b=e.target.closest('button[data-cat-i]');if(!b)return;const c=catOptions[Number(b.dataset.catI)]??'';category=c===category?'':c;render()};
 function preview(o,btn){
  let x=14,path='';
  for(const k of encode(o.code)){const w=k.toLowerCase().charCodeAt(0)-96;if(k===k.toUpperCase())path+='M'+x+' 0h'+w+'v32h-'+w+'Z';x+=w}
