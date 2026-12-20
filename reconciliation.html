@@ -79,6 +79,16 @@ footer{background:#1a211c;border-top-color:#35443b;color:#eef4ef}
 #void:hover{background:#4a2622;color:#ffd7d3}
 #clearAll{background:#a23832;color:#fff;border:1px solid #c0392b;padding:7px 14px;font-weight:700}
 #clearAll:hover{background:#8b1e1e;color:#fff}
+/* 全部清空藏起来：页脚小「更多 / 设置」，点开面板向上弹出才出现 */
+.more-settings{position:relative;margin-right:24px}
+.more-settings>summary{list-style:none;display:inline-block;cursor:pointer;padding:6px 12px;border:1px solid #35443b;border-radius:6px;color:#aec2b5;font-size:.88rem;background:transparent;user-select:none;white-space:nowrap}
+.more-settings>summary::-webkit-details-marker{display:none}
+.more-settings>summary:hover{background:#212c25;color:#eef4ef}
+.more-settings>summary:focus-visible{outline:2px solid #9ce2b4;outline-offset:2px}
+.more-settings[open]>summary{background:#212c25;color:#eef4ef}
+.more-settings-panel{position:absolute;left:0;bottom:calc(100% + 10px);z-index:6;display:grid;gap:10px;width:340px;padding:14px 16px;border:1px solid #6e3a36;border-radius:6px;background:#2c1d1b;box-shadow:0 12px 32px #000a}
+.more-settings-panel small{color:#e8c8c4;line-height:1.5}
+.more-settings-panel #clearAll{justify-self:start}
 select,input{background:#212c25;color:#eef4ef}
 /* 条形码规整对齐：品名在上整行，条码在下固定宽度左对齐，不随品名长短歪 */
 td:nth-child(2){vertical-align:middle;line-height:1.45}
@@ -97,8 +107,8 @@ header .money-text b{color:#ffdd97;font-size:14px;font-weight:700}
 <div class="category-filters" aria-label="按品类筛选"><span class="cat-label">商品分类</span><span>全部品类</span><span>服装</span><span>鞋</span><span>配件</span><span>球拍</span><span>羽毛球线</span><span>其他</span></div>
 <div class="wrap"><table><colgroup id="cols"></colgroup><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
 <div class="caption">部分已盘 · 差异待定　　未盘商品保留「未盘」，未匹配条码单独核对。</div></main>
-<footer><span class="danger-zone"><small>危险区</small><button id="void">作废重开</button><button id="clearAll" type="button">全部清空</button></span><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><div class="progress">审核进度<div class="track"><i style="width:37.5%"></i></div><b>3 / 8</b> 项</div><span class="push muted">还有 5 项待审核</span><button class="end">结束本轮盘点</button></footer></div>
-<section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=19"></script><script src="stock.js?v=19"></script><script src="shared.js?v=19"></script><script>
+<footer><button id="void">作废重开</button><details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><small>危险区：清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small><button id="clearAll" type="button">全部清空</button></div></details><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><div class="progress">审核进度<div class="track"><i style="width:37.5%"></i></div><b>3 / 8</b> 项</div><span class="push muted">还有 5 项待审核</span><button class="end">结束本轮盘点</button></footer></div>
+<section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=20"></script><script src="stock.js?v=20"></script><script src="shared.js?v=20"></script><script>
 document.querySelector('#cols').innerHTML=[78,247,90,63,64,63,78,95,80,94,133,107,108,128].map(x=>'<col style="width:'+x+'px">').join('');
 document.querySelector('#head').innerHTML='类型 品名／条码 品类 总库存数 实际库存数 差异 零售价 差异金额 进货价 差异成本 处理提示 标记 备注 状态'.split(' ').map((x,i)=>'<th class="'+(i===10?'hint':'')+'">'+x+'</th>').join('');
 const patterns={"0": "BaBbBb", "1": "BbBaBb", "2": "BbBbBa", "3": "AbAbBc", "4": "AbAcBb", "5": "AcAbBb", "6": "AbBbAc", "7": "AbBcAb", "8": "AcBbAb", "9": "BbAbAc", "10": "BbAcAb", "11": "BcAbAb", "12": "AaBbCb", "13": "AbBaCb", "14": "AbBbCa", "15": "AaCbBb", "16": "AbCaBb", "17": "AbCbBa", "18": "BbCbAa", "19": "BbAaCb", "20": "BbAbCa", "21": "BaCbAb", "22": "BbCaAb", "23": "CaBaCa", "24": "CaAbBb", "25": "CbAaBb", "26": "CbAbBa", "27": "CaBbAb", "28": "CbBaAb", "29": "CbBbAa", "30": "BaBaBc", "31": "BaBcBa", "32": "BcBaBa", "33": "AaAcBc", "34": "AcAaBc", "35": "AcAcBa", "36": "AaBcAc", "37": "AcBaAc", "38": "AcBcAa", "39": "BaAcAc", "40": "BcAaAc", "41": "BcAcAa", "42": "AaBaCc", "43": "AaBcCa", "44": "AcBaCa", "45": "AaCaBc", "46": "AaCcBa", "47": "AcCaBa", "48": "CaCaBa", "49": "BaAcCa", "50": "BcAaCa", "51": "BaCaAc", "52": "BaCcAa", "53": "BaCaCa", "54": "CaAaBc", "55": "CaAcBa", "56": "CcAaBa", "57": "CaBaAc", "58": "CaBcAa", "59": "CcBaAa", "60": "CaDaAa", "61": "BbAdAa", "62": "DcAaAa", "63": "AaAbBd", "64": "AaAdBb", "65": "AbAaBd", "66": "AbAdBa", "67": "AdAaBb", "68": "AdAbBa", "69": "AaBbAd", "70": "AaBdAb", "71": "AbBaAd", "72": "AbBdAa", "73": "AdBaAb", "74": "AdBbAa", "75": "BdAbAa", "76": "BbAaAd", "77": "DaCaAa", "78": "BdAaAb", "79": "AcDaAa", "80": "AaAbDb", "81": "AbAaDb", "82": "AbAbDa", "83": "AaDbAb", "84": "AbDaAb", "85": "AbDbAa", "86": "DaAbAb", "87": "DbAaAb", "88": "DbAbAa", "89": "BaBaDa", "90": "BaDaBa", "91": "DaBaBa", "92": "AaAaDc", "93": "AaAcDa", "94": "AcAaDa", "95": "AaDaAc", "96": "AaDcAa", "97": "DaAaAc", "98": "DaAcAa", "99": "AaCaDa", "100": "AaDaCa", "101": "CaAaDa", "102": "DaAaCa", "103": "BaAdAb", "104": "BaAbAd", "105": "BaAbCb", "106": "BcCaAaB"};

@@ -152,7 +152,7 @@ function renderInventory(){
   const visibleKeys=new Set(rows.map(row=>row.key));
   for(const id of checkedStock)if(!visibleKeys.has(id))checkedStock.delete(id);
   if(!rows.some(r=>r.key===activeStockRow))activeStockRow='';
-  $('inventory').innerHTML=`<div class="screen-head"><h1 id="inventory-title" tabindex="-1">总库存</h1><p class="page-purpose">这页干嘛：看总库存、维护货位对应。实际库存在实际库存页导入比对，差异去差异对账审核。全部清空在页尾危险区。</p><span class="muted">模拟数据</span><button data-export>导出表格</button><button id="places">货位对应</button></div>
+  $('inventory').innerHTML=`<div class="screen-head"><h1 id="inventory-title" tabindex="-1">总库存</h1><p class="page-purpose">这页干嘛：看总库存、维护货位对应。实际库存在实际库存页导入比对，差异去差异对账审核。</p><span class="muted">模拟数据</span><button data-export>导出表格</button><button id="places">货位对应</button></div>
     <div class="inventory-tools">
       <div class="inventory-categories" aria-label="按品类筛选">
         ${['',...stockCategories()].map(c=>`<button type="button" data-action="stock-category-filter" data-id="${safe(c)}" aria-pressed="${categoryFilter===c}">${safe(c||'全部')}</button>`).join('')}
@@ -174,7 +174,7 @@ function renderInventory(){
       ${['款号','条码','品类','货位','总库存','实际库存','差异','状态'].map((t,i)=>`<th class="stock-desktop ${i>3&&i<7?'num':''}">${t}</th>`).join('')}
       <th class="num">零售价</th><th class="num">进货价</th><th class="num">总库存金额</th><th>盘点对比</th></tr></thead>
       <tbody>${rows.map(inventoryRow).join('')||'<tr><td colspan="14" class="empty">当前筛选下没有商品</td></tr>'}</tbody></table></div>
-    ${renderCategoryTotals(rows)}`+`<section class="danger-zone" aria-label="危险区"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空','clear-all','','clear-all-btn')}</section>`;
+    ${renderCategoryTotals(rows)}`+`<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空','clear-all','','clear-all-btn')}</div></details>`;
   refreshSelection('inventory',false);
 }
 
