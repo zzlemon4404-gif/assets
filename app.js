@@ -29,7 +29,7 @@ const pendingItems=()=>products.filter(p=>unassigned(stock,p.id)>0);
 let page='floor',zone=null,draft=null,missing='',inventoryTab='all',query='',recordZone='',recordItem='',scannerOpen=false;
 let detailZone=null,selectedItem='',edit='',timer,backFromDialog=null;
 const detail=$('detail');
-function save(){if(stock.rounds.at(-1).end){alert('本轮已锁定，请在差异对账中作废重开或导入新一轮。');location.reload();return}paintBalance();Store.write(stock)}
+function save(){paintBalance();Store.write(stock)}
 function focus(id,select=false){const el=$(id);if(!el)return;el.focus({preventScroll:true});if(select)el.select();}
 const feedback=$('feedback');
 function flash(message,error=false,canUndo=false){
@@ -201,7 +201,6 @@ function checkoutView(){
   const reminder=due.length?`待盘点 ${due.length} 个区域：${due.map(name).join('、')}`:'本轮各区域已盘点';
   const orders=openHolds();
   const closeBtn='<button type="button" class="scan-close" data-action="close-scanner" aria-label="关闭扫码台" title="关闭扫码台">❌</button>';
-  if(stock.rounds.at(-1).end)return '<div class="dock-header"><h2>扫码录入</h2><small>本轮已锁定 · 请在差异对账中查看或重开</small>'+closeBtn+'</div>';
   const head=`<div class="dock-header"><h2>扫码录入</h2><small>${reminder}　已扫 ${stock.rounds.at(-1).scans} 次　未匹配 ${stock.rounds.at(-1).items.filter(o=>o.r[0]==="未匹配").length} 款</small>${btn(orders?`挂单（待核实 ${orders} 条）`:'挂单','holds')}${closeBtn}</div>`;
   const statusLine=missing?'<div class="scan-status-line"><span class="scan-stranger">⚠ 陌生商品，系统里没有这个码</span></div>'
     :draft?'<div class="scan-status-line"><span class="status-chip done">已识别 · 已自动加一</span></div>':'';
@@ -253,7 +252,6 @@ function suggestOver(){
 }
 function beginScan(code){
   code=String(code||'').trim().slice(0,40);if(!code)return;
-  if(stock.rounds.at(-1).end){flash('本轮已锁定，不能扫码。',true);return;}
   if(scanEditDirty&&!window.confirm('右边产品信息改过还没保存。扫下一件会放弃修改，确定继续吗？（先点「保存信息」可保存）'))return; scanEditDirty=false;
   scanNotice=null;
   const p=Stock.match(code);
@@ -367,7 +365,7 @@ function operationText(r){
 }
 function renderRecords(){
   const logs=stock.logs.filter(r=>(!recordZone||r.zone===recordZone||r.source===recordZone)&&(!recordItem||r.id===recordItem));
-  $('records').innerHTML=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1><p class="page-purpose">这页干嘛：看每一轮结果和操作流水。</p>${btn('返回','records-back')}</div><div class="roundList">${stock.rounds.slice().reverse().map(r=>`<a href="./reconciliation.html?round=${r.id}">${(r.end||r.start).slice(0,10)} 盘点差异信息 · 第 ${r.id} 轮　${r.voided?'已作废':r.archived?'已归档':r.end?'已锁定':'进行中'}　${r.items.filter(o=>o.done).length} 项已审</a>`).join('')}</div><h2>操作记录</h2><div class="filters"><select id="record-zone" aria-label="按货位筛选"><option value="">全部货位</option>${shelves.map(id=>`<option value="${id}" ${recordZone===id?'selected':''}>${name(id)}</option>`).join('')}</select>${recordItem?`<span>${recordItem}</span>${btn('清除商品筛选','clear-record')}`:''}</div>`+
+  $('records').innerHTML=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1><p class="page-purpose">这页干嘛：看每一轮结果和操作流水。</p>${btn('返回','records-back')}</div><div class="roundList">${stock.rounds.slice().reverse().map(r=>`<a href="./reconciliation.html?round=${r.id}">${(r.end||r.start).slice(0,10)} 盘点差异信息 · 第 ${r.id} 轮　${r.voided?'已作废':r.archived?'已归档':r.end?'已结束 · 可继续扫码':'进行中'}　${r.items.filter(o=>o.done).length} 项已审</a>`).join('')}</div><h2>操作记录</h2><div class="filters"><select id="record-zone" aria-label="按货位筛选"><option value="">全部货位</option>${shelves.map(id=>`<option value="${id}" ${recordZone===id?'selected':''}>${name(id)}</option>`).join('')}</select>${recordItem?`<span>${recordItem}</span>${btn('清除商品筛选','clear-record')}`:''}</div>`+
     (logs.length?`<ul class="log">${logs.map(r=>`<li><div>${item(r.id)?title(item(r.id)):`<strong>${safe(r.code??'未匹配条码')}</strong>`}<small class="meta">${operations[r.mode]} · ${safe(operationText(r))}</small></div><small>${date.format(new Date(r.time))}</small>${r.zone?btn('定位到货架','locate-zone',`${r.id}|${r.zone}`):''}</li>`).join('')}</ul>`:'<p class="empty">当前范围暂无操作记录</p>')+
     `<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空','clear-all','','clear-all-btn')}</div></details>`;
 }

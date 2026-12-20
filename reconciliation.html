@@ -108,7 +108,7 @@ header .money-text b{color:#ffdd97;font-size:14px;font-weight:700}
 <div class="wrap"><table><colgroup id="cols"></colgroup><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
 <div class="caption">部分已盘 · 差异待定　　未盘商品保留「未盘」，未匹配条码单独核对。</div></main>
 <footer><button id="void">作废重开</button><details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><small>危险区：清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small><button id="clearAll" type="button">全部清空</button></div></details><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><div class="progress">审核进度<div class="track"><i style="width:37.5%"></i></div><b>3 / 8</b> 项</div><span class="push muted">还有 5 项待审核</span><button class="end">结束本轮盘点</button></footer></div>
-<section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=21"></script><script src="stock.js?v=21"></script><script src="shared.js?v=21"></script><script>
+<section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=22"></script><script src="stock.js?v=22"></script><script src="shared.js?v=22"></script><script>
 document.querySelector('#cols').innerHTML=[78,247,90,63,64,63,78,95,80,94,133,107,108,128].map(x=>'<col style="width:'+x+'px">').join('');
 document.querySelector('#head').innerHTML='类型 品名／条码 品类 实际库存数 账面库存数 差异 零售价 差异金额 进货价 差异成本 处理提示 标记 备注 状态'.split(' ').map((x,i)=>'<th class="'+(i===10?'hint':'')+'">'+x+'</th>').join('');
 const patterns={"0": "BaBbBb", "1": "BbBaBb", "2": "BbBbBa", "3": "AbAbBc", "4": "AbAcBb", "5": "AcAbBb", "6": "AbBbAc", "7": "AbBcAb", "8": "AcBbAb", "9": "BbAbAc", "10": "BbAcAb", "11": "BcAbAb", "12": "AaBbCb", "13": "AbBaCb", "14": "AbBbCa", "15": "AaCbBb", "16": "AbCaBb", "17": "AbCbBa", "18": "BbCbAa", "19": "BbAaCb", "20": "BbAbCa", "21": "BaCbAb", "22": "BbCaAb", "23": "CaBaCa", "24": "CaAbBb", "25": "CbAaBb", "26": "CbAbBa", "27": "CaBbAb", "28": "CbBaAb", "29": "CbBbAa", "30": "BaBaBc", "31": "BaBcBa", "32": "BcBaBa", "33": "AaAcBc", "34": "AcAaBc", "35": "AcAcBa", "36": "AaBcAc", "37": "AcBaAc", "38": "AcBcAa", "39": "BaAcAc", "40": "BcAaAc", "41": "BcAcAa", "42": "AaBaCc", "43": "AaBcCa", "44": "AcBaCa", "45": "AaCaBc", "46": "AaCcBa", "47": "AcCaBa", "48": "CaCaBa", "49": "BaAcCa", "50": "BcAaCa", "51": "BaCaAc", "52": "BaCcAa", "53": "BaCaCa", "54": "CaAaBc", "55": "CaAcBa", "56": "CcAaBa", "57": "CaBaAc", "58": "CaBcAa", "59": "CcBaAa", "60": "CaDaAa", "61": "BbAdAa", "62": "DcAaAa", "63": "AaAbBd", "64": "AaAdBb", "65": "AbAaBd", "66": "AbAdBa", "67": "AdAaBb", "68": "AdAbBa", "69": "AaBbAd", "70": "AaBdAb", "71": "AbBaAd", "72": "AbBdAa", "73": "AdBaAb", "74": "AdBbAa", "75": "BdAbAa", "76": "BbAaAd", "77": "DaCaAa", "78": "BdAaAb", "79": "AcDaAa", "80": "AaAbDb", "81": "AbAaDb", "82": "AbAbDa", "83": "AaDbAb", "84": "AbDaAb", "85": "AbDbAa", "86": "DaAbAb", "87": "DbAaAb", "88": "DbAbAa", "89": "BaBaDa", "90": "BaDaBa", "91": "DaBaBa", "92": "AaAaDc", "93": "AaAcDa", "94": "AcAaDa", "95": "AaDaAc", "96": "AaDcAa", "97": "DaAaAc", "98": "DaAcAa", "99": "AaCaDa", "100": "AaDaCa", "101": "CaAaDa", "102": "DaAaCa", "103": "BaAdAb", "104": "BaAbAd", "105": "BaAbCb", "106": "BcCaAaB"};
@@ -120,7 +120,7 @@ const save=()=>Store.write(work);
 const log=text=>{round.events.push({time:stamp(),text});save()};
 const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function sync(){
- locked=!!round.end;$('#sourceLabel').textContent=round.source?'本机导入':'模拟数据';
+ locked=!!round.end&&(round!==db.at(-1)||round.archived||round.voided);$('#sourceLabel').textContent=round.source?'本机导入':'模拟数据';
  const list=round.items,known=list.filter(o=>o.r[3]!=null),seen=known.filter(o=>o.r[4]!=null);
  rows=list.filter(o=>o.r[0]!=='相符');
  const sum=(a,f)=>a.reduce((v,o)=>v+f(o.r),0),pending=rows.some(o=>['漏扫','待核','未匹配'].includes(o.r[0]));
@@ -131,11 +131,11 @@ function sync(){
  $('footer .progress b').textContent=seen.length+' / '+known.length;
  $('footer .progress i').style.width=100*seen.length/known.length+'%';
  $('h1').textContent=locked?round.end.slice(0,10)+' 盘点差异信息':allLines?'完整盘点表':'异常项清单';
- $('.live').textContent='第 '+round.id+' 轮 · '+(round.archived?'已归档':round.voided?'已作废 · 只读':locked?'已锁定 · 只读':'实际库存已冻结');
- $('#scan').hidden=locked;$('#void').hidden=!locked||round!==db.at(-1);
+ $('.live').textContent='第 '+round.id+' 轮 · '+(round.archived?'已归档':round.voided?'已作废 · 只读':locked?'历史记录 · 只读':round.end?'已结束 · 可继续扫码':'实际库存已冻结');
+ $('#scan').hidden=locked;$('#void').hidden=!(round===db.at(-1)&&round.end);
  $('#scope').textContent=allLines?'只看异常':'完整盘点表';
- $('.end').textContent=locked?(round===db.at(-1)?'查看本轮流水':'返回最新一轮'):'结束本轮盘点';
- $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在待核或未匹配项 · 盈亏待定':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　记录只读':'扫到已审核商品将重新待审，数量相符后移出异常清单')+'　｜　数据仅保存在本机浏览器';
+ $('.end').textContent=locked?'返回最新一轮':round.end?'已结束 · 继续扫码':'结束本轮盘点';
+ $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在待核或未匹配项 · 盈亏待定':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　不锁定，随时可继续扫码':'扫到已审核商品将重新待审，数量相符后移出异常清单')+'　｜　数据仅保存在本机浏览器';
 }
 function encode(code){
  const ids=[104,...Array.from(code,c=>c.charCodeAt(0)-32)];
@@ -186,7 +186,7 @@ function render(){
  const count=rows.filter(o=>o.done).length;
  $('footer .progress:nth-child(2) b').textContent=count+' / '+rows.length;
  $('footer .progress:nth-child(2) i').style.width=(rows.length?count/rows.length:1)*100+'%';
- $('footer .muted').textContent=locked?'本轮已锁定':count===rows.length?'全部已审核':'还有 '+(rows.length-count)+' 项待审核';
+ $('footer .muted').textContent=locked?'历史记录只读':round.end?'已结束 · 可继续扫码':count===rows.length?'全部已审核':'还有 '+(rows.length-count)+' 项待审核';
 }
 function resetAll(){type='全部';state=category='';render()}
 $('.filters').onclick=e=>{const t=e.target.closest('button')?.dataset.filter;if(!t)return;if(t==='全部'){type='全部';state='';render();return}if(t.endsWith('审核'))state=t===state?'':t;else type=t===type?'全部':t;render()};
@@ -220,7 +220,7 @@ $('#scan').onclick=()=>{if(!locked)location.assign('./?scan=1#floor')};
 document.addEventListener('keydown',e=>{if(e.key==='F2'){e.preventDefault();$('#scan').click()}});
 function openRound(r){ask.close();round=r;allLines=!!r.end;resetAll()}
 $('#history').onclick=()=>{
- modal('本机模拟记录',db.slice().reverse().map(r=>'<button class="record" data-round="'+r.id+'">'+(r.end||r.start).slice(0,10)+' 盘点差异信息　·　第 '+r.id+' 轮　'+(r.archived?'已归档':r.voided?'已作废':r.end?'已锁定':'进行中')+'</button>').join(''));
+ modal('本机模拟记录',db.slice().reverse().map(r=>'<button class="record" data-round="'+r.id+'">'+(r.end||r.start).slice(0,10)+' 盘点差异信息　·　第 '+r.id+' 轮　'+(r.archived?'已归档':r.voided?'已作废':r.end?'已结束 · 可继续扫码':'进行中')+'</button>').join(''));
  ask.querySelectorAll('.record').forEach(b=>b.onclick=()=>openRound(db[Number(b.dataset.round)-1]))
 };
 function events(){
@@ -233,10 +233,11 @@ $('#void').onclick=()=>confirmBox('作废并重开？','原记录保留并标记
  Store.restart(work);save();openRound(db.at(-1))
 });
 $('.end').onclick=()=>{
- if(locked)return round===db.at(-1)?events():openRound(db.at(-1));
+ if(locked)return openRound(db.at(-1));
+ if(round.end)return location.assign('./?scan=1#floor');
  const n=rows.filter(o=>!o.done).length;
  if(n)return confirmBox('还有 '+n+' 项待审核','请先完成审核，已填的备注会保留。','查看待审核',()=>{type='全部';state='待审核';category='';allLines=false;render()});
- confirmBox('结束本轮盘点？',($('#moneyProfit').textContent==='待定'?'本轮盈亏仍为待定。':'')+'确认后保存完整表并锁定，后续只能作废重开。','确认结束',()=>{round.end=stamp();log('结束盘点 · 保存完整快照并锁定');openRound(round)})
+ confirmBox('结束本轮盘点？',($('#moneyProfit').textContent==='待定'?'本轮盈亏仍为待定。':'')+'确认后保存完整表，不锁定，之后随时能继续扫码。','确认结束',()=>{round.end=stamp();log('结束盘点 · 保存完整快照（不锁定）');openRound(round)})
 };
 const chosen=db.find(r=>String(r.id)===new URLSearchParams(location.search).get('round'));if(chosen)openRound(chosen);else render();
 </script></html>
