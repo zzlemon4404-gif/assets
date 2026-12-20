@@ -8,6 +8,188 @@ let ledgerReview=null;
 let ledgerNotice='';
 let importSequence=0;
 let firstImport=1,secondImport=0;
+let ledgerPermission='view';/* 实际库存权限：view=仅查看，edit=可更改 */
+let ledgerOriginalCat='';
+const ledgerEditable=()=>ledgerPermission==='edit';
+function requireLedgerEdit(){
+  if(ledgerEditable())return true;
+  flash('当前是仅查看，切到「可更改」后再改。',true);
+  return false;
+}
+function ledgerCategoryOptions(list,getCategory,includeAll=true){
+  const present=[...new Set(list.map(getCategory).filter(Boolean))];
+  const ordered=[...(includeAll?stockCategories():categories),...present];
+  return [...new Set(ordered.filter(c=>includeAll||present.includes(c)))];
+}
+function ledgerCategoryButtons(list,current,action,getCategory=p=>productCategory(p)||'__none__',includeAll=true){
+  const options=ledgerCategoryOptions(list,getCategory,includeAll);
+  const buttons=['',...options].map(c=>{
+    const count=c?list.filter(p=>getCategory(p)===c).length:list.length;
+    const label=c==='__none__'?'未分类':c||'全部品类';
+    return `<button type="button" data-action="${action}" data-id="${safe(c)}" aria-pressed="${current===c}">${safe(label)}<em>${count}</em></button>`;
+  }).join('');
+  const manage=action==='ledger-cat'
+    ?(ledgerEditable()?btn('＋ 自定义品类','ledger-cat-add','','quiet')+btn('管理品类','ledger-cat-manage','','quiet'):'<span class="muted">仅查看：品类不可改</span>')
+    :'';
+  return `<div class="ledger-categories" aria-label="按品类筛选"><span class="cat-label">商品分类</span>${buttons}${manage}</div>`;
+}
+function ledgerOriginal(){
+  if(stock.originalLedger?.catalog)return stock.originalLedger;
+  const batch=(stock.ledgerHistory||[]).find(b=>b.catalog);
+  if(batch)return {name:batch.name,time:batch.time,catalog:batch.catalog};
+  return {name:'模拟原库存',time:'',catalog:Store.model.map(p=>({...p,actual:p.expected}))};
+}
+function showLedgerOriginal(){
+  const original=ledgerOriginal();
+  const all=original.catalog||[];
+  const getCategory=p=>p.category||'__none__';
+  const rows=all.filter(p=>!ledgerOriginalCat||getCategory(p)===ledgerOriginalCat);
+  const qty=rows.reduce((n,p)=>n+(p.actual??p.expected??0),0);
+  const amount=rows.reduce((n,p)=>n+(p.actual??p.expected??0)*(p.retail||0),0);
+  openDialog(`<div class="dialog-head"><div><h1 id="detail-title" tabindex="-1">原库存记录</h1>
+    <small class="muted">${safe(original.name||'导入原库存')}${original.time?' · '+safe(date.format(new Date(original.time))):''} · 刚导入未更改</small></div>${btn('关闭','close-detail')}</div>
+    <div class="dialog-body original-record">
+    <p class="muted">这里是刚导入时的原信息，只看不改；当前实际库存页显示更改后的信息。</p>
+    ${ledgerCategoryButtons(all,ledgerOriginalCat,'ledger-original-cat',getCategory,false)}
+    <p class="muted">共 ${rows.length} 款　实际库存 ${qty} 件　零售金额 ${Store.cash(amount)}</p>
+    <div class="table-wrap stock-table ledger-table"><table><thead><tr>
+      <th>品名</th><th>条码</th><th>款号</th><th>品类</th><th class="num">实际库存</th><th class="num">零售价</th><th class="num">进货价</th><th class="num">零售金额</th>
+    </tr></thead><tbody>${rows.map(p=>{const actual=p.actual??p.expected;return `<tr>
+      <td class="product-name-cell"><strong>${safe(p.name)}</strong></td>
+      <td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
+      <td class="code">${safe(p.id)}</td><td>${safe(p.category||'未分类')}</td>
+      <td class="num">${actual==null?'未盘':num(actual)}</td>
+      <td class="num">${Store.cash(p.retail)}</td><td class="num">${Store.cash(p.cost)}</td>
+      <td class="num">${actual==null?'—':Store.cash(actual*(p.retail||0))}</td></tr>`}).join('')||
+      '<tr><td colspan="8" class="empty">当前品类下没有商品</td></tr>'}</tbody></table></div></div>`);
+}
+function ledgerCategoryError(value,except=''){
+  if(!value)return '请输入品类名称。';
+  if(value.length>16)return '品类名称最多 16 个字。';
+  if(stockCategories().some(c=>c!==except&&c===value))return '这个品类已经有了。';
+  return '';
+}
+function showLedgerCategoryManager(){
+  if(!requireLedgerEdit())return;
+  const custom=stock.customCategories??[];
+  openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">管理品类</h1>${btn('关闭','close-detail')}</div>
+    <div class="dialog-body ledger-category-manager">
+    <p class="muted">固定品类：${categories.map(safe).join('、')}。自定义品类可以添加、改名、删除；改名后已归到该品类的商品一起改，删除后这些商品回到原品类。</p>
+    <div class="custom-cat-add"><label>新品类<input id="ledger-new-cat" maxlength="16" placeholder="比如：训练用品"></label>${btn('添加品类','ledger-cat-add-submit','','primary')}</div>
+    ${custom.length?custom.map(c=>`<div class="custom-cat-row" data-cat="${safe(c)}">
+      <input value="${safe(c)}" maxlength="16" aria-label="自定义品类名称">
+      ${btn('改名','ledger-cat-rename',c)}${btn('删除','ledger-cat-delete',c,'danger-outline')}</div>`).join('')
+      :'<p class="muted">还没有自定义品类。</p>'}
+    <p id="ledger-cat-error" class="warn" role="alert"></p></div>`);
+  focus('ledger-new-cat');
+}
+function addLedgerCategory(){
+  if(!requireLedgerEdit())return;
+  const value=$('ledger-new-cat')?.value.trim()||'';
+  const error=ledgerCategoryError(value);
+  if(error){$('ledger-cat-error').textContent=error;return;}
+  (stock.customCategories??=[]).push(value);
+  ledgerCat=value;
+  save();renderLedger();showLedgerCategoryManager();flash('品类已添加：'+value);
+}
+function renameLedgerCategory(oldName){
+  if(!requireLedgerEdit())return;
+  const row=[...document.querySelectorAll('.custom-cat-row')].find(el=>el.dataset.cat===oldName);
+  const value=row?.querySelector('input')?.value.trim()||'';
+  if(value===oldName){flash('品类名称没变');return;}
+  const error=ledgerCategoryError(value,oldName);
+  if(error){$('ledger-cat-error').textContent=error;return;}
+  stock.customCategories=(stock.customCategories??[]).map(c=>c===oldName?value:c);
+  for(const id of Object.keys(stock.productCategories??{}))if(stock.productCategories[id]===oldName)stock.productCategories[id]=value;
+  for(const p of products)if(p.category===oldName)p.category=value;
+  if(ledgerCat===oldName)ledgerCat=value;
+  stock.logs.unshift({id:'',zone:null,mode:'category',from:oldName,to:value,time:new Date().toISOString()});
+  save();renderLedger();showLedgerCategoryManager();flash('品类已改名：'+oldName+' → '+value);
+}
+function deleteLedgerCategory(nameToDelete){
+  if(!requireLedgerEdit())return;
+  if(!window.confirm('删除自定义品类「'+nameToDelete+'」？已归到这个品类的商品会回到原品类。'))return;
+  stock.customCategories=(stock.customCategories??[]).filter(c=>c!==nameToDelete);
+  for(const p of products){
+    if(stock.productCategories?.[p.id]===nameToDelete){
+      if(p.category===nameToDelete)stock.productCategories[p.id]='其他';
+      else delete stock.productCategories[p.id];
+    }
+    if(p.category===nameToDelete)p.category='其他';
+  }
+  if(ledgerCat===nameToDelete)ledgerCat='';
+  stock.logs.unshift({id:'',zone:null,mode:'category',from:nameToDelete,to:'已删除',time:new Date().toISOString()});
+  save();renderLedger();showLedgerCategoryManager();flash('品类已删除：'+nameToDelete);
+}
+function setLedgerActual(p,target){
+  const current=totals(stock,p).amount??0;
+  let delta=target-current;
+  if(!delta&&totals(stock,p).amount!==null)return;
+  stock.counts[p.id]??={};stock.unassigned??={};
+  if(delta>0){
+    const counted=locations(stock,p).filter(z=>count(stock,p.id,z)!==null);
+    if(counted.length)stock.counts[p.id][counted[0]]+=delta;
+    else if(unassigned(stock,p.id)>0)stock.unassigned[p.id]+=delta;
+    else stock.counts[p.id][p.locations?.[0]||'racket']=target;
+  }else{
+    let remove=-delta;
+    const fromUnassigned=Math.min(remove,unassigned(stock,p.id));
+    if(fromUnassigned){stock.unassigned[p.id]-=fromUnassigned;remove-=fromUnassigned;}
+    for(const z of locations(stock,p)){
+      if(!remove)break;
+      const n=count(stock,p.id,z);
+      if(n===null)continue;
+      const take=Math.min(remove,n);
+      stock.counts[p.id][z]=n-take;remove-=take;
+    }
+  }
+  stock.logs.unshift({id:p.id,zone:null,before:totals(stock,p).amount===null?null:current,after:target,mode:'edit',time:new Date().toISOString()});
+}
+function showLedgerEditProduct(id){
+  if(!requireLedgerEdit())return;
+  const p=item(id);if(!p)return;
+  const actual=totals(stock,p).amount;
+  const currentCategory=productCategory(p)||'其他';
+  const options=ledgerCategoryOptions(products).filter(c=>c!=='__none__');
+  openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">改实际库存信息</h1>${btn('关闭','close-detail')}</div>
+    <div class="dialog-body"><p class="muted">款号 ${safe(p.id)} · 条码 ${safe(p.code)}（款号和条码不改）</p>
+    <form id="ledger-edit-form" class="ledger-edit-form">
+      <label class="wide">品名<input name="name" maxlength="80" value="${safe(p.name)}" required></label>
+      <label>品类<select name="category" required>${options.map(c=>opt(c,currentCategory)).join('')}</select></label>
+      <label>实际库存（件）<input name="actual" inputmode="numeric" maxlength="5" value="${actual??''}" required></label>
+      <label>零售价<input name="retail" inputmode="decimal" value="${p.retail??''}" required></label>
+      <label>进货价（可不填）<input name="cost" inputmode="decimal" value="${p.cost??''}"></label>
+      <div class="actions wide"><button type="submit" class="primary">保存更改</button>${btn('取消','close-detail')}</div>
+    </form>
+    <p class="muted">价格改的是商品资料；本轮冻结价不变，差异金额仍按冻结价算。原库存记录里仍是刚导入的信息。</p>
+    <p id="ledger-edit-error" class="warn" role="alert"></p></div>`);
+  $('ledger-edit-form').addEventListener('submit',e=>{e.preventDefault();saveLedgerEditProduct(e.target,id);});
+  focus('detail-title');
+}
+function saveLedgerEditProduct(form,id){
+  if(!requireLedgerEdit())return;
+  const p=item(id);if(!p)return;
+  const fields=new FormData(form);
+  const nameValue=String(fields.get('name')??'').trim();
+  const category=String(fields.get('category')??'').trim();
+  const actual=Stock.quantity(String(fields.get('actual')??''));
+  const retail=Number(fields.get('retail'));
+  const costRaw=String(fields.get('cost')??'').trim();
+  const cost=costRaw===''?null:Number(costRaw);
+  const error=message=>{$('ledger-edit-error').textContent=message;};
+  if(!nameValue)return error('品名不能为空。');
+  if(!stockCategories().includes(category)&&!ledgerCategoryOptions(products).includes(category))return error('请选择品类。');
+  if(actual===null)return error('实际库存请输入 0 到 99999 的整数。');
+  if(!Number.isFinite(retail)||retail<0)return error('请核对零售价。');
+  if(cost!==null&&(!Number.isFinite(cost)||cost<0))return error('请核对进货价。');
+  const before={name:p.name,category:productCategory(p),actual:totals(stock,p).amount,retail:p.retail,cost:p.cost};
+  p.name=nameValue;p.scanName=nameValue;p.retail=retail;p.cost=cost;
+  (stock.productCategories??={})[p.id]=category;
+  setLedgerActual(p,actual);
+  stock.logs.unshift({id:p.id,zone:null,mode:'note',from:'实际库存改信息前：'+before.name+' · '+before.category+' · '+(before.actual??'未盘')+' 件 · 零售 '+before.retail,
+    to:'改后：'+nameValue+' · '+category+' · '+actual+' 件 · 零售 '+retail,time:new Date().toISOString()});
+  save();detail.close();renderLedger();flash('实际库存信息已保存');
+}
 
 function ledgerBatches(){
   const values=Object.fromEntries(products.map(p=>[p.id,p.expected]));
@@ -76,41 +258,52 @@ function ledgerComparison(matches,batches){
 function ledgerImportedStock(matches){
   /* 导入的实际库存按软件格式直接展现：不带总库存、不带差异，对比在后面标签 */
   const rows=matches.map(p=>{
-    const t=totals(stock,p),f=stock.rounds.at(-1).frozenPrices?.[p.code];
-    const retail=f?f.retail:p.retail,cost=f?f.cost:p.cost,actual=t.amount;
-    return {p,actual,retail,cost};
+    const t=totals(stock,p);
+    /* 当前页显示更改后的信息；冻结价只管差异金额，原价在原库存记录里 */
+    return {p,actual:t.amount,retail:p.retail,cost:p.cost};
   });
   const qty=rows.reduce((n,r)=>n+(r.actual??0),0);
   const amount=rows.reduce((n,r)=>n+(r.actual??0)*(r.retail||0),0);
   const source=stock.ledger?.name?('导入文件：'+safe(stock.ledger.name)):'模拟数据（导入 Excel 后这里显示导入的实际库存）';
   return `<p class="muted">${source}　共 ${rows.length} 款　实际库存 ${qty} 件　零售金额 ${Store.cash(amount)}</p>
   <div class="table-wrap stock-table ledger-table"><table><thead><tr>
-    <th>品名</th><th>条码</th><th>款号</th><th>品类</th><th class="num">实际库存</th><th class="num">零售价</th><th class="num">进货价</th><th class="num">零售金额</th>
+    <th>品名</th><th>条码</th><th>款号</th><th>品类</th><th class="num">实际库存</th><th class="num">零售价</th><th class="num">进货价</th><th class="num">零售金额</th>${ledgerEditable()?'<th>操作</th>':''}
   </tr></thead><tbody>${rows.map(({p,actual,retail,cost})=>`<tr data-ledger-sku="${p.id}">
     <td class="product-name-cell">${btn(p.name,'ledger-product',p.id,'product-link')}</td>
     <td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
-    <td class="code">${safe(p.id)}</td><td>${safe(productCategory(p))}</td>
+    <td class="code">${safe(p.id)}</td><td>${safe(productCategory(p)||'未分类')}</td>
     <td class="num">${actual===null?'未盘':num(actual)}</td>
     <td class="num">${Store.cash(retail)}</td><td class="num">${Store.cash(cost)}</td>
-    <td class="num">${actual===null?'—':Store.cash(actual*(retail||0))}</td></tr>`).join('')||
-    '<tr><td colspan="8" class="empty">当前筛选下没有商品</td></tr>'}</tbody></table></div>`;
+    <td class="num">${actual===null?'—':Store.cash(actual*(retail||0))}</td>
+    ${ledgerEditable()?`<td>${btn('改信息','ledger-edit-product',p.id,'quiet small-btn')}</td>`:''}</tr>`).join('')||
+    `<tr><td colspan="${ledgerEditable()?9:8}" class="empty">当前筛选下没有商品</td></tr>`}</tbody></table></div>`;
 }
 
 function renderLedger(){
   const batches=ledgerBatches();
   const latest=batches[0];
-  const heading=`<div class="screen-head"><h1 id="ledger-title" tabindex="-1">实际库存</h1>
-    <p class="page-purpose">这页干嘛：导入 Excel 后先按软件格式看实际库存；要和总库存比对，点后面的比对标签。差异审核去差异对账。</p>
+  const editable=ledgerEditable();
+  const heading=`<div class="screen-head ledger-head">${btn('原库存记录','ledger-original','','quiet')}
+    <h1 id="ledger-title" tabindex="-1">实际库存</h1>
+    <p class="page-purpose">这页干嘛：导入 Excel 后先按软件格式看实际库存；左上角「原库存记录」看刚导入未更改的信息，本页显示更改后的。权限切到「可更改」后能改信息、增删改自定义品类和做比对；「仅查看」只能看、筛选和导出。</p>
     <span class="muted">${stock.ledger?"本机导入":"模拟盘点"}</span>
-    <label class="file-label primary-import">导入 Excel 表格<input id="ledger-file" type="file" accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values"></label>
-    <button id="link-import" class="quiet small-btn">粘贴链接</button>
-    <button data-export>导出表格</button>${btn('生成总结','ledger-summary')}</div>`;
-  const tabs=`<div class="ledger-tabs">
-    ${[['stock','实际库存'],['compare','总库存 / 实际库存比对'],['detail','明细'],['history','导入记录']].map(([id,label])=>
-      `<button data-action="ledger-view" data-id="${id}" aria-pressed="${id===ledgerView}">${label}</button>`).join('')}
-    <select id="ledger-cat" aria-label="品类">${opt('',ledgerCat,'全部品类')}${stockCategories().map(v=>opt(v,ledgerCat)).join('')}</select>${ledgerQuery&&ledgerView!=='history'?btn(`搜索 ${ledgerQuery} · 清除`,'ledger-clear','','quiet'):''}</div>`;
+    <div class="ledger-permission" role="group" aria-label="实际库存权限"><span>权限</span>
+      <button type="button" data-action="ledger-permission" data-id="view" aria-pressed="${!editable}">仅查看</button>
+      <button type="button" data-action="ledger-permission" data-id="edit" aria-pressed="${editable}">可更改</button></div>
+    <label class="file-label primary-import ${editable?'':'is-disabled'}" ${editable?'':'aria-disabled="true" title="仅查看不能导入，切到可更改"'}>导入 Excel 表格<input id="ledger-file" type="file" accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values" ${editable?'':'disabled'}></label>
+    <button id="link-import" class="quiet small-btn" ${editable?'':'disabled title="仅查看不能导入，切到可更改"'}>粘贴链接</button>
+    <button data-export>导出表格</button>
+    <button type="button" data-action="ledger-summary" ${editable?'':'disabled title="仅查看不能生成总结，切到可更改"'}>生成总结</button></div>`;
   const q=ledgerQuery.toLowerCase();
-  const matches=products.filter(p=>!ledgerCat||productCategory(p)===ledgerCat).filter(p=>[p.name,p.code,p.id,productCategory(p)].some(v=>v.toLowerCase().includes(q)));
+  const searchMatches=products.filter(p=>[p.name,p.code,p.id,productCategory(p)].some(v=>String(v||'').toLowerCase().includes(q)));
+  const tabs=`<div class="ledger-tabs">
+    ${[['stock','实际库存'],['compare','总库存 / 实际库存比对'],['detail','明细'],['history','导入记录']].map(([id,label])=>{
+      const blocked=!editable&&['compare','detail'].includes(id);
+      return `<button data-action="ledger-view" data-id="${id}" aria-pressed="${id===ledgerView}" ${blocked?'disabled title="仅查看不能比对，切到可更改"':''}>${label}</button>`;
+    }).join('')}
+    ${ledgerQuery&&ledgerView!=='history'?btn(`搜索 ${ledgerQuery} · 清除`,'ledger-clear','','quiet'):''}</div>
+    ${ledgerCategoryButtons(searchMatches,ledgerCat,'ledger-cat')}`;
+  const matches=searchMatches.filter(p=>!ledgerCat||(productCategory(p)||'__none__')===ledgerCat);
   let body='';
   if(ledgerView==='stock')body=ledgerImportedStock(matches);
   if(ledgerView==='compare')body=ledgerComparison(matches,batches);
@@ -122,7 +315,7 @@ function renderLedger(){
   if(ledgerView==='history'&&ledgerMode!=='batches'){
     body=`<ul class="log">${batches.map((batch,i)=>`<li><div><strong>${safe(batchName(batch))}</strong>
       <small class="meta">${Object.keys(batch.values).length} 款</small></div>
-      ${i>0&&batch.catalog?'<button data-restore="'+i+'">载入此版本</button>':''}${i<batches.length-1?btn('与上次比对','ledger-history',String(i)):''}</li>`).join('')}</ul>`;
+      ${i>0&&batch.catalog?'<button data-restore="'+i+'" '+(editable?'':'disabled title="仅查看不能载入，切到可更改"')+'>载入此版本</button>':''}${i<batches.length-1?'<button type="button" data-action="ledger-history" data-id="'+i+'" '+(editable?'':'disabled title="仅查看不能比对，切到可更改"')+'>与上次比对</button>':''}</li>`).join('')}</ul>`;
   }
   let preview='';
   if(ledgerReview){
@@ -131,7 +324,7 @@ function renderLedger(){
     const actQty=a.reduce((n,p)=>n+(p.actual??p.expected),0),actRetail=a.reduce((n,p)=>n+(p.actual??p.expected)*p.retail,0),actCost=a.reduce((n,p)=>n+(p.actual??p.expected)*(p.cost||0),0),bookQty=a.reduce((n,p)=>n+p.expected,0);
     preview='<section class="ledger-review"><h2>导入预览 · '+safe(ledgerReview.name)+'</h2><p>'+a.length+' 款　实际库存 '+actQty+' 件　按实际库存算零售金额 '+Store.cash(actRetail)+'　按实际库存算进货金额 '+Store.cash(actCost)+'　（总库存 '+bookQty+' 件，金额不在这里混算）　导入数量直接记实际库存，差异页对比总库存（已有商品总库存不变，新商品总库存暂按导入数）。'+(skipped?'异常 '+skipped+' 行跳过，其余照常导入。':'')+'</p>'+
     (skipped?'<details class="import-errors"><summary>异常 '+skipped+' 行，已跳过（点开看明细）</summary>'+ledgerReview.errors.map(e=>'<p>跳过 · '+safe(e)+'</p>').join('')+'</details>':'')+
-    '<div class="actions">'+(a.length?btn(skipped?'跳过异常行，确认导入其余':'确认导入','ledger-confirm','','primary'):'')+btn('取消','ledger-cancel')+'</div>'+
+    '<div class="actions">'+(a.length?'<button type="button" class="primary" data-action="ledger-confirm" '+(editable?'':'disabled title="仅查看不能导入，切到可更改"')+'>'+(skipped?'跳过异常行，确认导入其余':'确认导入')+'</button>':'')+btn('取消','ledger-cancel')+'</div>'+
     '<div class="table-wrap"><table><thead><tr><th>品名 / 条码</th><th>品类</th><th>总库存</th><th>实际库存</th><th>零售价</th><th>进货价</th></tr></thead><tbody>'+a.map(p=>'<tr><td>'+safe(p.name)+'<figure class="table-barcode">'+barcodeFigure(p.code)+'</figure></td><td>'+safe(p.category)+'</td><td>'+p.expected+'</td><td>'+(p.actual??p.expected)+'</td><td>'+Store.cash(p.retail)+'</td><td>'+Store.cash(p.cost)+'</td></tr>').join('')+'</tbody></table></div></section>';
   }
   $('ledger').innerHTML=heading+
@@ -149,19 +342,37 @@ function cancelLedgerAction(){
 }
 
 function ledgerAction(action,id){
+  if(action==='ledger-permission'){
+    ledgerPermission=id==='edit'?'edit':'view';
+    if(!ledgerEditable()&&['compare','detail'].includes(ledgerView))ledgerView='stock';
+    renderLedger();
+    flash(ledgerEditable()?'已切到可更改：能改信息、增删改品类和比对':'已切到仅查看：不能改信息、品类和比对');
+    return;
+  }
+  if(action==='ledger-original'){showLedgerOriginal();return;}
+  if(action==='ledger-original-cat'){ledgerOriginalCat=ledgerOriginalCat===id?'':id;showLedgerOriginal();return;}
+  if(action==='ledger-cat'){ledgerCat=ledgerCat===id?'':id;renderLedger();return;}
+  if(action==='ledger-cat-add'||action==='ledger-cat-manage'){showLedgerCategoryManager();return;}
+  if(action==='ledger-cat-add-submit'){addLedgerCategory();return;}
+  if(action==='ledger-cat-rename'){renameLedgerCategory(id);return;}
+  if(action==='ledger-cat-delete'){deleteLedgerCategory(id);return;}
+  if(action==='ledger-edit-product'){showLedgerEditProduct(id);return;}
   if(action==='ledger-cancel'){cancelLedgerAction();return;}
   if(action==='ledger-confirm'&&ledgerReview){
+    if(!requireLedgerEdit())return;
     const latest={...ledgerReview,time:new Date().toISOString()};
     if(!latest.catalog.length)return;/* 异常行已在预览跳过，其余导入 */
     const next=structuredClone(stock);Store.restart(next,latest);
     if(!Store.write(next)){location.reload();return}
     location.replace('./#ledger');location.reload();return;
   }
+  if(['ledger-summary','ledger-freeze'].includes(action)&&!requireLedgerEdit())return;
   if(reviewAction(action,id))return;
-  if(action==='ledger-view'){ledgerView=id;ledgerMode='round';ledgerFilter='';}
+  if(action==='ledger-view'){if(['compare','detail'].includes(id)&&!requireLedgerEdit())return;ledgerView=id;ledgerMode='round';ledgerFilter='';}
   if(action==='ledger-clear')ledgerQuery='';
   if(action==='ledger-mode'){ledgerMode=id;ledgerFilter='';}
   if(action==='ledger-history'){
+    if(!requireLedgerEdit())return;
     firstImport=Number(id)+1;secondImport=Number(id);
     ledgerMode='batches';ledgerView='history';ledgerFilter='';ledgerQuery='';
   }
@@ -181,6 +392,7 @@ function setupLedger(){
   });
   ledger.addEventListener('drop',e=>{
     e.preventDefault();ledger.classList.remove('receiving');
+    if(!requireLedgerEdit())return;
     if(e.dataTransfer.files.length===1)loadLedger(e.dataTransfer.files[0]);
     else flash('一次请放入一个文件',true);
   });
@@ -188,6 +400,7 @@ function setupLedger(){
 
 async function loadLedger(file){
   if(!file)return;
+  if(!requireLedgerEdit())return;
   const request=++importSequence;
   ledgerReview=null;ledgerNotice='正在读取…';
   if(!/\.(xlsx|csv|tsv)$/i.test(file.name)){ledgerNotice='请选择 Excel 工作簿（.xlsx）或文本表格。';renderLedger();return;}

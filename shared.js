@@ -11,6 +11,7 @@ const Store=(()=>{
  function load(){
   const s=JSON.parse(localStorage.getItem(key)||'null')||Stock.initial();
   Stock.withInventoryExample(s);bind(s);
+  s.originalLedger??=s.ledgerHistory?.find(b=>b.catalog)?structuredClone({name:s.ledgerHistory.find(b=>b.catalog).name,time:s.ledgerHistory.find(b=>b.catalog).time,catalog:s.ledgerHistory.find(b=>b.catalog).catalog,values:s.ledgerHistory.find(b=>b.catalog).values}):undefined;
   s.rounds??=[];if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(!r.end&&!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s
  }
  function start(s){
@@ -18,7 +19,7 @@ const Store=(()=>{
  }
  function restart(s,ledger){
   const r=s.rounds.at(-1);if(!r.end){r.end=now();r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
-  if(ledger){s.catalog=structuredClone(ledger.catalog);s.ledger={name:ledger.name,time:ledger.time,values:ledger.values};s.ledgerHistory=[ledger,...(s.ledgerHistory||[])];bind(s)}
+  if(ledger){s.catalog=structuredClone(ledger.catalog);s.ledger={name:ledger.name,time:ledger.time,values:ledger.values};s.originalLedger=structuredClone({name:ledger.name,time:ledger.time,catalog:ledger.catalog,values:ledger.values});s.ledgerHistory=[ledger,...(s.ledgerHistory||[])];bind(s)}
   s.counts={};if(ledger)for(const p of s.catalog){if(p.actual==null)continue;const locs=p.locations?.length?p.locations:['racket'];s.counts[p.id]=Object.fromEntries(locs.map((z,i)=>[z,i?0:p.actual]))}s.pending=[];s.unassigned={};s.holdOffset=s.holds.length;s.previousHolds=[...(s.previousHolds||[]),...s.holds];s.holds=[];s.productNotes={};s.productCategories={};start(s);sync(s)
  }
  function sync(s){

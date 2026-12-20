@@ -99,3 +99,27 @@ td .table-barcode{margin-left:0;margin-right:auto}
 .bar .search{grid-area:search;flex:none;min-width:0;margin-left:0}
 .bar #last-review{grid-area:last;justify-self:end}
 .bar #roundProgress{grid-area:progress;justify-self:end;margin-left:0;white-space:nowrap}
+
+/* 实际库存：品类按钮 / 权限切换 / 原库存记录 */
+.ledger-head{align-items:center}
+.ledger-head h1{margin-right:0}
+.ledger-permission{display:inline-flex;align-items:center;gap:6px;color:var(--soft)}
+.ledger-permission button[aria-pressed="true"]{background:#294a36;border-color:#3b674c;color:#e0f4e7;font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+.file-label.is-disabled{opacity:.45;cursor:not-allowed}
+.ledger-categories{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ledger-categories .cat-label{color:var(--soft);font-size:14px;margin-right:4px}
+.ledger-categories button{padding:8px 15px;white-space:nowrap}
+.ledger-categories button[aria-pressed="true"]{background:#294a36;border-color:#3b674c;color:#e0f4e7}
+.ledger-categories em{font:14px Arial;opacity:.85;margin-left:7px;font-style:normal}
+.original-record{display:grid;gap:12px}
+.original-record .ledger-table{max-height:55vh}
+.ledger-category-manager{display:grid;gap:12px}
+.custom-cat-add,.custom-cat-row{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+.custom-cat-add label{display:grid;gap:5px;color:var(--soft)}
+.custom-cat-row input{flex:1;min-width:180px}
+.ledger-edit-form{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin:12px 0}
+.ledger-edit-form label{display:grid;gap:6px;color:var(--soft)}
+.ledger-edit-form .wide{grid-column:1/-1}
+.ledger-edit-form input,.ledger-edit-form select{width:100%}
+@media(max-width:710px){.ledger-edit-form{grid-template-columns:1fr}.ledger-categories{flex-wrap:nowrap;overflow:auto;padding-bottom:4px}.ledger-categories button{flex:none}}

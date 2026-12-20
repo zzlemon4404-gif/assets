@@ -250,7 +250,6 @@ document.addEventListener('paste',e=>{
   if(ensureScannerForPhoto())scanPhoto(file);
 });
 document.addEventListener('change',e=>{
- if(e.target.id==='ledger-cat'){ledgerCat=e.target.value;renderLedger()}
  if(e.target.id==='scan-photo')scanPhoto(e.target.files?.[0]);
 });
 document.addEventListener('click',e=>{
@@ -267,8 +266,9 @@ document.addEventListener('click',e=>{
  d.onchange=e=>{const p=products[e.target.dataset.place],z=e.target.value;if(!z)return;
  p.locations=Array.from(new Set([...countedLocations(p),z]));stock.catalog.find(o=>o.id===p.id).locations=p.locations;stock.logs.unshift({id:p.id,mode:'location',time:new Date().toISOString(),zone:z});save();renderInventory();d.close()}
  }
- if(b.dataset.restore){ledgerReview=ledgerBatches()[Number(b.dataset.restore)];renderLedger()}
+ if(b.dataset.restore){if(typeof ledgerEditable==='function'&&!ledgerEditable()){flash('当前是仅查看，切到「可更改」后再改。',true);return}ledgerReview=ledgerBatches()[Number(b.dataset.restore)];renderLedger()}
  if(b.id==='link-import'){
+ if(typeof ledgerEditable==='function'&&!ledgerEditable()){flash('当前是仅查看，切到「可更改」后再改。',true);return}
  const d=panel('载入表格链接','<p>京东链接不做自动登录，Excel 导入是主路。仅支持允许跨站读取的 HTTPS 表格直链；导入数量直接记实际库存，差异页对比总库存。</p><input id="remote" placeholder="粘贴京东导出文件链接"><button id="load-url">载入预览</button><p id="result"></p>');
  $('load-url').onclick=async()=>{try{const u=new URL($('remote').value);if(u.protocol!=='https:')throw Error();$('result').textContent='正在读取…';const res=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok||res.headers.get('content-type')?.includes('text/html'))throw Error();const blob=await res.blob();d.close();loadLedger(new File([blob],'链接导入.xlsx'))}catch{if(d.open)$('result').textContent='链接需要登录或禁止读取，请下载后使用导入表格。'}}
  }
