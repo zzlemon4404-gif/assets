@@ -72,36 +72,79 @@ function scanTalk(){
   try{rec.start();scanTip('正在听…说品牌、品名、尺码、颜色、价格');}
   catch{scanTip('语音启动失败，请用输入法听写或在右边填写');}
 }
-async function scanPhoto(file){
-  if(!file)return;
+let scanPhotoObjectUrl='';
+function setScanPreview(url,isObject=false){
+  if(scanPhotoObjectUrl&&scanPhotoObjectUrl!==url)URL.revokeObjectURL(scanPhotoObjectUrl);
+  scanPhotoObjectUrl=isObject?url:'';
+  window.__scanPhotoPreview=url||'';
   const preview=$('scan-photo-preview');
-  if(preview){preview.src=URL.createObjectURL(file);preview.hidden=false;}
-  scanTip('正在识别标签…');
-  let bitmap=null;
-  try{bitmap=await createImageBitmap(file);}catch{bitmap=null;}
-  if(!bitmap){scanTip('这张图片打不开，请换一张，或对照标签在右边填写');return;}
+  if(preview){if(url){preview.src=url;preview.hidden=false;}else preview.hidden=true;}
+}
+async function detectScanImage(source){
   let text='',code='';
   try{
     if('TextDetector' in window){
-      const hits=await new TextDetector().detect(bitmap);
+      const hits=await new TextDetector().detect(source);
       text=hits.map(h=>h.rawValue).filter(Boolean).join(' ');
     }
   }catch{text='';}
   try{
     if('BarcodeDetector' in window){
-      const hits=await new BarcodeDetector().detect(bitmap);
+      const hits=await new BarcodeDetector().detect(source);
       code=hits[0]?.rawValue?.trim()||'';
     }
   }catch{code='';}
+  return {text,code,supported:('TextDetector' in window)||('BarcodeDetector' in window)};
+}
+function applyScanPhotoResult({text,code,supported}){
   if(text)parseScanWords(text);
   if(code&&code!==missing&&!draft){
     beginScan(code);
     if(text){parseScanWords(text);scanTip('已识别条码和标签文字，请核对右边信息后保存');}
     else if(missing)scanTip('已识别条码，但没识别出标签文字，请对照照片在右边填写');
+    else scanTip('已识别条码，请核对右边信息后保存');
     return;
   }
-  if(!text&&!code)scanTip('当前浏览器无法识别这张标签，请对照照片在右边填写');
-  else if(text&&!code)scanTip('已填到右边，请核对后保存');
+  if(text&&code)scanTip('已识别标签文字和条码，请核对右边信息后保存');
+  else if(text)scanTip('已填到右边，请核对后保存');
+  else if(code)scanTip('已识别条码，请核对右边信息后保存');
+  else scanTip(supported?'这张图没识别出条码和标签文字，请对照照片在右边填写':'当前浏览器不支持图片识别，请对照照片在右边填写');
+}
+async function scanPhoto(file){
+  if(!file)return;
+  if(file.type&&!file.type.startsWith('image/')){scanTip('拖进来的不是图片，请拖标签照片进来');return;}
+  setScanPreview(URL.createObjectURL(file),true);
+  scanTip('已收到图片，正在自动识别…');
+  let bitmap=null;
+  try{bitmap=await createImageBitmap(file);}catch{bitmap=null;}
+  if(!bitmap){scanTip('这张图片打不开，请换一张，或对照预览在右边填写');return;}
+  try{applyScanPhotoResult(await detectScanImage(bitmap));}
+  finally{bitmap.close?.();}
+}
+async function scanPhotoUrl(url){
+  if(!/^(https?:|data:image\/|blob:)/i.test(url)){scanTip('没收到图片，请把标签照片拖进来');return;}
+  setScanPreview(url);
+  scanTip('已收到网页图片，正在自动识别…');
+  try{
+    const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!res.ok)throw new Error('fetch failed');
+    const blob=await res.blob();
+    if(blob.type&&!blob.type.startsWith('image/'))throw new Error('not image');
+    await scanPhoto(blob);
+    return;
+  }catch{/* 网站不让跨站读原图时，再试直接加载图片识别 */}
+  try{
+    const img=new Image();
+    img.crossOrigin='anonymous';
+    img.src=url;
+    await img.decode();
+    const result=await detectScanImage(img);
+    if(result.text||result.code){applyScanPhotoResult(result);return;}
+    throw new Error('unreadable');
+  }catch{
+    setScanPreview(url);
+    scanTip('网页图片原图读不到，已显示预览：请对照预览在右边填写，或把图片另存、截图后拖进来自动识别');
+  }
 }
 function storeSku(){
   const code=missing,f=ensureScanEdit();
@@ -130,12 +173,81 @@ function quickCreate(auto=false){
   if(auto)scanTalk();
   else document.querySelector('[data-scan-field="name"]')?.focus();
 }
-document.addEventListener('dragover',e=>{if(e.target.closest?.('#scanner'))e.preventDefault();});
-document.addEventListener('drop',e=>{
-  if(!e.target.closest?.('#scanner'))return;
+/* 图片拖到扫码台（或第一页）松手自动识别：认文件，也认微信/网页拖来的图片链接 */
+function scanDropHost(e){
+  if(page!=='floor')return null;
+  return e.target.closest?.('#scanner')||e.target.closest?.('#floor')||null;
+}
+function isImageDrag(e){
+  const types=[...(e.dataTransfer?.types||[])];
+  return types.includes('Files')||types.includes('text/uri-list')||types.includes('text/html');
+}
+function clearScanDropMark(){
+  $('scanner')?.classList.remove('scan-drop-active');
+  $('stage')?.classList.remove('scan-drop-active');
+}
+function markScanDrop(e){
+  clearScanDropMark();
+  const host=scannerOpen?$('scanner'):$('stage');
+  host?.classList.add('scan-drop-active');
+  if(scannerOpen)scanTip('松手自动识别这张图片');
+}
+function ensureScannerForPhoto(){
+  if(page!=='floor')return false;
+  if(!scannerOpen&&!selectZone('checkout'))return false;
+  if(!$('scanner').childElementCount)renderScanner();
+  $('scanner').scrollIntoView({block:'nearest',behavior:'smooth'});
+  return true;
+}
+function droppedImage(dt){
+  const files=[...(dt?.files||[])];
+  const file=files.find(f=>f.type.startsWith('image/'))||files[0];
+  if(file)return {file};
+  for(const item of dt?.items||[]){
+    if(item.kind==='file'&&item.type.startsWith('image/')){
+      const f=item.getAsFile();
+      if(f)return {file:f};
+    }
+  }
+  const uri=(dt?.getData('text/uri-list')||'').split(/\r?\n/).map(v=>v.trim()).find(v=>v&&!v.startsWith('#'));
+  if(uri)return {url:uri};
+  const html=dt?.getData('text/html')||'';
+  const src=html.match(/<img[^>]+src\s*=\s*["']([^"']+)["']/i)?.[1]?.replace(/&amp;/g,'&');
+  if(src)return {url:src};
+  const plain=(dt?.getData('text/plain')||'').trim();
+  if(/^https?:\/\/\S+$/i.test(plain))return {url:plain};
+  return {};
+}
+document.addEventListener('dragenter',e=>{
+  if(!scanDropHost(e)||!isImageDrag(e))return;
+  e.preventDefault();markScanDrop(e);
+});
+document.addEventListener('dragover',e=>{
+  if(!scanDropHost(e)||!isImageDrag(e))return;
   e.preventDefault();
-  const file=e.dataTransfer?.files?.[0];
-  if(file)scanPhoto(file);else scanTip('没收到图片文件，请点图片识别选图');
+  if(e.dataTransfer)e.dataTransfer.dropEffect='copy';
+  markScanDrop(e);
+});
+document.addEventListener('dragleave',e=>{
+  if(!e.relatedTarget||!scanDropHost({target:e.relatedTarget}))clearScanDropMark();
+});
+document.addEventListener('dragend',clearScanDropMark);
+document.addEventListener('drop',e=>{
+  if(!scanDropHost(e))return;
+  e.preventDefault();
+  clearScanDropMark();
+  if(!ensureScannerForPhoto())return;
+  const {file,url}=droppedImage(e.dataTransfer);
+  if(file)scanPhoto(file);
+  else if(url)scanPhotoUrl(url);
+  else scanTip('没收到图片，请把标签照片拖到扫码台松手');
+});
+document.addEventListener('paste',e=>{
+  if(page!=='floor')return;
+  const file=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));
+  if(!file)return;
+  e.preventDefault();
+  if(ensureScannerForPhoto())scanPhoto(file);
 });
 document.addEventListener('change',e=>{
  if(e.target.id==='ledger-cat'){ledgerCat=e.target.value;renderLedger()}

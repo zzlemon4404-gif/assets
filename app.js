@@ -41,7 +41,7 @@ function flash(message,error=false,canUndo=false){
   clearTimeout(timer);
   timer=setTimeout(()=>{feedback.hidden=true;},canUndo?6500:3200);
 }
-function scrollDock(id='scanner'){if(matchMedia('(max-width:710px)').matches)$(id).scrollIntoView({block:'nearest'});}
+function scrollDock(id='scanner'){const el=$(id);if(el&&!el.hidden)el.scrollIntoView({block:'nearest',behavior:'smooth'});}
 
 const quick=document.createElement('div');quick.className='list-only-in-mobile';quick.setAttribute('aria-label','按名称选区域');$('stage').after(quick);
 quick.innerHTML=Object.keys(zones).map(id=>btn(name(id),'zone',id)).join('');
@@ -139,7 +139,7 @@ function renderFloor(){
 
 const openHolds=()=> (stock.holds??[]).filter(h=>h.status==='pending').length;
 function renderScanner(){ const el=$('scanner');el.hidden=!scannerOpen;el.innerHTML=checkoutView(); }
-function showScanner(){ scannerOpen=true;renderScanner(); $('scanner').scrollIntoView({block:'nearest'}); }
+function showScanner(){ scannerOpen=true;renderScanner(); scrollDock(); }
 function closeScanner(){ scannerOpen=false;$('scanner').hidden=true;focus('stage'); }
 /* 扫码框定版：左右显示，左扫码右产品信息；框外尺寸不变 */
 let scanEdit=null,scanEditKey=null;
@@ -157,7 +157,7 @@ function ensureScanEdit(){
   else scanEdit=blankScanEdit();
   scanEditKey=key;return scanEdit;
 }
-function resetScanEdit(){scanEdit=blankScanEdit();scanEditKey='';}
+function resetScanEdit(){scanEdit=blankScanEdit();scanEditKey='';window.__scanPhotoPreview='';}
 const code128Patterns={"0":"BaBbBb","1":"BbBaBb","2":"BbBbBa","3":"AbAbBc","4":"AbAcBb","5":"AcAbBb","6":"AbBbAc","7":"AbBcAb","8":"AcBbAb","9":"BbAbAc","10":"BbAcAb","11":"BcAbAb","12":"AaBbCb","13":"AbBaCb","14":"AbBbCa","15":"AaCbBb","16":"AbCaBb","17":"AbCbBa","18":"BbCbAa","19":"BbAaCb","20":"BbAbCa","21":"BaCbAb","22":"BbCaAb","23":"CaBaCa","24":"CaAbBb","25":"CbAaBb","26":"CbAbBa","27":"CaBbAb","28":"CbBaAb","29":"CbBbAa","30":"BaBaBc","31":"BaBcBa","32":"BcBaBa","33":"AaAcBc","34":"AcAaBc","35":"AcAcBa","36":"AaBcAc","37":"AcBaAc","38":"AcBcAa","39":"BaAcAc","40":"BcAaAc","41":"BcAcAa","42":"AaBaCc","43":"AaBcCa","44":"AcBaCa","45":"AaCaBc","46":"AaCcBa","47":"AcCaBa","48":"CaCaBa","49":"BaAcCa","50":"BcAaCa","51":"BaCaAc","52":"BaCcAa","53":"BaCaCa","54":"CaAaBc","55":"CaAcBa","56":"CcAaBa","57":"CaBaAc","58":"CaBcAa","59":"CcBaAa","60":"CaDaAa","61":"BbAdAa","62":"DcAaAa","63":"AaAbBd","64":"AaAdBb","65":"AbAaBd","66":"AbAdBa","67":"AdAaBb","68":"AdAbBa","69":"AaBbAd","70":"AaBdAb","71":"AbBaAd","72":"AbBdAa","73":"AdBaAb","74":"AdBbAa","75":"BdAbAa","76":"BbAaAd","77":"DaCaAa","78":"BdAaAb","79":"AcDaAa","80":"AaAbDb","81":"AbAaDb","82":"AbAbDa","83":"AaDbAb","84":"AbDaAb","85":"AbDbAa","86":"DaAbAb","87":"DbAaAb","88":"DbAbAa","89":"BaBaDa","90":"BaDaBa","91":"DaBaBa","92":"AaAaDc","93":"AaAcDa","94":"AcAaDa","95":"AaDaAc","96":"AaDcAa","97":"DaAaAc","98":"DaAcAa","99":"AaCaDa","100":"AaDaCa","101":"CaAaDa","102":"DaAaCa","103":"BaAdAb","104":"BaAbAd","105":"BaAbCb","106":"BcCaAaB"};
 function barcodeFigure(code){
   code=String(code||'').trim().slice(0,40);
@@ -186,8 +186,8 @@ function scanTalkPhoto(){
   return '<div class="scan-talk-photo"><button type="button" id="scan-talk" class="scan-big-btn">🎙 说话</button>'
     +'<button type="button" id="scan-photo-btn" class="scan-big-btn">📷 图片识别</button>'
     +'<input type="file" id="scan-photo" accept="image/*" hidden>'
-    +'<span id="scan-tip" class="scan-tip" role="status">说「李宁羽绒服 XL 蓝色 899」，或把标签照片拖进框里</span>'
-    +'<img id="scan-photo-preview" alt="标签照片预览" hidden></div>';
+    +'<span id="scan-tip" class="scan-tip" role="status">把标签照片拖到扫码台任意位置，松手自动识别；也可以说「李宁羽绒服 XL 蓝色 899」</span>'
+    +'<img id="scan-photo-preview" alt="标签照片预览"'+(window.__scanPhotoPreview?' src="'+safe(window.__scanPhotoPreview)+'"':' hidden')+'></div>';
 }
 function checkoutView(){
   const due=shelves.filter(id=>Stock.coverage(stock,id)!=='已盘');

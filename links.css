@@ -1,4 +1,4 @@
-.bar{flex-wrap:wrap;gap:10px}.bar .nav{flex-wrap:wrap}.bar .search{flex:1;min-width:175px}.search input{min-width:0}#coins{display:flex;gap:7px;margin-left:auto;font-size:13px;flex-wrap:wrap}#coins span{background:#294238;border:1px solid #4b6259;border-radius:30px;padding:7px 10px;color:#e8eee8}#coins span:before{content:'¥';display:inline-block;background:#f3cc6e;color:#584009;font-weight:700;border-radius:50%;text-align:center;width:18px;margin-right:6px}#coins b{color:#ffdd97}.digits{font:13px monospace;letter-spacing:1px;display:block}.roundList{display:flex;flex-wrap:wrap;gap:10px}.roundList a{color:#b6f0cd;padding:12px;border-bottom:1px solid #597369}.prices{display:block;color:#e1d4a8;font-size:13px}.aux{padding:25px;width:min(750px,95vw);max-height:80vh}.aux .entry{padding:9px;border-bottom:1px solid var(--line)}#newsku input{width:9em}#newsku #words{width:22em}.bar button{white-space:nowrap}#stock-grid{min-width:1320px}.stock-table{overflow:auto}.pair{height:auto!important}.pair-name,.pair-name small{white-space:normal!important;overflow-wrap:anywhere}.num{font-variant-numeric:tabular-nums}.nav{overflow:auto}.ledger-tabs{flex-wrap:wrap}#newsku{margin-bottom:10px}#scanner{order:-1;position:relative;z-index:5}.stage{order:0}#status{order:2}
+.bar{flex-wrap:wrap;gap:10px}.bar .nav{flex-wrap:wrap}.bar .search{flex:1;min-width:175px}.search input{min-width:0}#coins{display:flex;gap:7px;margin-left:auto;font-size:13px;flex-wrap:wrap}#coins span{background:#294238;border:1px solid #4b6259;border-radius:30px;padding:7px 10px;color:#e8eee8}#coins span:before{content:'¥';display:inline-block;background:#f3cc6e;color:#584009;font-weight:700;border-radius:50%;text-align:center;width:18px;margin-right:6px}#coins b{color:#ffdd97}.digits{font:13px monospace;letter-spacing:1px;display:block}.roundList{display:flex;flex-wrap:wrap;gap:10px}.roundList a{color:#b6f0cd;padding:12px;border-bottom:1px solid #597369}.prices{display:block;color:#e1d4a8;font-size:13px}.aux{padding:25px;width:min(750px,95vw);max-height:80vh}.aux .entry{padding:9px;border-bottom:1px solid var(--line)}#newsku input{width:9em}#newsku #words{width:22em}.bar button{white-space:nowrap}#stock-grid{min-width:1320px}.stock-table{overflow:auto}.pair{height:auto!important}.pair-name,.pair-name small{white-space:normal!important;overflow-wrap:anywhere}.num{font-variant-numeric:tabular-nums}.nav{overflow:auto}.ledger-tabs{flex-wrap:wrap}#newsku{margin-bottom:10px}#scanner{order:1;position:relative;z-index:5}.stage{order:0}#status{order:2}
 #roundProgress{display:flex;align-items:center;gap:10px;font-size:13px;color:#b8d4c4;margin-left:auto}#roundProgress progress{height:8px;accent-color:#74da99;width:120px}.bar{row-gap:4px}.bar #coins{margin-left:auto}.stock-table .num{white-space:nowrap}
 
 /* 扫码框定版：左右显示不上下，左扫码右产品信息，框外尺寸不变 */
@@ -32,3 +32,15 @@
 .scan-field input,.scan-field select{width:100%}
 .hold-search{display:flex;align-items:center;gap:9px;margin:12px 0;color:var(--soft)}
 .hold-search input{flex:1}
+
+/* 扫码台在第一页下方弹出：2.5D 在上，点收银台后扫码台从下方弹出，状态栏在最下 */
+#floor .stage{order:0}
+#floor .list-only-in-mobile{order:0}
+#scanner{order:1}
+#status{order:2}
+#scanner:not([hidden]){animation:scanner-pop-up .22s ease-out}
+@keyframes scanner-pop-up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+#scanner.scan-drop-active{outline:3px dashed var(--green);outline-offset:-6px}
+#scanner.scan-drop-active .scan-tip{color:var(--green);font-weight:700}
+#stage.scan-drop-active{outline:3px dashed var(--green);outline-offset:-6px}
+@media(prefers-reduced-motion:reduce){#scanner:not([hidden]){animation:none}}
