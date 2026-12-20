@@ -1,5 +1,6 @@
 'use strict';
-const exportHeaders='商品类型|条码/简码|商品名称|库存|门店零售价(元)|平均进货价|售卖方式|系统末级品类|店内末级品类|毛重|毛重|货号|门店会员价(元)|图片|商品品牌|生产日期|保质期（天）|产地|销售单位|规格|规格|长（mm）|宽（mm）|高（mm）|便利go零售价|美团零售价|是否参与积分|上架状态|商品档案来源|本月是否已盘点|最近盘点时间|供应商'.split('|');
+/* 按图片 Excel 导出：毛重及后面的列不要，只留货号和门店会员价 */
+const exportHeaders='商品类型|条码/简码|商品名称|库存|门店零售价(元)|平均进货价|售卖方式|系统末级品类|店内末级品类|货号|门店会员价(元)'.split('|');
 async function writeTable(items,archive){
  const zip=new JSZip(),xml='<?xml version="1.0" encoding="UTF-8"?>',ns='http://schemas.openxmlformats.org/',doc=ns+'officeDocument/2006/relationships',sheet=ns+'spreadsheetml/2006/main';
  const add=(path,s)=>zip.file(path,xml+s);
@@ -10,8 +11,11 @@ async function writeTable(items,archive){
  add('xl/workbook.xml','<workbook xmlns="'+sheet+'" xmlns:r="'+doc+'"><sheets><sheet name="库存" sheetId="1" r:id="rId1"/></sheets></workbook>');
  const rows=[archive?[...exportHeaders,'差异','差异金额','差异成本','账面库存','标记','备注','状态']:exportHeaders];
  items.forEach(o=>{
- const [kind,title,cat,exp,qty,price,cost,h,mark,note]=o.r,line=Array.from({length:32},(_,k)=>o.source?.[k]??'');
- line[0]||='标品';line[1]=o.code;line[2]=title;line[3]=qty??'';/* 库存列用账面库存，未盘留空 */line[4]=price??'';line[5]=cost??'';line[8]||=cat;line[11]||=o.id||'';
+ const [kind,title,cat,exp,qty,price,cost,h,mark,note]=o.r;
+ /* 旧数据 source 是 32 列：只取保留列，毛重(9,10)及图片以后丢掉，货号(11)会员价(12)留下 */
+ const kept=o.source?.length>exportHeaders.length?[0,1,2,3,4,5,6,7,8,11,12].map(k=>o.source[k]??''):o.source??[];
+ const line=Array.from({length:exportHeaders.length},(_,k)=>kept[k]??'');
+ line[0]||='标品';line[1]=o.code;line[2]=title;line[3]=qty??'';/* 库存列用账面库存，未盘留空 */line[4]=price??'';line[5]=cost??'';line[8]=cat||line[8];line[9]||=o.id||'';if(o.memberPrice!=null)line[10]=o.memberPrice;
  const diff=['相符','盘盈','盘亏'].includes(kind)?qty-exp:null;
  if(archive)line.push(diff??'待定',diff==null?'待定':+(price*diff).toFixed(2),diff==null?'待定':+(cost*diff).toFixed(2),qty??'未盘',mark,note,kind==='相符'?'无需审核':o.done?'已审核':'待审核');
  rows.push(line)

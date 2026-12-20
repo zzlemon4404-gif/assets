@@ -6,7 +6,8 @@ const Store=(()=>{
  function bind(s){
    s.catalog??=structuredClone(model);
    Stock.products.splice(0,Stock.products.length,...s.catalog);
-   Stock.categories.splice(0,Stock.categories.length,'服装','鞋','配件','球拍','羽毛球线','其他');
+   /* 品类按实际存入生成：目录里有什么店内末级品类就生成什么，不预设固定类 */
+   Stock.categories.splice(0,Stock.categories.length,...new Set(s.catalog.map(p=>p.category).filter(Boolean)));
  }
  function load(){
   const s=JSON.parse(localStorage.getItem(key)||'null')||Stock.initial();
@@ -20,7 +21,7 @@ const Store=(()=>{
  function restart(s,ledger){
   const r=s.rounds.at(-1);if(!r.end){r.end=now();r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
   if(ledger){s.catalog=structuredClone(ledger.catalog);s.ledger={name:ledger.name,time:ledger.time,values:ledger.values};s.originalLedger=structuredClone({name:ledger.name,time:ledger.time,catalog:ledger.catalog,values:ledger.values});s.ledgerHistory=[ledger,...(s.ledgerHistory||[])];bind(s)}
-  s.counts={};if(ledger)for(const p of s.catalog){if(p.actual==null)continue;const locs=p.locations?.length?p.locations:['racket'];s.counts[p.id]=Object.fromEntries(locs.map((z,i)=>[z,i?0:p.actual]))}s.pending=[];s.unassigned={};s.holdOffset=s.holds.length;s.previousHolds=[...(s.previousHolds||[]),...s.holds];s.holds=[];s.productNotes={};s.productCategories={};if(ledger)s.deletedCategories=[];start(s);sync(s)
+  s.counts={};if(ledger)for(const p of s.catalog){if(p.actual==null)continue;const locs=p.locations?.length?p.locations:['racket'];s.counts[p.id]=Object.fromEntries(locs.map((z,i)=>[z,i?0:p.actual]))}s.pending=[];s.unassigned={};s.holdOffset=s.holds.length;s.previousHolds=[...(s.previousHolds||[]),...s.holds];s.holds=[];s.productNotes={};s.productCategories={};if(ledger){s.deletedCategories=[];s.customCategories=[];s.categoryRenames={}}start(s);sync(s)
  }
  function sync(s){
   const r=s.rounds.at(-1);if(r.archived||r.voided)return r;
@@ -29,7 +30,7 @@ const Store=(()=>{
    const t=Stock.totals(s,p),a=t.amount,e=p.expected;
    const kind=e==null?'未匹配':a===null?'漏扫':t.diff===null?'待核':a>e?'盘盈':a<e?'盘亏':'相符';
    const hint=kind==='待核'?(Stock.unassigned(s,p.id)?'先分配货位':t.coverage==='partial'?'其他货位未盘':'挂单待核实'):({相符:'数量一致',盘亏:'回架核对',盘盈:'查是否漏录入',漏扫:'一次未扫，需补扫',未匹配:'缺少实际库存记录'})[kind];
-   const frozen=r.frozenPrices?.[p.code];return {code:p.code,id:p.id,source:p.source,r:[kind,p.name,s.productCategories?.[p.id]||p.category,e,a,frozen?frozen.retail:p.retail,frozen?frozen.cost:p.cost,hint]}
+   const frozen=r.frozenPrices?.[p.code];return {code:p.code,id:p.id,source:p.source,r:[kind,p.name,s.productCategories?.[p.id]||p.category,e,a,frozen?frozen.retail:p.retail,frozen?frozen.cost:p.cost,hint],memberPrice:p.memberPrice??null}
   });
   for(const u of s.pending)list.push({code:u.code,r:['未匹配','待识别商品','—',null,u.qty,null,null,'系统无此码']});
   r.items=list.map((o,i)=>{

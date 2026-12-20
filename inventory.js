@@ -8,7 +8,18 @@ const chip = text => `<span class="status-chip ${statusStyles[text]}">${text}</s
 const opt = (value,current,label=value) => `<option value="${safe(value)}" ${value===current?'selected':''}>${safe(label)}</option>`;
 const num = n => n===null?'—':n.toLocaleString('zh-CN');
 const categoryDisplayName = base => stock.categoryRenames?.[base]||base;
-const stockCategories = () => [...new Set([...categories.filter(c=>!(stock.deletedCategories??[]).includes(c)&&!(stock.deletedCategories??[]).includes(categoryDisplayName(c))).map(categoryDisplayName),...(stock.customCategories??[])])].filter(c=>!(stock.deletedCategories??[]).includes(c));
+/* 品类按实际存入生成：导入的店内末级品类原样成按钮，不预设固定六类 */
+const stockCategories = () => [...new Set([...products.map(p=>stock.productCategories?.[p.id]??p.category),...categories.map(categoryDisplayName),...(stock.customCategories??[])].filter(Boolean))].filter(c=>!(stock.deletedCategories??[]).includes(c));
+/* 品类分级：末级品类推出上级（服装>女装>女裤女裙）；认不出的按实际存入只有一级，不编上级 */
+function categoryLevels(cat){
+  const t=String(cat||'').trim();if(!t)return [];
+  const parts=t.split(/\s*(?:>|／|\/|-)\s*/).filter(Boolean);if(parts.length>1)return parts;
+  const known={'男装':['服装','男装'],'女装':['服装','女装'],'童装':['服装','童装'],'男裤':['服装','男装','男裤'],'女裤':['服装','女装','女裤'],'女裙':['服装','女装','女裙'],'女裤女裙':['服装','女装','女裤女裙'],'紧身衣':['服装','紧身衣'],'童鞋':['鞋','童鞋'],'男鞋':['鞋','男鞋'],'女鞋':['鞋','女鞋'],'尤尼克斯鞋':['鞋','尤尼克斯鞋'],'包类':['配件','包类'],'大盘线':['羽毛球线','大盘线']};
+  if(known[t])return known[t];
+  if(/鞋$/.test(t)&&t!=='鞋')return ['鞋',t];
+  return [t];
+}
+const categoryPathText = cat => categoryLevels(cat).join(' / ')||'未分类';
 /* 按品名关键词自动归类：顺序从具体到宽泛，认不出返回空 */
 function autoCategoryByName(name){
   const t=String(name||'');
@@ -103,7 +114,7 @@ function inventoryHistory(r){
   const actions=r.p?`${r.assigned.length||!r.pending?btn('定位到 2.5D','locate-product',r.key,'primary'):''}
     ${btn('改账面库存','stock-edit',r.key)}${btn('改品类','stock-category',r.key)}
     ${r.pending?btn('分配货位','allocate',r.key):''}${r.assigned.some(id=>(!stockZone||stockZone===id)&&count(stock,r.key,id)>0)?btn('调整货位','stock-move',r.key):''}`:'';
-  return `<tr class="stock-expanded"><td colspan="14"><div class="sku-detail">
+  return `<tr class="stock-expanded"><td colspan="15"><div class="sku-detail">
     <div class="sku-detail-head"><strong>本款变动记录</strong><span class="muted">${safe(r.place)}</span></div>
     ${history.length?`<ul class="sku-events">${history.map(log=>`<li><time datetime="${safe(log.time)}">${date.format(new Date(log.time))}</time>
       <span>${operations[log.mode]}</span>${log.mode==='note'?'':`<strong>${safe(operationText(log))}</strong>`}</li>`).join('')}</ul>`:'<p class="muted">暂无操作记录</p>'}
@@ -155,10 +166,10 @@ function inventoryRow(r,index){
       <span>${safe(r.place)} · 实际库存 ${num(r.expected)} · ${r.partial?'已录':'账面库存'} ${r.at===null?'未盘':num(r.at)} · 差异 ${diff}</span>
       </div>${inventoryNote(r)}</td>
     <td class="code stock-desktop">${r.p?safe(r.key):'—'}</td><td class="code stock-desktop"><figure class="table-barcode">${barcodeFigure(r.code)}</figure></td>
-    <td class="stock-desktop">${safe(r.category||'—')}</td><td class="stock-desktop">${safe(r.place)}</td>
+    <td class="stock-desktop">${safe(r.category?categoryPathText(r.category):'—')}</td><td class="stock-desktop">${safe(r.place)}</td>
     <td class="num stock-desktop">${num(r.expected)}</td><td class="num stock-desktop">${actual}</td>
     <td class="num stock-desktop">${diff}</td><td class="stock-desktop">${chip(r.status)}</td>
-    <td class="num">${Store.cash(r.p?frozenPrice(r.p).retail:null)}</td><td class="num">${Store.cash(r.p?frozenPrice(r.p).cost:null)}</td><td class="num">${r.p&&r.expected!=null?Store.cash((frozenPrice(r.p).retail||0)*r.expected):'—'}</td><td class="stock-compare">${chart}</td>
+    <td class="num">${Store.cash(r.p?frozenPrice(r.p).retail:null)}</td><td class="num">${Store.cash(r.p?.memberPrice??null)}</td><td class="num">${Store.cash(r.p?frozenPrice(r.p).cost:null)}</td><td class="num">${r.p&&r.expected!=null?Store.cash((frozenPrice(r.p).retail||0)*r.expected):'—'}</td><td class="stock-compare">${chart}</td>
     </tr>${open?inventoryHistory(r):''}`;
 }
 
@@ -187,8 +198,8 @@ function renderInventory(){
     <div class="table-wrap stock-table"><table id="stock-grid"><thead><tr>
       <th class="stock-check"><input type="checkbox" data-pick-all aria-label="选择当前列表全部商品"></th><th>品名</th>
       ${['款号','条码','品类','货位','实际库存','账面库存','差异','状态'].map((t,i)=>`<th class="stock-desktop ${i>3&&i<7?'num':''}">${t}</th>`).join('')}
-      <th class="num">零售价</th><th class="num">进货价</th><th class="num">实际库存金额</th><th>盘点对比</th></tr></thead>
-      <tbody>${rows.map(inventoryRow).join('')||'<tr><td colspan="14" class="empty">当前筛选下没有商品</td></tr>'}</tbody></table></div>
+      <th class="num">零售价</th><th class="num">门店会员价</th><th class="num">进货价</th><th class="num">实际库存金额</th><th>盘点对比</th></tr></thead>
+      <tbody>${rows.map(inventoryRow).join('')||'<tr><td colspan="15" class="empty">当前筛选下没有商品</td></tr>'}</tbody></table></div>
     ${renderCategoryTotals(rows)}`+`<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空','clear-all','','clear-all-btn')}</div></details>`;
   refreshSelection('inventory',false);
 }

@@ -13,7 +13,7 @@ const title=p=>`<span class="name">${safe(p.name)}</span><small class="meta">${p
 const date=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
 const stock=Store.load();
 function frozenPrice(p){const f=stock.rounds.at(-1)?.frozenPrices?.[p.code];return f||{retail:p.retail,cost:p.cost}}
-function priceTag(p,n){const f=frozenPrice(p);return '<small class="meta prices">零售 '+Store.cash(f.retail)+'　进货 '+Store.cash(f.cost)+'　金额 '+(n==null||f.retail==null?'待定':Store.cash(n*f.retail))+'</small>'}
+function priceTag(p,n){const f=frozenPrice(p);return '<small class="meta prices">零售 '+Store.cash(f.retail)+(p.memberPrice!=null?'　会员 '+Store.cash(p.memberPrice):'')+'　进货 '+Store.cash(f.cost)+'　金额 '+(n==null||f.retail==null?'待定':Store.cash(n*f.retail))+'</small>'}
 function paintBalance(){
  const r=Store.sync(stock),list=r.items,known=list.filter(o=>o.r[3]!=null);
  const value=known.reduce((v,o)=>v+o.r[3]*(o.r[5]||0),0),diff=known.reduce((v,o)=>v+((o.r[4]??o.r[3])-o.r[3])*(o.r[5]||0),0);
