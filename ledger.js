@@ -75,12 +75,14 @@ function ledgerComparison(matches,batches){
 function renderLedger(){
   const batches=ledgerBatches();
   const latest=batches[0];
-  const heading=`<div class="screen-head"><h1 id="ledger-title" tabindex="-1">实际库存</h1>
+  const heading=`<div class="screen-head"><h1 id="ledger-title" tabindex="-1">实盘</h1>
+    <p class="page-purpose">这页干嘛：导入 Excel 记实盘，和账面比对。差异审核去差异对账。</p>
     <span class="muted">${stock.ledger?"本机导入":"模拟盘点"}</span>
-    <button data-export>导出表格</button>${btn('生成总结','ledger-summary')}<button id="link-import">粘贴链接</button>
-    <label class="file-label">导入表格<input id="ledger-file" type="file" accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values"></label></div>`;
+    <label class="file-label primary-import">导入 Excel 表格<input id="ledger-file" type="file" accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values"></label>
+    <button id="link-import" class="quiet small-btn">粘贴链接</button>
+    <button data-export>导出表格</button>${btn('生成总结','ledger-summary')}</div>`;
   const tabs=`<div class="ledger-tabs">
-    ${[['compare','库存比对'],['detail','库存明细'],['history','导入记录']].map(([id,label])=>
+    ${[['compare','账面 / 实盘比对'],['detail','明细'],['history','导入记录']].map(([id,label])=>
       `<button data-action="ledger-view" data-id="${id}" aria-pressed="${id===ledgerView}">${label}</button>`).join('')}
     <select id="ledger-cat" aria-label="品类">${opt('',ledgerCat,'全部品类')}${stockCategories().map(v=>opt(v,ledgerCat)).join('')}</select>${ledgerQuery&&ledgerView!=='history'?btn(`搜索 ${ledgerQuery} · 清除`,'ledger-clear','','quiet'):''}</div>`;
   const q=ledgerQuery.toLowerCase();
@@ -101,10 +103,11 @@ function renderLedger(){
   if(ledgerReview){
     const a=ledgerReview.catalog;
     const skipped=(ledgerReview.errors||[]).length;
-    preview='<section class="ledger-review"><h2>导入预览 · '+safe(ledgerReview.name)+'</h2><p>'+a.length+' 款　实际库存 '+a.reduce((n,p)=>n+(p.actual??p.expected),0)+' 件　零售总货值 '+Store.cash(a.reduce((n,p)=>n+p.expected*p.retail,0))+'　进货总价 '+Store.cash(a.reduce((n,p)=>n+p.expected*(p.cost||0),0))+'　导入数量直接记实际库存，差异页对比账面（已有商品账面不变，新商品账面暂按导入数）。'+(skipped?'异常 '+skipped+' 行跳过，其余照常导入。':'')+'</p>'+
-    (ledgerReview.errors||[]).map(e=>'<p style="color:#ffaba6">跳过 · '+safe(e)+'</p>').join('')+
+    const actQty=a.reduce((n,p)=>n+(p.actual??p.expected),0),actRetail=a.reduce((n,p)=>n+(p.actual??p.expected)*p.retail,0),actCost=a.reduce((n,p)=>n+(p.actual??p.expected)*(p.cost||0),0),bookQty=a.reduce((n,p)=>n+p.expected,0);
+    preview='<section class="ledger-review"><h2>导入预览 · '+safe(ledgerReview.name)+'</h2><p>'+a.length+' 款　实盘 '+actQty+' 件　按实盘算零售金额 '+Store.cash(actRetail)+'　按实盘算进货金额 '+Store.cash(actCost)+'　（账面 '+bookQty+' 件，金额不在这里混算）　导入数量直接记实盘，差异页对比账面（已有商品账面不变，新商品账面暂按导入数）。'+(skipped?'异常 '+skipped+' 行跳过，其余照常导入。':'')+'</p>'+
+    (skipped?'<details class="import-errors"><summary>异常 '+skipped+' 行，已跳过（点开看明细）</summary>'+ledgerReview.errors.map(e=>'<p>跳过 · '+safe(e)+'</p>').join('')+'</details>':'')+
     '<div class="actions">'+(a.length?btn(skipped?'跳过异常行，确认导入其余':'确认导入','ledger-confirm','','primary'):'')+btn('取消','ledger-cancel')+'</div>'+
-    '<div class="table-wrap"><table><thead><tr><th>品名 / 条码</th><th>品类</th><th>账面</th><th>实际库存</th><th>零售价</th><th>进货价</th></tr></thead><tbody>'+a.map(p=>'<tr><td>'+safe(p.name)+'<figure class="table-barcode">'+barcodeFigure(p.code)+'</figure></td><td>'+safe(p.category)+'</td><td>'+p.expected+'</td><td>'+(p.actual??p.expected)+'</td><td>'+Store.cash(p.retail)+'</td><td>'+Store.cash(p.cost)+'</td></tr>').join('')+'</tbody></table></div></section>';
+    '<div class="table-wrap"><table><thead><tr><th>品名 / 条码</th><th>品类</th><th>账面</th><th>实盘</th><th>零售价</th><th>进货价</th></tr></thead><tbody>'+a.map(p=>'<tr><td>'+safe(p.name)+'<figure class="table-barcode">'+barcodeFigure(p.code)+'</figure></td><td>'+safe(p.category)+'</td><td>'+p.expected+'</td><td>'+(p.actual??p.expected)+'</td><td>'+Store.cash(p.retail)+'</td><td>'+Store.cash(p.cost)+'</td></tr>').join('')+'</tbody></table></div></section>';
   }
   $('ledger').innerHTML=heading+
     (ledgerNotice?`<p role="status" class="callout">${safe(ledgerNotice)}</p>`:'')+

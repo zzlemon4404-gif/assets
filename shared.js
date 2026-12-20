@@ -14,7 +14,7 @@ const Store=(()=>{
   s.rounds??=[];if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(!r.end&&!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s
  }
  function start(s){
-  s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结账面 · '+(s.ledger?.name||'模拟库存')}],offset:s.logs.length});
+  s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结账面 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
  }
  function restart(s,ledger){
   const r=s.rounds.at(-1);if(!r.end){r.end=now();r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
@@ -34,7 +34,7 @@ const Store=(()=>{
   r.items=list.map((o,i)=>{
    const prev=old.get(o.code),same=prev&&prev.r[4]===o.r[4]&&prev.r[0]===o.r[0];
    if(prev?.done&&!same)r.events.push({time:now(),text:o.code+' 数量或状态变化，撤回原审核'});
-   o.r.push(same?prev.r[8]:'待核',prev?.r[9]||s.productNotes?.[o.id]||'');
+   o.r.push(same?prev.r[8]:'未标记',prev?.r[9]||s.productNotes?.[o.id]||'');
    return {...o,i,done:same?prev.done:''}
   });
   const delta=s.logs.slice(0,s.logs.length-r.offset).reverse();

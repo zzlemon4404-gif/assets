@@ -49,3 +49,29 @@
 .table-barcode .scan-barcode-svg{width:118px;height:28px}
 .table-barcode .scan-code-copy{font-size:.72rem}
 #coins span{font-size:14px}
+
+/* UI 统一风格：五页同导航/按钮/字体/间距/配色，不求好看求一致 */
+:root{--ui-green:#9ce2b4;--ui-panel:#1b251e;--ui-line:#35443b;--ui-radius:6px}
+body{font-family:system-ui,"Microsoft YaHei","PingFang SC",sans-serif;font-size:15px}
+button,input,select{border-radius:var(--ui-radius);font:inherit}
+.bar .nav button{padding:.5rem .85rem;font-size:.92rem;border:1px solid transparent}
+.bar .nav button[aria-current="page"]{background:#294a36;border-color:#3b674c;color:#e0f4e7}
+.screen-head{gap:10px;align-items:center}
+.screen-head h1{font-size:1.4rem}
+.page-purpose{flex-basis:100%;color:var(--soft);font-size:.92rem;line-height:1.5}
+.floor-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 20px 4px}
+.floor-head h1{font-size:1.4rem}
+.floor-head .page-purpose{flex-basis:auto}
+.scan-entry{margin-left:auto;min-height:48px;padding:.7rem 1.4rem;font-size:1.05rem;font-weight:700}
+.primary-import{min-height:48px;padding:.7rem 1.4rem;font-size:1.05rem;font-weight:700}
+.small-btn{min-height:32px;padding:.3rem .6rem;font-size:.85rem;color:var(--soft)}
+.scan-save-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.scan-save-row button{min-height:44px;padding:.6rem 1.2rem;font-weight:700}
+.import-errors{color:#ffaba6}
+.import-errors summary{cursor:pointer;padding:6px 0}
+.import-errors p{margin:4px 0 4px 18px}
+#coins span{font-size:14px;background:transparent;border:0;padding:4px 2px}
+#coins span:before{content:none;display:none}
+.scan-barcode-svg{width:auto;height:42px;max-width:200px}
+.table-barcode .scan-barcode-svg{width:auto;height:28px;max-width:150px}
+th,td{padding:10px 12px}

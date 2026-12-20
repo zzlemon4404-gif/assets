@@ -7,16 +7,16 @@
 <title>拾数盘点 · 操作样板</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="operations.css">
-<script src="stock.js?v=12" defer></script>
-<script src="scene.js?v=12" defer></script>
-<script src="inventory.js?v=12" defer></script>
-<link rel="stylesheet" href="review.css?v=12">
+<script src="stock.js?v=13" defer></script>
+<script src="scene.js?v=13" defer></script>
+<script src="inventory.js?v=13" defer></script>
+<link rel="stylesheet" href="review.css?v=13">
 <script src="jszip.min.js" defer></script>
-<script src="export.js?v=12" defer></script><script src="workbook.js?v=12" defer></script>
-<script src="review.js?v=12" defer></script>
-<script src="ledger.js?v=12" defer></script>
-<script src="transfers.js?v=12" defer></script>
-<script src="shared.js?v=12" defer></script><script src="app.js?v=12" defer></script><script src="links.js?v=12" defer></script><link rel="stylesheet" href="links.css?v=12">
+<script src="export.js?v=13" defer></script><script src="workbook.js?v=13" defer></script>
+<script src="review.js?v=13" defer></script>
+<script src="ledger.js?v=13" defer></script>
+<script src="transfers.js?v=13" defer></script>
+<script src="shared.js?v=13" defer></script><script src="app.js?v=13" defer></script><script src="links.js?v=13" defer></script><link rel="stylesheet" href="links.css?v=13">
 </head>
 <body>
 <header class="bar">
@@ -24,7 +24,7 @@
   <nav class="nav" aria-label="页面">
     <button data-action="floor" aria-current="page">卖场工作台</button>
     <button data-action="inventory">总库存（账面）</button>
-    <button data-action="ledger">实际库存</button>
+    <button data-action="ledger">实盘</button>
     <button type="button" data-action="reconciliation">差异对账</button>
   <button data-action="records">盘点记录</button></nav>
   <form id="search" class="search" role="search"><input id="search-text" type="search" aria-label="搜索商品" aria-keyshortcuts="Control+f" placeholder="商品名、编码或条码" autocomplete="off"><button type="submit">搜索</button></form>
@@ -34,6 +34,7 @@
 <div class="shell">
   <main>
     <section id="floor" aria-label="卖场工作台">
+      <div class="floor-head"><div><h1>卖场工作台</h1><p class="page-purpose">这页干嘛：扫码盘点。点扫码录入或点 2.5D 收银台，扫一件自动加一。</p></div><button type="button" class="primary scan-entry" data-action="open-scanner">扫码录入（F2）</button></div>
       <div class="stage" id="stage" tabindex="-1">
         <canvas id="scene" aria-label="可旋转的 2.5D 卖场模型"></canvas>
         <div class="map" id="map" aria-label="卖场货位"></div>
