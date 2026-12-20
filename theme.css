@@ -1,0 +1,217 @@
+/* =========================================================
+   拾数盘点 · 浅色主题覆盖表（加载在 links.css 之后，最高优先）
+   只换颜色/字体，不改任何布局逻辑。2.5D 场景颜色不在本表内。
+   ========================================================= */
+
+/* ---------- 设计令牌 ---------- */
+:root{
+  color-scheme: light;
+  --base:#f3f5f7;
+  --bar:#ffffff;
+  --panel:#ffffff;
+  --line:#e3e7ec;
+  --ink:#1f2733;
+  --soft:#6b7482;
+  --green:#1f7a4d;
+  --dim:#eef2f0;
+  --gold:#b7791f;
+  --ui-green:#1f7a4d;
+  --ui-panel:#ffffff;
+  --ui-line:#e3e7ec;
+  --ui-radius:8px;
+  --radius:12px;
+}
+
+/* ---------- 全局 ---------- */
+body{
+  background:radial-gradient(1200px 500px at 50% -120px,#e6efe9 0,var(--base) 60%);
+  color:var(--ink);
+  font-size:15px;
+}
+button,input,select{background:#ffffff;border-color:var(--line);color:var(--ink)}
+button:hover{background:#f1f4f6}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+input::placeholder{color:#98a2ad}
+small,.muted{color:var(--soft)}
+.accent{color:var(--green)}
+.warn{color:var(--gold)}
+.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+.primary:hover{background:#1a6842;color:#fff}
+.quiet{background:transparent}
+.danger-outline{border-color:#c0392b}
+select,input{background:#ffffff;color:var(--ink)}
+
+/* ---------- 顶栏 ---------- */
+.bar{background:var(--bar);border-bottom:1px solid var(--line)}
+.mark{color:var(--green)}
+.badge{color:var(--soft)}
+.bar .nav button{color:var(--ink)}
+.bar .nav button[aria-current="page"],
+.nav button[aria-current="page"]{background:#e6f2ec;border-color:#bfd9cd;color:var(--green);font-weight:700}
+.bar .nav button:hover,.nav button:hover{background:#f1f4f6}
+.top-records{color:var(--soft)}
+.top-records[aria-current="page"]{color:var(--green);background:var(--dim)}
+
+/* ---------- 钱三项（右上角文字） ---------- */
+#coins span{background:#f2f5f3;border:1px solid #dde4e0;color:var(--ink)}
+#coins span:before{background:var(--green);color:#fff}
+#coins b,.bar #coins b{color:var(--green)}
+.bar #coins{color:var(--ink)}
+#roundProgress{color:var(--soft)}
+#roundProgress progress{accent-color:var(--green)}
+
+/* ---------- 卖场工作台 / 2.5D 舞台（模型本体不动，只换底板和控件） ---------- */
+.stage{background:radial-gradient(ellipse at center,#eef1f3,#f3f5f7 76%)}
+.stage-label{color:var(--soft)}
+.stage-label span{color:#9aa3ad}
+.back{background:#ffffffed;border-color:var(--line)}
+.hotspot{background:#ffffffee;border-color:#c7d0ca;color:var(--ink);box-shadow:0 3px 10px rgba(20,30,40,.12)}
+.hotspot:hover{background:#e6f2ec}
+.hotspot[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.region-summary{background:#ffffffeb;border:1px solid #dfe5e1;box-shadow:0 8px 24px rgba(20,30,40,.10)}
+.view-controls{background:#ffffffe8;border:1px solid #dfe5e1}
+.view-controls .rotary{background:#f2f5f3;border:1px solid #d5dde0}
+.rotary:active{background:#e6efe9}
+.dial-grip{background:repeating-linear-gradient(90deg,#9fb0a6 0 1px,transparent 1px 5px)}
+.zoom-actions{border-left:1px solid #dfe5e1}
+#view-rotation::-webkit-slider-runnable-track{background:linear-gradient(to right,#2f8a5d var(--progress),#d8dfe0 var(--progress))}
+#view-rotation::-moz-range-track{background:#d8dfe0}
+#view-rotation::-moz-range-progress{background:#2f8a5d}
+#view-rotation::-webkit-slider-thumb{background:#1f7a4d}
+#view-rotation::-moz-range-thumb{background:#1f7a4d}
+
+/* ---------- 扫码工作台 ---------- */
+.scanner{background:var(--panel);border:1px solid #dfe5e1}
+.scan-protagonist{background:#ffffff;border:1px solid #d7e6de;box-shadow:0 10px 30px rgba(20,30,40,.08)}
+.scanner .scan-main-input{background:#ffffff;border:2px solid var(--green);color:var(--ink)}
+.scanner .scan-main-input:focus{outline:3px solid #cde6d8;outline-offset:2px}
+.scan-summary span{background:#ffffff;border:1px solid #dfe5e1;color:var(--ink)}
+.scan-summary b{color:var(--green)}
+.scan-summary .scan-summary-red{color:#b43a33;border-color:#e5b9b6;background:#fdf1f0}
+.scan-summary .scan-summary-red b{color:#c0392b}
+.scan-table-wrap{background:#ffffff;border:1px solid #e3e7ec}
+.scan-table th{background:#f2f4f6;color:#5a6572}
+.scan-table td{border-bottom:1px solid #edf0f3;color:var(--ink)}
+.scan-row.latest{background:#eaf4ee;box-shadow:inset 4px 0 0 var(--green)}
+.scan-row.unknown{background:#fdf1f0;color:#7f2a25}
+.scan-row.unknown.latest{box-shadow:inset 4px 0 0 #c0392b}
+.scan-state.done{background:#e3f1e8;color:#1f7a4d}
+.scan-state.short{background:#fbf0dd;color:#9a6b1f}
+.scan-state.over,.scan-state.unknown{background:#fbeaea;color:#b43a33}
+.scan-empty{border:1px dashed #c5d0ca;color:var(--soft)}
+.scan-popup{background:#f0f7f3;border:1px solid #cde0d5}
+.unknown-editor{background:#fdf1f0;border:1px solid #e5b9b6}
+.unknown-editor-head strong{color:#b43a33}
+.unknown-editor-head span{color:#7f2a25}
+.unknown-editor label{color:#7f2a25}
+.unknown-editor input,.unknown-editor select{background:#fff;border-color:#e5b9b6;color:var(--ink)}
+.scan-category-chip,.category-chip{background:#e6f2ec;border:1px solid #cfe0d7;color:#1f7a4d}
+#scan .scan-compact-input,#scan .scan-compact-editor,#scan .scan-compact-log{background:#ffffff;border:1px solid #e3e7ec}
+#scan .scan-panel-metrics{border-top:1px solid #e3e7ec}
+#scan .scan-bar-track,#scan .scan-distribution{background:#e9edf0}
+#scan .scan-match-note{color:#9a6b1f}
+.scene-entry{background:var(--green);border-color:var(--green);color:#fff}
+.scene-entry:hover{background:#1a6842}
+.more-functions>summary.scene-summary{background:#e6f2ec;border-color:#bfd9cd;color:#1f7a4d}
+.more-functions[open]>summary.scene-summary{background:#d7eade}
+.status-chip.done{background:#e3f1e8;color:#1f7a4d}
+.status-chip.over{background:#fbeaea;color:#b43a33}
+
+/* ---------- 表格页（实际库存 / 账面库存） ---------- */
+#inventory .stock-table,.stock-table,.table-wrap{background:#ffffff;border:1px solid #e3e7ec}
+.stock-table th{background:#f2f4f6;color:#5a6572}
+.stock-table .code{color:#3a4550}
+.stock-name{color:var(--ink)}
+.num{font-variant-numeric:tabular-nums}
+.inventory-categories,.ledger-categories{background:#f3f5f7}
+.inventory-categories button[aria-pressed="true"],.ledger-categories button[aria-pressed="true"]{background:#e6f2ec;border-color:#bfd9cd;color:#1f7a4d}
+.inventory-legend i{background:#2f8a5d}
+.inventory-legend b{background:#5a6572}
+#stock-grid .stock-check input{accent-color:var(--green)}
+.stock-note-button{color:#3a4550}
+.stock-expanded{background:#f7f9f8}
+#stock-grid tr.stock-expanded td{border-top:1px solid #e3e7ec}
+.comparison-track{background:#dde3e6}
+.comparison-actual{background:#7fb698}
+.comparison-matched{background:#2f8a5d}
+.comparison-bar .comparison-mark{background:#1f2733}
+#stock-grid tr.picked,#area-grid tr.picked{background:#eaf4ee;box-shadow:inset 3px 0 var(--green)}
+.selected-row{background:#eaf4ee}
+.pill.on{background:var(--green);border-color:var(--green);color:#fff}
+.view-tabs button[aria-pressed="true"]{background:#e6f2ec;border-color:#bfd9cd;color:#1f7a4d}
+
+/* ---------- 弹窗 / 对话框 ---------- */
+#detail{background:#ffffff;border:1px solid #dfe5e1;box-shadow:0 16px 60px rgba(20,30,40,.18)}
+#detail::backdrop{background:rgba(20,30,40,.4)}
+.dialog-head,.dialog-actions{background:#f7f9f8}
+.dialog-body{background:#ffffff}
+.product-link{color:var(--ink);text-decoration-color:#b7c2bb}
+.product-link:hover{color:var(--green)}
+.location-list button{background:#fff}
+.context-popover{background:#fff;border:1px solid #dfe5e1}
+.context-popover button:hover{background:#f1f4f6}
+
+/* ---------- 更多设置 / 危险区 ---------- */
+.more-settings>summary{border:1px solid var(--line);color:var(--soft);background:#fff}
+.more-settings>summary:hover{background:#f1f4f6;color:var(--ink)}
+.more-settings[open]>summary{background:#f1f4f6;color:var(--ink)}
+.more-settings-panel{background:#fdf1f0;border:1px solid #e5b9b6}
+.more-settings-panel strong{color:#b43a33}
+.more-settings-panel small{color:#7f2a25}
+.clear-all-btn{background:#c0392b;border-color:#c0392b;color:#fff}
+.clear-all-btn:hover{background:#a93226;color:#fff}
+
+/* ---------- 货位移动 / 转移 ---------- */
+#move-dialog{background:#fff;border:1px solid #dfe5e1;color:var(--ink)}
+#move-dialog::backdrop{background:rgba(20,30,40,.4)}
+#move-map{background:radial-gradient(ellipse,#eef1f3,#dfe4e7)}
+#move-zones .drop-ready,#move-zones button:enabled:hover{color:#fff;background:var(--green);box-shadow:0 0 0 6px rgba(31,122,77,.18)}
+#move-ghost{background:#fff;border:1px solid var(--green)}
+#move-ghost.invalid{border-color:var(--gold)}
+.move-line{border-bottom:1px solid var(--line)}
+.move-line label{color:var(--soft)}
+.move-line input,.move-line select{color:var(--ink)}
+
+/* ---------- 差异对账页（reconciliation 通用） ---------- */
+.review-tools,.recent-event{color:var(--soft)}
+.compare-head h2{background:var(--dim)}
+.pair:hover .half,.pair:focus-visible .half{background:#eef4f0}
+.half{background:#fff;border-top:1px solid var(--line)}
+.half .shortage,.shortage{color:#d97706}
+.half .surplus,.surplus{color:#2563eb}
+.quantity-graph i{background:#c3cdd3}
+.quantity-graph .variance.shortage{background:#d97706}
+.quantity-graph .variance.surplus{background:#2563eb}
+.quantity-graph .baseline{background:#5a6572}
+.dual section,.review-cards button{background:#fff;border:1px solid var(--line)}
+.review-cards button[aria-pressed=true]{border-color:var(--green);background:#e6f2ec}
+
+/* ---------- 挂单 / 记录 ---------- */
+.hold-create input,.hold-create select,.hold-search input{background:#fff;color:var(--ink)}
+.log li{border-bottom:1px solid var(--line)}
+.roundList a{color:var(--green);border-bottom:1px solid var(--line)}
+.prices{color:#8a6d2f}
+.import-errors{color:#c0392b}
+.rename-hint{color:#7a8a80}
+.category-drag-ghost{background:#fff;border:1px solid #d5dde0;color:var(--ink);box-shadow:0 6px 18px rgba(20,30,40,.18)}
+.category-drag-ghost.ready{background:#e6f2ec;border-color:var(--green);color:#1f7a4d}
+button.category-drop-zone{outline:1px dashed #d5dde0}
+button.category-drop-ready{background:#e6f2ec!important;border-color:var(--green)!important;color:#1f7a4d!important;outline:2px solid var(--green)}
+.selection-rect{border:1px solid var(--green);background:rgba(31,122,77,.12)}
+
+/* ---------- 卡片化：统一圆角 + 轻阴影 ---------- */
+.bar{box-shadow:0 1px 2px rgba(20,30,40,.05),0 2px 10px rgba(20,30,40,.05)}
+.wrap,.table-wrap,.stock-table,.scan-table-wrap{border-radius:12px;box-shadow:0 1px 3px rgba(20,30,40,.06)}
+.scan-protagonist{border-radius:16px;box-shadow:0 6px 24px rgba(20,30,40,.08)}
+#scan .scan-compact-input,#scan .scan-compact-editor,#scan .scan-compact-log{border-radius:12px}
+#detail,#move-dialog{border-radius:14px;box-shadow:0 18px 60px rgba(20,30,40,.18)}
+.region-summary,.view-controls{border-radius:10px}
+.inventory-categories button,.ledger-categories button{border-radius:999px}
+
+/* ---------- 补漏 ---------- */
+.callout{border-left:3px solid var(--gold);background:#fbf0dd;color:#8a6d2f}
+.dock{border-top:1px solid #dfe5e1}
+.scanner{border-top:1px solid #dfe5e1}
+.list-only-in-mobile{background:#eef2f0;border-bottom:1px solid #e3e7ec}
+.list-only-in-mobile button{background:#fff;border-color:#dfe5e1;color:var(--ink)}
+.list-only-in-mobile button[aria-pressed="true"]{color:var(--green);border-color:#bfd9cd;background:#e6f2ec}

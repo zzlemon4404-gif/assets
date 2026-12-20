@@ -121,6 +121,54 @@ footer{height:88px;padding:0 28px;background:#141b16}
 .end{border-radius:12px;padding:14px 28px;font-size:1.05rem}
 #scan{border-radius:999px}
 button,select,input{border-radius:10px}
+/* ===== 浅色主题（最后加载，覆盖上方深色） ===== */
+body{background:#f3f5f7;color:#1f2733;font-family:system-ui,"Microsoft YaHei","PingFang SC",sans-serif}
+header{background:#ffffff;color:#1f2733;border-bottom:1px solid #e3e7ec}
+header strong i{color:#1f7a4d}
+nav a,nav span{color:#5a6572}
+nav .on{background:#e6f2ec;border-color:#bfd9cd;color:#1f7a4d;font-weight:700}
+nav a:hover{border-color:#bfd9cd;color:#1f7a4d}
+header .money-text,.money-text{color:#5a6572}
+.money-text b,header .money-text b{color:#1f7a4d}
+main{background:#f3f5f7}
+.muted,small,.page-purpose,.stats,.category-filters .cat-label{color:#6b7482}
+.stats b{color:#1f2733}
+.live{color:#1f7a4d}
+.wrap{background:#ffffff;border-color:#e3e7ec}
+th{background:#f2f4f6;color:#5a6572}
+td{border-top-color:#edf0f3;color:#1f2733}
+.filters button,.category-filters button,.select,main .muted button{background:#ffffff;border:1px solid #e3e7ec;color:#1f2733}
+.filters button.active,.category-filters button.active{background:#1f7a4d;border-color:#1f7a4d;color:#fff}
+.filters .divider{background:#e3e7ec}
+button:hover,select:hover,.note:hover,main .muted button:hover{background:#f1f4f6;color:#1f2733}
+footer{background:#ffffff;border-top-color:#e3e7ec;color:#1f2733}
+.track{background:#e4ebe7}
+.flag{background:#f0f1f3;color:#1f2733}
+.loss{color:#bc3631}.loss.flag{background:#fcebea;color:#bc3631}
+.gain{color:#08764b}.gain.flag{background:#e1f4e9;color:#08764b}
+.warn{color:#965d0a;background:#fff1d5}
+.blue{background:#e7effd;color:#355d9d}
+.done{background:#f5f7f6;color:#718077}
+.status b{color:#176344;border-color:#b0d3c0}
+.status button,#pop button,#ask button{border-color:#b1cfc2;color:#15573e;background:#fff}
+.note{border-bottom-color:#c9d3cd;color:#1f2733}
+.code{color:#326852}
+#pop,#ask{background:#ffffff;color:#1e2e29;border-color:#c2d3cb}
+#pop button.primary,#ask button.primary,.end,#scan{background:#15573e;color:#fff;border:1px solid #15573e}
+#ask input{background:#fff;color:#1f2733;border-color:#a3b9ad}
+.event{border-bottom-color:#dfebe4}
+.danger-zone{background:#fdf0ef;border-color:#d8a7a3}
+.danger-zone small{color:#a23832}
+#void{background:#fff;color:#a23832;border-color:#c0392b}
+#void:hover{background:#fdecea;color:#8b1e1e}
+#clearAll{background:#c0392b;color:#fff;border:1px solid #c0392b}
+#clearAll:hover{background:#a93226;color:#fff}
+.more-settings>summary{border:1px solid #e3e7ec;color:#6b7482;background:#fff}
+.more-settings>summary:hover{background:#f1f4f6;color:#1f2733}
+.more-settings[open]>summary{background:#f1f4f6;color:#1f2733}
+.more-settings-panel{background:#fdf1f0;border:1px solid #e5b9b6;box-shadow:0 12px 32px rgba(20,30,40,.15)}
+.more-settings-panel small{color:#7f2a25}
+select,input{background:#fff;color:#1f2733}
 </style>
 <div id="desktop"><header><strong><i>◈</i>拾数盘点</strong><nav aria-label="页面"><a href="./">卖场工作台</a><a href="./#scan">扫码录入</a><a href="./#inventory">实际库存</a><a href="./#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./#records">盘点记录</a></nav><div class="push gold money-text"><span>零售总货值 <b id="moneyRetail">—</b></span><span>进货总价 <b id="moneyCost">—</b></span><span>盈亏 <b id="moneyProfit">待定</b></span></div></header>
 <main><div class="row"><h1>异常项清单</h1><p class="page-purpose">这页干嘛：审核本轮实盘和账面库存的差异，标记备注后确认，审完结束本轮。</p><span class="live">扫码自动更新</span><div class="push muted"><span id="sourceLabel">模拟数据</span>　<button data-export>导出差异</button><button id="scope"></button> <button id="events">操作流水</button> <button id="history">本轮与历史</button> <button id="scan">扫码录入（F2）</button></div></div>
@@ -148,7 +196,7 @@ function sync(){
  const sum=(a,f)=>a.reduce((v,o)=>v+f(o.r),0),pending=rows.some(o=>['漏扫','待核','未匹配'].includes(o.r[0]));
  const delta=sum(known,r=>((r[4]??r[3])-r[3])*(r[5]||0)),fmt=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  $('#moneyRetail').textContent=fmt(sum(known,r=>r[3]*(r[5]||0)));$('#moneyCost').textContent=fmt(sum(known,r=>r[3]*(r[6]||0)));
- const profit=$('#moneyProfit');profit.textContent=pending?'待定':(delta>0?'+':'')+fmt(delta);profit.style.color=pending||!delta?'#ffe196':delta<0?'#ff9690':'#7eefbc';
+ const profit=$('#moneyProfit');profit.textContent=pending?'待定':(delta>0?'+':'')+fmt(delta);profit.style.color=pending||!delta?'#b7791f':delta<0?'#c0392b':'#1f7a4d';
  const stats=document.querySelectorAll('.stats b');[round.scans,sum(known,r=>r[3]),sum(list,r=>r[4]||0)].forEach((v,i)=>stats[i].textContent=v);
  $('footer .progress b').textContent=seen.length+' / '+known.length;
  $('footer .progress i').style.width=(known.length?100*seen.length/known.length:0)+'%';
