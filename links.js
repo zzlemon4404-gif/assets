@@ -9,18 +9,18 @@ function parseImport(matrix,header,codeCol,qtyCol,name){
  matrix.slice(header+1).forEach((row,i)=>{
   if(!row.some(v=>String(v??'').trim()))return;
   const val=(...names)=>names.map(h=>String(row[heads.indexOf(h)]??'').trim()).find(Boolean);
-  const code=String(row[codeCol]??'').trim(),raw=String(row[qtyCol]??'').trim(),expected=Number(raw);
+  const code=String(row[codeCol]??'').trim(),raw=String(row[qtyCol]??'').trim(),actual=Number(raw);
   const prior=Stock.match(code),title=val('商品名称','品名','商品名')||prior?.name;
   const retail=Number(val('门店零售价','零售价','销售价')??prior?.retail),cost=Number(val('平均进货价','进货价')??prior?.cost);
-  const error=!/^[a-zA-Z0-9._-]{4,40}$/.test(code)||/^9{3,}$/.test(code)?'条码不全或占位码':seen.has(code)?'条码重复':!raw||!Number.isSafeInteger(expected)||expected<0||expected===999?'库存缺失、负数或 999 占位':!title?'缺少商品名称':![retail,cost].every(v=>Number.isFinite(v)&&v>=0)?'请核对零售价和进货价':'';
+  const error=!/^[a-zA-Z0-9._-]{4,40}$/.test(code)||/^9{3,}$/.test(code)?'条码不全或占位码':seen.has(code)?'条码重复':!raw||!Number.isSafeInteger(actual)||actual<0||actual===999?'库存缺失、负数或 999 占位':!title?'缺少商品名称':![retail,cost].every(v=>Number.isFinite(v)&&v>=0)?'请核对零售价和进货价':'';
   if(error){errors.push('第 '+(header+i+2)+' 行 · '+code+' · '+error);return}
   seen.add(code);
   const category=groupOf(val('店内末级品类','系统末级品类','品类')||prior?.category||title);
   const id=prior?.id||'SKU-'+code;
-  values[id]=expected;
+  values[id]=actual;
   const source=Array.from({length:32},(_,j)=>row[heads.indexOf(exportHeaders[j].split(/[（(]/)[0])]??'');
   if(heads.length===32&&codeCol===1)for(let j=0;j<32;j++)source[j]=row[j]??'';
-  catalog.push({name:title,code,category,retail,cost,id,expected,locations:prior?.locations||[defaultArea(category)],source})
+  catalog.push({name:title,code,category,retail,cost,id,expected:prior?.expected??actual,actual,locations:prior?.locations||[defaultArea(category)],source})
  });
  if(!catalog.length&&!errors.length)errors.push('未找到商品');
  return {values,catalog,errors,name}
@@ -150,9 +150,9 @@ function storeSku(){
   const code=missing,f=ensureScanEdit();
   if(!/^[a-zA-Z0-9._-]{1,40}$/.test(code))return flash('请核对条码',true);
   const n=Stock.quantity($('missing-qty')?.value);
-  const retail=Number(f.retail),cost=Number(f.cost);
-  if(!n||!String(f.name).trim()||f.retail===''||f.cost===''||![retail,cost].every(v=>Number.isFinite(v)&&v>=0)){
-    scanTip('请核对品名、件数、零售价和进货价');return;
+  const retail=Number(f.retail),cost=f.cost===''?null:Number(f.cost);
+  if(!n||!String(f.name).trim()||f.retail===''||!Number.isFinite(retail)||retail<0||(cost!==null&&(!Number.isFinite(cost)||cost<0))){
+    scanTip('请核对品名、件数和零售价（进货价可不填）');return;
   }
   const id='SKU-'+code;
   const p={id,code,brand:String(f.brand).trim(),scanName:String(f.name).trim(),
@@ -165,7 +165,7 @@ function storeSku(){
   products.push(p);stock.catalog.push(p);
   stock.productCategories??={};stock.productCategories[id]=p.category;
   Stock.recordUnassigned(stock,id,n+prev,'scan');
-  stock.logs.unshift({id,mode:'note',from:'陌生商品建档',to:p.name+' · '+code+' · 零售 '+retail+' · 进货 '+cost,time:new Date().toISOString()});
+  stock.logs.unshift({id,mode:'note',from:'陌生商品建档',to:p.name+' · '+code+' · 零售 '+retail+' · 进货 '+(cost??'未填'),time:new Date().toISOString()});
   missing='';resetScanEdit();save();renderScanner();renderFloor();focus('barcode');
   flash('已建档并计入未分配，缺少账面记录，保留未匹配');
 }
@@ -269,7 +269,7 @@ document.addEventListener('click',e=>{
  }
  if(b.dataset.restore){ledgerReview=ledgerBatches()[Number(b.dataset.restore)];renderLedger()}
  if(b.id==='link-import'){
- const d=panel('载入库存链接','<p>仅支持允许跨站读取的 HTTPS 表格直链。确认预览后才会同步到扫码和差异对账。</p><input id="remote" placeholder="粘贴京东导出文件链接"><button id="load-url">载入预览</button><p id="result"></p>');
+ const d=panel('载入库存链接','<p>京东链接不做自动登录，Excel 导入是主路。仅支持允许跨站读取的 HTTPS 表格直链；导入数量直接记实际库存，差异页对比账面。</p><input id="remote" placeholder="粘贴京东导出文件链接"><button id="load-url">载入预览</button><p id="result"></p>');
  $('load-url').onclick=async()=>{try{const u=new URL($('remote').value);if(u.protocol!=='https:')throw Error();$('result').textContent='正在读取…';const res=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok||res.headers.get('content-type')?.includes('text/html'))throw Error();const blob=await res.blob();d.close();loadLedger(new File([blob],'链接导入.xlsx'))}catch{if(d.open)$('result').textContent='链接需要登录或禁止读取，请下载后使用导入表格。'}}
  }
 });

@@ -6,7 +6,7 @@ function inventoryHeader(rows){
     const qtyCol=row.findIndex(value=>['库存','账面数量','账面数','账面库存','库存数量','京东原库存','应有'].includes(value));
     if(codeCol>=0&&qtyCol>=0)return {header,codeCol,qtyCol};
   }
-  throw Error('表格需要有「条码」和「账面数量」两列。');
+  throw Error('表格需要有「条码」和「库存」两列，库存导入后记实际库存。');
 }
 
 async function readInventorySheet(file){
@@ -43,5 +43,5 @@ async function readInventorySheet(file){
     });
     try{inventoryHeader(rows);return rows;}catch{/* Continue to the next worksheet. */}
   }
-  throw Error('工作簿中找不到包含「条码」和「账面数量」的工作表。');
+  throw Error('工作簿中找不到包含「条码」和「库存」的工作表。');
 }

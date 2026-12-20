@@ -139,11 +139,11 @@ function inventoryRow(r,index){
     <td class="stock-name">${safe(r.name)}<small class="meta digits">${safe(r.code)}</small><div class="stock-mobile-data"><span>${r.p?safe(r.key)+' · ':''}${safe(r.code)}</span>
       <span>${safe(r.place)} · 应有 ${num(r.expected)} · ${r.partial?'已录':'实盘'} ${r.at===null?'未盘':num(r.at)} · 差异 ${diff}</span>
       </div>${inventoryNote(r)}</td>
-    <td class="code stock-desktop">${r.p?safe(r.key):'—'}</td><td class="code stock-desktop">${safe(r.code)}</td>
+    <td class="code stock-desktop">${r.p?safe(r.key):'—'}</td><td class="code stock-desktop"><figure class="table-barcode">${barcodeFigure(r.code)}</figure></td>
     <td class="stock-desktop">${safe(r.category||'—')}</td><td class="stock-desktop">${safe(r.place)}</td>
     <td class="num stock-desktop">${num(r.expected)}</td><td class="num stock-desktop">${actual}</td>
     <td class="num stock-desktop">${diff}</td><td class="stock-desktop">${chip(r.status)}</td>
-    <td class="num">${Store.cash(r.p?.retail)}</td><td class="num">${Store.cash(r.p?.cost)}</td><td class="num">${r.p&&r.expected!=null?Store.cash(r.p.retail*r.expected):'—'}</td><td class="stock-compare">${chart}</td>
+    <td class="num">${Store.cash(r.p?frozenPrice(r.p).retail:null)}</td><td class="num">${Store.cash(r.p?frozenPrice(r.p).cost:null)}</td><td class="num">${r.p&&r.expected!=null?Store.cash((frozenPrice(r.p).retail||0)*r.expected):'—'}</td><td class="stock-compare">${chart}</td>
     </tr>${open?inventoryHistory(r):''}`;
 }
 

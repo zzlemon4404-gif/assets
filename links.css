@@ -44,3 +44,8 @@
 #scanner.scan-drop-active .scan-tip{color:var(--green);font-weight:700}
 #stage.scan-drop-active{outline:3px dashed var(--green);outline-offset:-6px}
 @media(prefers-reduced-motion:reduce){#scanner:not([hidden]){animation:none}}
+
+.table-barcode{margin:4px 0 0;background:#fff;padding:4px;border-radius:5px;display:inline-block;line-height:1.2}
+.table-barcode .scan-barcode-svg{width:118px;height:28px}
+.table-barcode .scan-code-copy{font-size:.72rem}
+#coins span{font-size:14px}

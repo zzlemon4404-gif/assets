@@ -63,8 +63,8 @@ function showProductReview(id,tab='difference'){
   const max=Math.max(1,r.expected,r.actual??0)*1.04;
   const delta=differenceText(r);
   const movement=r.expected-r.baseline;
-  const diffView=`<div class="detail-line">本轮应有 <b>${r.expected} 件</b></div>${amountBar(r,false,max)}
-     <div class="detail-line">现场实盘 <b>${amountText(r)}</b></div>${amountBar(r,true,max)}
+  const diffView=`<div class="detail-line">账面 <b>${r.expected} 件</b></div>${amountBar(r,false,max)}
+     <div class="detail-line">实际库存 <b>${amountText(r)}</b></div>${amountBar(r,true,max)}
      <strong class="${differenceStyle(r)}">${delta}</strong> ${safe(reason)}`;
   const placeView=r.places.map(s=>`<div class="detail-line"><span>${name(s.id)} · ${number(s.n)}</span>${s.id?btn('查看货位','ledger-zone',id+'|'+s.id):''}</div>`).join('');
   const historyView=logs.length?`<ul class="review-events">${logs.map(eventLine).join('')}</ul>`:'本轮尚无该商品的操作记录。';
@@ -76,9 +76,9 @@ function showProductReview(id,tab='difference'){
     ['events','变动记录',`<b>本轮 ${logs.length} 笔</b>${logs.slice(0,3).map(l=>`<small>${date.format(new Date(l.time))} · ${safe(operations[l.mode]??'变动')} · ${safe(operationText(l))}</small>`).join('')}`]
   ];
   reviewDialog('差异详情',`<h2>${safe(p.name)}</h2><small>${p.id} · ${safe(p.code)}</small>${priceTag(p,r.expected)}
-    <div class="dual"><section><h3>导入库存</h3><strong>${r.expected} 件</strong><small>本轮应有</small>
+    <div class="dual"><section><h3>账面库存</h3><strong>${r.expected} 件</strong><small>本轮账面</small>
     <div class="detail-line">开盘导入（模拟）<b>${r.baseline} 件</b></div><div class="detail-line">本轮已核变动<b>${signed(movement)} 件</b></div></section>
-    <section><h3>现场盘点</h3><strong>${amountText(r)}</strong><small>${done} / ${assigned} 个货位已盘</small>${placeRows}</section></div>
+    <section><h3>实际库存</h3><strong>${amountText(r)}</strong><small>${done} / ${assigned} 个货位已盘</small>${placeRows}</section></div>
     <section class="review-content" aria-live="polite"><h3>${data.find(v=>v[0]===tab)[1]}</h3>${tab==='difference'?diffView:tab==='zones'?placeView:historyView}</section>
     ${logs.length?`<div class="recent-event">最近变动　${date.format(new Date(logs[0].time))} · ${safe(operationText(logs[0]))}</div>`:''}
     <div class="review-cards">${data.map(([k,label,body])=>`<button data-action="ledger-card" data-id="${id}|${k}" aria-pressed="${tab===k}"><strong>${label}</strong>${body}</button>`).join('')}</div>`);

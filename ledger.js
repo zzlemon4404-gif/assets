@@ -41,7 +41,7 @@ function ledgerTable(headers,rows){
     ${headers.map(h=>`<th class="num">${h}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(({p,cells})=>`<tr data-ledger-sku="${p.id}">
       <td>${btn(p.name,'ledger-product',p.id,'product-link')}<small class="meta digits">${safe(p.code)}</small></td>
-      <td class="code">${p.id}<small class="meta">${p.code}</small></td>
+      <td class="code">${p.id}<figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
       ${cells.map((cell,i)=>`<td class="num" data-label="${headers[i]}">${cell}</td>`).join('')}</tr>`).join('')||
     `<tr><td colspan="${headers.length+2}" class="empty">当前筛选下没有商品</td></tr>`}</tbody></table></div>`;
 }
@@ -88,7 +88,7 @@ function renderLedger(){
   let body='';
   if(ledgerView==='compare')body=ledgerComparison(matches,batches);
   if(ledgerView==='detail'){
-    const rows=matches.map(p=>({p,cells:[safe(productCategory(p)),num(p.expected),number(totals(stock,p).amount),totals(stock,p).diff==null?"待定":signed(totals(stock,p).diff),Store.cash(p.retail),Store.cash(p.cost),p.expected==null?"—":Store.cash(p.retail*p.expected)]}));
+    const rows=matches.map(p=>{const f=stock.rounds.at(-1).frozenPrices?.[p.code],retail=f?f.retail:p.retail,cost=f?f.cost:p.cost;return {p,cells:[safe(productCategory(p)),num(p.expected),number(totals(stock,p).amount),totals(stock,p).diff==null?"待定":signed(totals(stock,p).diff),Store.cash(retail),Store.cash(cost),p.expected==null?"—":Store.cash(retail*p.expected)]}});
     body=ledgerTable(['品类','账面','实盘','差异','零售价','进货价','账面金额'],rows);
   }
   if(ledgerView==='history'&&ledgerMode==='batches')body=ledgerComparison(products,batches);
@@ -100,10 +100,11 @@ function renderLedger(){
   let preview='';
   if(ledgerReview){
     const a=ledgerReview.catalog;
-    preview='<section class="ledger-review"><h2>导入预览 · '+safe(ledgerReview.name)+'</h2><p>'+a.length+' 款　'+a.reduce((n,p)=>n+p.expected,0)+' 件　零售总额 '+Store.cash(a.reduce((n,p)=>n+p.expected*p.retail,0))+'　确认将归档当前轮次并冻结新账面，实盘重新开始。</p>'+
-    (ledgerReview.errors||[]).map(e=>'<p style="color:#ffaba6">'+safe(e)+'</p>').join('')+
-    '<div class="actions">'+(a.length&&!ledgerReview.errors?.length?btn('确认导入','ledger-confirm','','primary'):'')+btn('取消','ledger-cancel')+'</div>'+
-    '<div class="table-wrap"><table><thead><tr><th>品名 / 条码</th><th>品类</th><th>库存</th><th>零售价</th><th>进货价</th></tr></thead><tbody>'+a.map(p=>'<tr><td>'+safe(p.name)+'<small class="meta digits">'+safe(p.code)+'</small></td><td>'+safe(p.category)+'</td><td>'+p.expected+'</td><td>'+Store.cash(p.retail)+'</td><td>'+Store.cash(p.cost)+'</td></tr>').join('')+'</tbody></table></div></section>';
+    const skipped=(ledgerReview.errors||[]).length;
+    preview='<section class="ledger-review"><h2>导入预览 · '+safe(ledgerReview.name)+'</h2><p>'+a.length+' 款　实际库存 '+a.reduce((n,p)=>n+(p.actual??p.expected),0)+' 件　零售总货值 '+Store.cash(a.reduce((n,p)=>n+p.expected*p.retail,0))+'　进货总价 '+Store.cash(a.reduce((n,p)=>n+p.expected*(p.cost||0),0))+'　导入数量直接记实际库存，差异页对比账面（已有商品账面不变，新商品账面暂按导入数）。'+(skipped?'异常 '+skipped+' 行跳过，其余照常导入。':'')+'</p>'+
+    (ledgerReview.errors||[]).map(e=>'<p style="color:#ffaba6">跳过 · '+safe(e)+'</p>').join('')+
+    '<div class="actions">'+(a.length?btn(skipped?'跳过异常行，确认导入其余':'确认导入','ledger-confirm','','primary'):'')+btn('取消','ledger-cancel')+'</div>'+
+    '<div class="table-wrap"><table><thead><tr><th>品名 / 条码</th><th>品类</th><th>账面</th><th>实际库存</th><th>零售价</th><th>进货价</th></tr></thead><tbody>'+a.map(p=>'<tr><td>'+safe(p.name)+'<figure class="table-barcode">'+barcodeFigure(p.code)+'</figure></td><td>'+safe(p.category)+'</td><td>'+p.expected+'</td><td>'+(p.actual??p.expected)+'</td><td>'+Store.cash(p.retail)+'</td><td>'+Store.cash(p.cost)+'</td></tr>').join('')+'</tbody></table></div></section>';
   }
   $('ledger').innerHTML=heading+
     (ledgerNotice?`<p role="status" class="callout">${safe(ledgerNotice)}</p>`:'')+
@@ -123,7 +124,7 @@ function ledgerAction(action,id){
   if(action==='ledger-cancel'){cancelLedgerAction();return;}
   if(action==='ledger-confirm'&&ledgerReview){
     const latest={...ledgerReview,time:new Date().toISOString()};
-    if(latest.errors?.length||!latest.catalog.length)return;
+    if(!latest.catalog.length)return;/* 异常行已在预览跳过，其余导入 */
     const next=structuredClone(stock);Store.restart(next,latest);
     if(!Store.write(next)){location.reload();return}
     location.replace('./#ledger');location.reload();return;

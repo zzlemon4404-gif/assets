@@ -11,7 +11,7 @@ async function writeTable(items,archive){
  const rows=[archive?[...exportHeaders,'差异','差异金额','差异成本','实盘','标记','备注','状态']:exportHeaders];
  items.forEach(o=>{
  const [kind,title,cat,exp,qty,price,cost,h,mark,note]=o.r,line=Array.from({length:32},(_,k)=>o.source?.[k]??'');
- line[0]||='标品';line[1]=o.code;line[2]=title;line[3]=exp??'';line[4]=price??'';line[5]=cost??'';line[8]||=cat;line[11]||=o.id||'';
+ line[0]||='标品';line[1]=o.code;line[2]=title;line[3]=qty??'';/* 库存列用实盘，未盘留空 */line[4]=price??'';line[5]=cost??'';line[8]||=cat;line[11]||=o.id||'';
  const diff=['相符','盘盈','盘亏'].includes(kind)?qty-exp:null;
  if(archive)line.push(diff??'待定',diff==null?'待定':+(price*diff).toFixed(2),diff==null?'待定':+(cost*diff).toFixed(2),qty??'未盘',mark,note,kind==='相符'?'无需审核':o.done?'已审核':'待审核');
  rows.push(line)

@@ -11,15 +11,15 @@ const Store=(()=>{
  function load(){
   const s=JSON.parse(localStorage.getItem(key)||'null')||Stock.initial();
   Stock.withInventoryExample(s);bind(s);
-  s.rounds??=[];if(!s.rounds.length)start(s);return s
+  s.rounds??=[];if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(!r.end&&!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s
  }
  function start(s){
-  s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,events:[{time:now(),text:'冻结账面 · '+(s.ledger?.name||'模拟库存')}],offset:s.logs.length});
+  s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结账面 · '+(s.ledger?.name||'模拟库存')}],offset:s.logs.length});
  }
  function restart(s,ledger){
   const r=s.rounds.at(-1);if(!r.end){r.end=now();r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
   if(ledger){s.catalog=structuredClone(ledger.catalog);s.ledger={name:ledger.name,time:ledger.time,values:ledger.values};s.ledgerHistory=[ledger,...(s.ledgerHistory||[])];bind(s)}
-  s.counts={};s.pending=[];s.unassigned={};s.holdOffset=s.holds.length;s.previousHolds=[...(s.previousHolds||[]),...s.holds];s.holds=[];s.productNotes={};s.productCategories={};start(s);sync(s)
+  s.counts={};if(ledger)for(const p of s.catalog){if(p.actual==null)continue;const locs=p.locations?.length?p.locations:['racket'];s.counts[p.id]=Object.fromEntries(locs.map((z,i)=>[z,i?0:p.actual]))}s.pending=[];s.unassigned={};s.holdOffset=s.holds.length;s.previousHolds=[...(s.previousHolds||[]),...s.holds];s.holds=[];s.productNotes={};s.productCategories={};start(s);sync(s)
  }
  function sync(s){
   const r=s.rounds.at(-1);if(r.end)return r;
@@ -28,7 +28,7 @@ const Store=(()=>{
    const t=Stock.totals(s,p),a=t.amount,e=p.expected;
    const kind=e==null?'未匹配':a===null?'漏扫':t.diff===null?'待核':a>e?'盘盈':a<e?'盘亏':'相符';
    const hint=kind==='待核'?(Stock.unassigned(s,p.id)?'先分配货位':t.coverage==='partial'?'其他货位未盘':'挂单待核实'):({相符:'数量一致',盘亏:'回架核对',盘盈:'查是否漏录入',漏扫:'一次未扫，需补扫',未匹配:'缺少账面记录'})[kind];
-   return {code:p.code,id:p.id,source:p.source,r:[kind,p.name,s.productCategories?.[p.id]||p.category,e,a,p.retail,p.cost,hint]}
+   const frozen=r.frozenPrices?.[p.code];return {code:p.code,id:p.id,source:p.source,r:[kind,p.name,s.productCategories?.[p.id]||p.category,e,a,frozen?frozen.retail:p.retail,frozen?frozen.cost:p.cost,hint]}
   });
   for(const u of s.pending)list.push({code:u.code,r:['未匹配','待识别商品','—',null,u.qty,null,null,'系统无此码']});
   r.items=list.map((o,i)=>{
@@ -53,7 +53,7 @@ const Store=(()=>{
  }
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  addEventListener('storage',e=>{if(e.key===key&&document.visibilityState==='visible')location.reload()});
- const cash=n=>n==null?'—':n.toFixed(2);
+ const cash=n=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
  return {key,load,sync,write,restart,cash,model}
 })();
 document.addEventListener('visibilitychange',()=>{
