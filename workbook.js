@@ -3,10 +3,10 @@
 function inventoryHeader(rows){
   for(const [header,row] of rows.slice(0,25).entries()){
     const codeCol=row.findIndex(value=>['条码/简码','商品条码','条码'].includes(value));
-    const qtyCol=row.findIndex(value=>['库存','账面数量','账面数','账面','库存数量','京东原库存','应有'].includes(value));
+    const qtyCol=row.findIndex(value=>['库存','总库存数量','总库存数','总库存','实际库存','账面数量','账面数','账面','库存数量','京东原库存','应有'].includes(value));
     if(codeCol>=0&&qtyCol>=0)return {header,codeCol,qtyCol};
   }
-  throw Error('表格需要有「条码」和「库存」两列，库存导入后记实盘。');
+  throw Error('表格需要有「条码」和「库存」两列，库存导入后记实际库存。');
 }
 
 async function readInventorySheet(file){

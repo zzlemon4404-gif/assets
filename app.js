@@ -187,7 +187,7 @@ function scanRight(){
     +scanField('颜色','color')+scanField('尺码','size')
     +scanField('款号','style')+scanField('零售价','retail')
     +scanField('进货价','cost')
-    +'</div><div class="scan-save-row"><button type="button" id="save-scan-info" class="'+(scanEditDirty?'primary':'')+'">保存信息'+(scanEditDirty?'（未保存）':'')+'</button><small class="muted">只保存右边信息，不加件数；改价不改本轮冻结账面价</small></div></div>';
+    +'</div><div class="scan-save-row"><button type="button" id="save-scan-info" class="'+(scanEditDirty?'primary':'')+'">保存信息'+(scanEditDirty?'（未保存）':'')+'</button><small class="muted">只保存右边信息，不加件数；改价不改本轮冻结总库存价</small></div></div>';
 }
 function scanTalkPhoto(){
   return '<div class="scan-talk-photo"><button type="button" id="scan-talk" class="scan-big-btn">🎙 说话</button>'
@@ -218,10 +218,10 @@ function checkoutView(){
       +'<figure class="scan-barcode-fig" id="scan-barcode-fig">'+barcodeFigure('')+'</figure></div>'
       +'<div class="scan-actions"><button class="primary">识别</button><button type="button" id="prefs">设置</button><details class="demo-menu"><summary>演示</summary>'+btn('模拟扫码','simulate')+'</details></div></form>'
       +scanTalkPhoto()
-      +(scanNotice?`<p class="callout scan-warning" role="status"><span class="status-chip ${scanNotice.type}">${scanNotice.type==='over'?'超账面':'未匹配'}</span> ${safe(scanNotice.text)}</p>`:'');
+      +(scanNotice?`<p class="callout scan-warning" role="status"><span class="status-chip ${scanNotice.type}">${scanNotice.type==='over'?'超总库存':'未匹配'}</span> ${safe(scanNotice.text)}</p>`:'');
   }else{
     const p=item(draft.id),current=unassigned(stock,p.id);
-    const numbers='<small class="meta scan-numbers">账面 '+(p.expected??'未匹配')+'　已扫 '+(totals(stock,p).amount??'未盘')+'　还差 '+(p.expected==null?'待定':Math.max(0,p.expected-(totals(stock,p).amount??0)))+'　未分配 '+current+' 件</small>';
+    const numbers='<small class="meta scan-numbers">总库存 '+(p.expected??'未匹配')+'　已扫 '+(totals(stock,p).amount??'未盘')+'　还差 '+(p.expected==null?'待定':Math.max(0,p.expected-(totals(stock,p).amount??0)))+'　未分配 '+current+' 件</small>';
     left=statusLine
       +'<form class="entry scan-code-form" id="scan-form"><div class="scan-code-row"><label class="scan-code-label">条码（连扫自动加一）<input id="barcode" class="scan-code-input" inputmode="numeric" autocomplete="off" maxlength="40" placeholder="继续扫下一件"></label><figure class="scan-barcode-fig" id="scan-barcode-fig">'+barcodeFigure(p.code)+'</figure></div></form>'
       +numbers+scanTalkPhoto();
@@ -240,7 +240,7 @@ function applyScanEditToProduct(p){
   stock.productCategories??={};stock.productCategories[p.id]=next.category;
   const cat=stock.catalog.find(o=>o.id===p.id);if(cat&&cat!==p)Object.assign(cat,next);
   scanEditDirty=false;
-  if(changes.length)stock.logs.unshift({id:p.id,mode:'note',from:'扫码框修改产品信息（不改本轮冻结账面价）',to:changes.join('；'),time:new Date().toISOString()});
+  if(changes.length)stock.logs.unshift({id:p.id,mode:'note',from:'扫码框修改产品信息（不改本轮冻结总库存价）',to:changes.join('；'),time:new Date().toISOString()});
   return p;
 }
 let scanNotice=null;
@@ -249,7 +249,7 @@ function suggestOver(){
   const input=Stock.quantity(draft.qty),existing=unassigned(stock,p.id),adjusted=currentExpected(stock,p);
   const total=(totals(stock,p).amount??0)-existing+(input??0);
   node.hidden=adjusted==null||input===null||total<=adjusted;
-  node.innerHTML=`<span class="status-chip over">超账面</span> 即使重录未放置数量，累计已录 ${total} 件也超过账面 ${adjusted} 件。请核对数量。`;
+  node.innerHTML=`<span class="status-chip over">超总库存</span> 即使重录未放置数量，累计已录 ${total} 件也超过总库存 ${adjusted} 件。请核对数量。`;
 }
 function beginScan(code){
   code=String(code||'').trim().slice(0,40);if(!code)return;
@@ -267,7 +267,7 @@ function beginScan(code){
   if(!row){flash('数量超出范围。',true);return;}
   draft={id:p.id,qty:1,repeat:false};scanEdit=scanEditFromProduct(p);scanEditKey='id:'+p.id;scanEditDirty=false;
   const total=totals(stock,p).amount,expected=currentExpected(stock,p);
-  scanNotice=expected!=null&&total>expected?{type:'over',text:`${p.name}累计已录 ${total} 件，超过账面 ${expected} 件，待分配核对。`}:null;
+  scanNotice=expected!=null&&total>expected?{type:'over',text:`${p.name}累计已录 ${total} 件，超过总库存 ${expected} 件，待分配核对。`}:null;
   rememberUndo([row]);save();
   if(page!=='floor')show('floor');showScanner();renderFloor();focus('barcode');
   flash(`连扫自动加一 · ${p.name} 未分配 ${unassigned(stock,p.id)} 件`,false,true);
@@ -278,7 +278,7 @@ function submitScan(action){
   const row=Stock.recordUnassigned(stock,draft.id,draft.qty,unassigned(stock,draft.id)?'append':'scan');
   if(!row){flash('请输入 1 到 99999 件，并核对录入方式。',true);return;}
   const p=item(draft.id),total=totals(stock,p).amount,expected=currentExpected(stock,p);
-  scanNotice=expected!=null&&total>expected?{type:'over',text:`${p.name}累计已录 ${total} 件，超过账面 ${expected} 件，待分配核对。`}:null;
+  scanNotice=expected!=null&&total>expected?{type:'over',text:`${p.name}累计已录 ${total} 件，超过总库存 ${expected} 件，待分配核对。`}:null;
   rememberUndo([row]);draft=null;resetScanEdit();renderScanner();renderFloor();focus('barcode');flash(`已手动追加，未分配 ${row.after} 件`,false,true);
 }
 
@@ -310,8 +310,8 @@ function renderDetails(){
   const id=detailZone;
   const rows=products.filter(p=>locations(stock,p).includes(id)).map(p=>{
     const n=count(stock,p.id,id),expected=expectedAt(stock,p,id);
-    const diff=expected===null?'缺本区账面数':n===null?'待定':signed(n-expected);
-    const entry=`<form id="edit-form" class="entry"><label>本区实盘<input id="edit-qty" class="quantity" inputmode="numeric" maxlength="5" value="${n??''}" required></label>
+    const diff=expected===null?'缺本区总库存数':n===null?'待定':signed(n-expected);
+    const entry=`<form id="edit-form" class="entry"><label>本区实际库存<input id="edit-qty" class="quantity" inputmode="numeric" maxlength="5" value="${n??''}" required></label>
       <button class="primary">确认修改</button>${btn('取消','cancel-edit')}</form>`;
     return `<tr data-sku="${p.id}" class="${selectedItem===p.id?'selected-row':''}">
       <td class="stock-check"><input type="checkbox" data-pick="${p.id}" aria-label="选中 ${safe(p.name)}" ${edit?'disabled':''}></td>
@@ -324,7 +324,7 @@ function renderDetails(){
     <small class="drag-tip">拖动左列框选 · 拖商品行移货</small></div>${btn('关闭','close-detail')}</div>
     <div class="dialog-body"><div class="table-wrap"><table id="area-grid">
     <thead><tr><th class="stock-check"><input type="checkbox" data-pick-all aria-label="选择本区全部商品"></th>
-    <th>商品</th><th class="num">本区账面</th><th class="num">本区实盘</th><th class="num">本区差异</th></tr></thead>
+    <th>商品</th><th class="num">本区总库存</th><th class="num">本区实际库存</th><th class="num">本区差异</th></tr></thead>
     <tbody>${rows}</tbody></table></div></div>
     <div class="dialog-actions" id="area-actions">${areaActions()}</div>`);
   refreshSelection('area',false);
@@ -353,10 +353,10 @@ const holdStatus={pending:'待核实',applied:'已计入',billed:'已补单',can
 function showHolds(){
   const list=stock.holds??[];
   const current=list.find(h=>h.ref===holdRef&&h.status==='pending');
-  const confirmation=current?`<form id="hold-verify" class="hold-verify"><h3>核实 ${current.ref} · ${current.qty} 件</h3><label><input type="checkbox" name="verified" required> 已拿货、原账面包含、此前未扣减</label><div class="entry"><label>实际货位<select name="zone" required><option value="">选择货位</option>${locations(stock,item(current.id)).map(id=>opt(id,'',name(id))).join('')}</select></label><label>是否已计入实盘<select name="counted" required><option value="">请选择</option><option value="yes">已计入：扣实盘，账面冻结</option><option value="no">尚未计入：仅记录，账面冻结</option></select></label><button class="primary">确认计入本轮</button>${btn('返回','hold-back')}</div><p id="hold-error" class="warn" role="alert"></p></form>`:'';
+  const confirmation=current?`<form id="hold-verify" class="hold-verify"><h3>核实 ${current.ref} · ${current.qty} 件</h3><label><input type="checkbox" name="verified" required> 已拿货、原总库存包含、此前未扣减</label><div class="entry"><label>实际货位<select name="zone" required><option value="">选择货位</option>${locations(stock,item(current.id)).map(id=>opt(id,'',name(id))).join('')}</select></label><label>是否已计入实际库存<select name="counted" required><option value="">请选择</option><option value="yes">已计入：扣实际库存，总库存冻结</option><option value="no">尚未计入：仅记录，总库存冻结</option></select></label><button class="primary">确认计入本轮</button>${btn('返回','hold-back')}</div><p id="hold-error" class="warn" role="alert"></p></form>`:'';
   openDialog(`<div class="dialog-head"><div><h1 id="detail-title" tabindex="-1">临时挂单</h1><small>先拿货、后开单。保存后进入待核实，核实后计入本轮。</small></div>${btn('关闭','close-detail')}</div><div class="dialog-body"><form class="entry hold-create" id="hold-create"><label class="barcode">商品（搜品名或条码）<input name="product" list="hold-products" required placeholder="输入品名、条码或款号搜索" autocomplete="off"><datalist id="hold-products">${products.map(p=>`<option value="${safe(p.id)} ${safe(p.name)} ${safe(p.code)}"></option>`).join('')}</datalist></label><label>数量<input class="quantity" name="amount" inputmode="numeric" maxlength="5" placeholder="件" required></label><label>备注<input name="note" maxlength="80" placeholder="可选"></label><button class="primary">保存挂单</button></form><p id="hold-create-error" class="warn" role="alert"></p>${confirmation}<label class="hold-search">搜挂单 <input id="hold-search" type="search" placeholder="品名、条码、款号或挂单号" autocomplete="off"></label><ul class="log" id="hold-list">${list.map(h=>`<li data-hold-search="${safe((h.ref+' '+(item(h.id)?.name??'')+' '+(item(h.id)?.code??'')+' '+h.id+' '+(h.note??'')).toLowerCase())}"><div><strong>${h.ref} · ${safe(item(h.id)?.name??'商品')} · ${h.qty} 件</strong><small class="meta">${holdStatus[h.status]}${h.zone?` · ${name(h.zone)}`:''}${h.note?` · ${safe(h.note)}`:''}</small></div>${h.status==='pending'?`${btn('核实挂单','hold-open',h.ref)}${btn('取消挂单','hold-cancel',h.ref,'quiet')}`:h.status==='applied'?btn('登记京东已补单','hold-billed',h.ref):''}</li>`).join('')||'<li class="muted">暂无挂单记录</li>'}</ul></div>`);
 }
-const operations={location:"货位对应",undo:'撤销',scan:'扫码录入',append:'追加录入',recount:'重新录入',edit:'修改实盘',allocate:'分配货位',transfer:'库内转移','hold-create':'保存挂单','hold-apply':'核实计入','hold-billed':'登记京东补单','hold-cancelled':'取消挂单',unmatched:'登记未匹配',note:'编辑备注',category:'更改品类'};
+const operations={location:"货位对应",undo:'撤销',scan:'扫码录入',append:'追加录入',recount:'重新录入',edit:'修改实际库存',allocate:'分配货位',transfer:'库内转移','hold-create':'保存挂单','hold-apply':'核实计入','hold-billed':'登记京东补单','hold-cancelled':'取消挂单',unmatched:'登记未匹配',note:'编辑备注',category:'更改品类'};
 function operationText(r){
   if(r.mode==='undo')return operations[r.original]+' · '+operationText({...r,mode:r.original});
   if(r.mode==='note'||r.mode==='category')return `${r.from||'—'} → ${r.to||'—'}`;
@@ -431,7 +431,7 @@ document.addEventListener('submit',e=>{
   }
   if(f.id==='hold-verify'){
     const d=new FormData(f);
-    if(!Stock.applyHold(stock,holdRef,d.get('zone'),d.get('counted')==='yes',d.get('verified')==='on')){$('hold-error').textContent='数量超过该货位已录数量或账面，请重新核对。';return;}
+    if(!Stock.applyHold(stock,holdRef,d.get('zone'),d.get('counted')==='yes',d.get('verified')==='on')){$('hold-error').textContent='数量超过该货位已录数量或总库存，请重新核对。';return;}
     holdRef='';save();renderScanner();renderFloor();showHolds();return;
   }
   if(f.id==='edit-form'){

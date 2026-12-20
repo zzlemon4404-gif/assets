@@ -35,25 +35,61 @@ main .muted button{border:1px solid #35443b;color:#1e2e29}
 .inline-barcode svg{width:auto;height:32px;max-width:170px}
 .filters button{border-radius:6px}
 .end{border-radius:6px}
-/* 商品分类筛选：与账面页一样的品类按钮行，可和类型/审核筛选叠加 */
+/* 商品分类筛选：与总库存页一样的品类按钮行，可和类型/审核筛选叠加 */
 .filters{margin-bottom:10px}
 .category-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:16px}
 .category-filters .cat-label{color:#586b64;font-size:14px;margin-right:4px}
 .category-filters button{padding:8px 15px;background:white;border:1px solid #d8e0dc;border-radius:6px;white-space:nowrap}
 .category-filters button.active{background:#1e5946;color:white;border-color:#1e5946}
 .category-filters em{font:14px Arial;opacity:.85;margin-left:7px}
+
+/* 五页同色同风格：差异页与主页同一套深色（底 #141916 / 面板 #1b251e / 线 #35443b / 字 #eef4ef） */
+body{background:#141916;color:#eef4ef}
+header{background:#1a211c;color:#eef4ef}
+main{background:#141916}
+.muted,small,.page-purpose,.stats,.category-filters .cat-label{color:#aec2b5}
+.stats b{color:#eef4ef}
+.live{color:#9ce2b4}
+.wrap{background:#1b251e;border-color:#35443b}
+th{background:#293a30;color:#aec2b5}
+td{border-top-color:#35443b;color:#eef4ef}
+.filters button,.category-filters button,.select,main .muted button{background:#212c25;border:1px solid #35443b;color:#eef4ef}
+.filters button.active,.category-filters button.active{background:#294a36;border-color:#3b674c;color:#e0f4e7}
+.filters .divider{background:#35443b}
+button:hover,select:hover,.note:hover,main .muted button:hover{background:#33473b;color:#eef4ef}
+footer{background:#1a211c;border-top-color:#35443b;color:#eef4ef}
+.track{background:#293a30}
+.flag{background:#293a30;color:#eef4ef}
+.loss{color:#ffaba6}.loss.flag{background:#4a2622;color:#ffaba6}
+.gain{color:#9ce2b4}.gain.flag{background:#23402f;color:#9ce2b4}
+.warn{color:#f2cb8c;background:#453a1e}
+.blue{background:#26374a;color:#a9cdf5}
+.done{background:#212c25;color:#aec2b5}
+.status b{color:#9ce2b4;border-color:#3b674c}
+.status button,#pop button,#ask button{border-color:#35443b;color:#eef4ef;background:#212c25}
+.note{border-bottom-color:#35443b;color:#eef4ef}
+.code{color:#9ce2b4}
+#pop,#ask{background:#1b251e;color:#eef4ef;border-color:#35443b}
+#pop button.primary,#ask button.primary,.end,#scan{background:#294a36;color:#e0f4e7;border:1px solid #3b674c}
+#ask input{background:#212c25;color:#eef4ef;border-color:#35443b}
+.event{border-bottom-color:#35443b}
+.danger-zone{background:#2c1d1b;border-color:#6e3a36}
+.danger-zone small{color:#ffaba6}
+#void{background:#212c25;color:#ffaba6;border-color:#a23832}
+#void:hover{background:#4a2622;color:#ffd7d3}
+select,input{background:#212c25;color:#eef4ef}
 </style>
-<div id="desktop"><header><strong><i>◈</i>拾数盘点</strong><nav aria-label="页面"><a href="./">卖场工作台</a><a href="./#inventory">总库存（账面）</a><a href="./#ledger">实盘</a><span class="on" aria-current="page">差异对账</span><a href="./#records">盘点记录</a></nav><div class="push gold money-text"><span>零售总货值 <b id="moneyRetail">—</b></span><span>进货总价 <b id="moneyCost">—</b></span><span>盈亏 <b id="moneyProfit">待定</b></span></div></header>
-<main><div class="row"><h1>异常项清单</h1><p class="page-purpose">这页干嘛：审核账面和实盘的差异，标记备注后确认，审完结束本轮。</p><span class="live">扫码自动更新</span><div class="push muted"><span id="sourceLabel">模拟数据</span>　<button data-export>导出差异</button><button id="scope"></button> <button id="events">操作流水</button> <button id="history">本轮与历史</button> <button id="scan">扫码录入（F2）</button></div></div>
-<div class="row stats"><span>扫描次数<b>826</b></span><span>账面件数<b>1,286</b></span><span>实盘件数<b>1,124</b></span><span class="push">差异金额按零售价　·　差异成本按进货价</span></div>
+<div id="desktop"><header><strong><i>◈</i>拾数盘点</strong><nav aria-label="页面"><a href="./">卖场工作台</a><a href="./#inventory">总库存</a><a href="./#ledger">实际库存</a><span class="on" aria-current="page">差异对账</span><a href="./#records">盘点记录</a></nav><div class="push gold money-text"><span>零售总货值 <b id="moneyRetail">—</b></span><span>进货总价 <b id="moneyCost">—</b></span><span>盈亏 <b id="moneyProfit">待定</b></span></div></header>
+<main><div class="row"><h1>异常项清单</h1><p class="page-purpose">这页干嘛：审核总库存和实际库存的差异，标记备注后确认，审完结束本轮。</p><span class="live">扫码自动更新</span><div class="push muted"><span id="sourceLabel">模拟数据</span>　<button data-export>导出差异</button><button id="scope"></button> <button id="events">操作流水</button> <button id="history">本轮与历史</button> <button id="scan">扫码录入（F2）</button></div></div>
+<div class="row stats"><span>扫描次数<b>826</b></span><span>总库存件数<b>1,286</b></span><span>实际库存件数<b>1,124</b></span><span class="push">差异金额按零售价　·　差异成本按进货价</span></div>
 <div class="filters"><span>全部<em>8</em></span><span>漏扫<em>1</em></span><span>盘亏<em>3</em></span><span>盘盈<em>2</em></span><span>未匹配<em>1</em></span><span>待核<em>0</em></span><div class="divider"></div><span>待审核<em>5</em></span><span>已审核<em>3</em></span></div>
 <div class="category-filters" aria-label="按品类筛选"><span class="cat-label">商品分类</span><span>全部品类</span><span>服装</span><span>鞋</span><span>配件</span><span>球拍</span><span>羽毛球线</span><span>其他</span></div>
 <div class="wrap"><table><colgroup id="cols"></colgroup><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
 <div class="caption">部分已盘 · 差异待定　　未盘商品保留「未盘」，未匹配条码单独核对。</div></main>
 <footer><span class="danger-zone"><small>危险区</small><button id="void">作废重开</button></span><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><div class="progress">审核进度<div class="track"><i style="width:37.5%"></i></div><b>3 / 8</b> 项</div><span class="push muted">还有 5 项待审核</span><button class="end">结束本轮盘点</button></footer></div>
-<section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=13"></script><script src="stock.js?v=13"></script><script src="shared.js?v=13"></script><script>
+<section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=14"></script><script src="stock.js?v=14"></script><script src="shared.js?v=14"></script><script>
 document.querySelector('#cols').innerHTML=[78,247,90,63,64,63,78,95,80,94,133,107,108,128].map(x=>'<col style="width:'+x+'px">').join('');
-document.querySelector('#head').innerHTML='类型 品名／条码 品类 账面数 实盘数 差异 零售价 差异金额 进货价 差异成本 处理提示 标记 备注 状态'.split(' ').map((x,i)=>'<th class="'+(i===10?'hint':'')+'">'+x+'</th>').join('');
+document.querySelector('#head').innerHTML='类型 品名／条码 品类 总库存数 实际库存数 差异 零售价 差异金额 进货价 差异成本 处理提示 标记 备注 状态'.split(' ').map((x,i)=>'<th class="'+(i===10?'hint':'')+'">'+x+'</th>').join('');
 const patterns={"0": "BaBbBb", "1": "BbBaBb", "2": "BbBbBa", "3": "AbAbBc", "4": "AbAcBb", "5": "AcAbBb", "6": "AbBbAc", "7": "AbBcAb", "8": "AcBbAb", "9": "BbAbAc", "10": "BbAcAb", "11": "BcAbAb", "12": "AaBbCb", "13": "AbBaCb", "14": "AbBbCa", "15": "AaCbBb", "16": "AbCaBb", "17": "AbCbBa", "18": "BbCbAa", "19": "BbAaCb", "20": "BbAbCa", "21": "BaCbAb", "22": "BbCaAb", "23": "CaBaCa", "24": "CaAbBb", "25": "CbAaBb", "26": "CbAbBa", "27": "CaBbAb", "28": "CbBaAb", "29": "CbBbAa", "30": "BaBaBc", "31": "BaBcBa", "32": "BcBaBa", "33": "AaAcBc", "34": "AcAaBc", "35": "AcAcBa", "36": "AaBcAc", "37": "AcBaAc", "38": "AcBcAa", "39": "BaAcAc", "40": "BcAaAc", "41": "BcAcAa", "42": "AaBaCc", "43": "AaBcCa", "44": "AcBaCa", "45": "AaCaBc", "46": "AaCcBa", "47": "AcCaBa", "48": "CaCaBa", "49": "BaAcCa", "50": "BcAaCa", "51": "BaCaAc", "52": "BaCcAa", "53": "BaCaCa", "54": "CaAaBc", "55": "CaAcBa", "56": "CcAaBa", "57": "CaBaAc", "58": "CaBcAa", "59": "CcBaAa", "60": "CaDaAa", "61": "BbAdAa", "62": "DcAaAa", "63": "AaAbBd", "64": "AaAdBb", "65": "AbAaBd", "66": "AbAdBa", "67": "AdAaBb", "68": "AdAbBa", "69": "AaBbAd", "70": "AaBdAb", "71": "AbBaAd", "72": "AbBdAa", "73": "AdBaAb", "74": "AdBbAa", "75": "BdAbAa", "76": "BbAaAd", "77": "DaCaAa", "78": "BdAaAb", "79": "AcDaAa", "80": "AaAbDb", "81": "AbAaDb", "82": "AbAbDa", "83": "AaDbAb", "84": "AbDaAb", "85": "AbDbAa", "86": "DaAbAb", "87": "DbAaAb", "88": "DbAbAa", "89": "BaBaDa", "90": "BaDaBa", "91": "DaBaBa", "92": "AaAaDc", "93": "AaAcDa", "94": "AcAaDa", "95": "AaDaAc", "96": "AaDcAa", "97": "DaAaAc", "98": "DaAcAa", "99": "AaCaDa", "100": "AaDaCa", "101": "CaAaDa", "102": "DaAaCa", "103": "BaAdAb", "104": "BaAbAd", "105": "BaAbCb", "106": "BcCaAaB"};
 const $=q=>document.querySelector(q),pop=$('#pop'),ask=$('#ask');
 const stamp=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}),day=()=>stamp().slice(0,10);
@@ -74,7 +110,7 @@ function sync(){
  $('footer .progress b').textContent=seen.length+' / '+known.length;
  $('footer .progress i').style.width=100*seen.length/known.length+'%';
  $('h1').textContent=locked?round.end.slice(0,10)+' 盘点差异信息':allLines?'完整盘点表':'异常项清单';
- $('.live').textContent='第 '+round.id+' 轮 · '+(round.archived?'已归档':round.voided?'已作废 · 只读':locked?'已锁定 · 只读':'账面已冻结');
+ $('.live').textContent='第 '+round.id+' 轮 · '+(round.archived?'已归档':round.voided?'已作废 · 只读':locked?'已锁定 · 只读':'总库存已冻结');
  $('#scan').hidden=locked;$('#void').hidden=!locked||round!==db.at(-1);
  $('#scope').textContent=allLines?'只看异常':'完整盘点表';
  $('.end').textContent=locked?(round===db.at(-1)?'查看本轮流水':'返回最新一轮'):'结束本轮盘点';
@@ -102,7 +138,7 @@ function render(){
  const count=subset.filter(o=>!j||(j<6?check(o)&&o.r[0]===t:match(o)&&status(o)===t)).length;
  return (j===6?'<div class="divider"></div>':'')+'<button class="'+(active?'active':'')+'" aria-pressed="'+active+'" data-filter="'+t+'">'+t+'<em>'+count+'</em></button>'
  }).join('');
- /* 商品分类按钮行：与账面/实盘页同一套品类（含自定义品类），计数按当前类型+审核筛选算，可叠加 */
+ /* 商品分类按钮行：与总库存/实际库存页同一套品类（含自定义品类），计数按当前类型+审核筛选算，可叠加 */
  const catBase=(allLines?round.items:rows).filter(o=>match(o)&&check(o));
  catOptions=['',...new Set([...Stock.categories,...(work.customCategories||[]),...round.items.map(o=>o.r[2]).filter(c=>c&&c!=='—')])];
  if(round.items.some(o=>o.r[2]==='—'))catOptions.push('—');
@@ -170,7 +206,7 @@ function events(){
  modal('第 '+round.id+' 轮流水',round.events.slice().reverse().map(e=>'<div class="event"><small>'+e.time+'</small><br>'+escapeText(e.text)+'</div>').join(''))
 }
 $('#events').onclick=events;
-$('#void').onclick=()=>confirmBox('作废并重开？','原记录保留并标记作废。本次演示沿用冻结账面，重新从未盘开始。','作废并重开',()=>{
+$('#void').onclick=()=>confirmBox('作废并重开？','原记录保留并标记作废。本次演示沿用冻结总库存，重新从未盘开始。','作废并重开',()=>{
  round.voided=stamp();round.events.push({time:stamp(),text:'作废重开，原始记录保留'});
  Store.restart(work);save();openRound(db.at(-1))
 });

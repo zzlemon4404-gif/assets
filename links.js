@@ -167,7 +167,7 @@ function storeSku(){
   Stock.recordUnassigned(stock,id,n+prev,'scan');
   stock.logs.unshift({id,mode:'note',from:'陌生商品建档',to:p.name+' · '+code+' · 零售 '+retail+' · 进货 '+(cost??'未填'),time:new Date().toISOString()});
   missing='';resetScanEdit();save();renderScanner();renderFloor();focus('barcode');
-  flash('已建档并计入未分配，缺少账面记录，保留未匹配');
+  flash('已建档并计入未分配，缺少总库存记录，保留未匹配');
 }
 function quickCreate(auto=false){
   if(auto)scanTalk();
@@ -263,13 +263,13 @@ document.addEventListener('click',e=>{
  const d=panel('扫码设置','<label><input type="checkbox" id="autoVoice"> 陌生条码自动开启语音建档</label><p>使用浏览器语音服务，语音可能由浏览器服务商处理。</p>');$('autoVoice').checked=!!stock.autoVoice;$('autoVoice').onchange=e=>{stock.autoVoice=e.target.checked;save()}
  }
  if(b.id==='places'){
- const d=panel('商品货位对应','<p>已有实盘的货位请通过移动调整。</p>'+products.map((p,i)=>'<div class="entry">'+title(p)+'<select data-place="'+i+'"><option value="">选择货位</option>'+shelves.map(z=>opt(z,'',name(z))).join('')+'</select><span>'+p.locations.map(name).join('、')+'</span></div>').join(''));
+ const d=panel('商品货位对应','<p>已有实际库存的货位请通过移动调整。</p>'+products.map((p,i)=>'<div class="entry">'+title(p)+'<select data-place="'+i+'"><option value="">选择货位</option>'+shelves.map(z=>opt(z,'',name(z))).join('')+'</select><span>'+p.locations.map(name).join('、')+'</span></div>').join(''));
  d.onchange=e=>{const p=products[e.target.dataset.place],z=e.target.value;if(!z)return;
  p.locations=Array.from(new Set([...countedLocations(p),z]));stock.catalog.find(o=>o.id===p.id).locations=p.locations;stock.logs.unshift({id:p.id,mode:'location',time:new Date().toISOString(),zone:z});save();renderInventory();d.close()}
  }
  if(b.dataset.restore){ledgerReview=ledgerBatches()[Number(b.dataset.restore)];renderLedger()}
  if(b.id==='link-import'){
- const d=panel('载入表格链接','<p>京东链接不做自动登录，Excel 导入是主路。仅支持允许跨站读取的 HTTPS 表格直链；导入数量直接记实盘，差异页对比账面。</p><input id="remote" placeholder="粘贴京东导出文件链接"><button id="load-url">载入预览</button><p id="result"></p>');
+ const d=panel('载入表格链接','<p>京东链接不做自动登录，Excel 导入是主路。仅支持允许跨站读取的 HTTPS 表格直链；导入数量直接记实际库存，差异页对比总库存。</p><input id="remote" placeholder="粘贴京东导出文件链接"><button id="load-url">载入预览</button><p id="result"></p>');
  $('load-url').onclick=async()=>{try{const u=new URL($('remote').value);if(u.protocol!=='https:')throw Error();$('result').textContent='正在读取…';const res=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok||res.headers.get('content-type')?.includes('text/html'))throw Error();const blob=await res.blob();d.close();loadLedger(new File([blob],'链接导入.xlsx'))}catch{if(d.open)$('result').textContent='链接需要登录或禁止读取，请下载后使用导入表格。'}}
  }
 });

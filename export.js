@@ -8,10 +8,10 @@ async function writeTable(items,archive){
  add('[Content_Types].xml','<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="'+ct+'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+ct+'worksheet+xml"/></Types>');
  rel('_rels/.rels','officeDocument','xl/workbook.xml');rel('xl/_rels/workbook.xml.rels','worksheet','worksheets/sheet1.xml');
  add('xl/workbook.xml','<workbook xmlns="'+sheet+'" xmlns:r="'+doc+'"><sheets><sheet name="库存" sheetId="1" r:id="rId1"/></sheets></workbook>');
- const rows=[archive?[...exportHeaders,'差异','差异金额','差异成本','实盘','标记','备注','状态']:exportHeaders];
+ const rows=[archive?[...exportHeaders,'差异','差异金额','差异成本','实际库存','标记','备注','状态']:exportHeaders];
  items.forEach(o=>{
  const [kind,title,cat,exp,qty,price,cost,h,mark,note]=o.r,line=Array.from({length:32},(_,k)=>o.source?.[k]??'');
- line[0]||='标品';line[1]=o.code;line[2]=title;line[3]=qty??'';/* 库存列用实盘，未盘留空 */line[4]=price??'';line[5]=cost??'';line[8]||=cat;line[11]||=o.id||'';
+ line[0]||='标品';line[1]=o.code;line[2]=title;line[3]=qty??'';/* 库存列用实际库存，未盘留空 */line[4]=price??'';line[5]=cost??'';line[8]||=cat;line[11]||=o.id||'';
  const diff=['相符','盘盈','盘亏'].includes(kind)?qty-exp:null;
  if(archive)line.push(diff??'待定',diff==null?'待定':+(price*diff).toFixed(2),diff==null?'待定':+(cost*diff).toFixed(2),qty??'未盘',mark,note,kind==='相符'?'无需审核':o.done?'已审核':'待审核');
  rows.push(line)
