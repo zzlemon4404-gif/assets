@@ -12,7 +12,7 @@ const num = n => n===null?'—':n.toLocaleString('zh-CN');
 const categoryDisplayName = base => stock.categoryRenames?.[base]||base;
 /* 品类跟着账面库存分：按钮只由账面目录里的品类去重生成，名字一字不改，不预设、不编「其他」；用户自己新建的品类附在后面 */
 const stockCategories = () => [...new Set([...products.map(p=>stock.productCategories?.[p.id]??p.category),...(stock.customCategories??[])].filter(Boolean))].filter(c=>!(stock.deletedCategories??[]).includes(c));
-const isServiceProduct = p => !!p&&(stock.productCategories?.[p.id]??p.category)==='服务项';
+const isServiceProduct = p => !!p&&topCategory(stock.productCategories?.[p.id]??p.category)==='服务项';
 const serviceProcessed = p => {const r=stock.rounds?.at(-1);return !!(r?.serviceDone?.[p.id]||Stock.roundCount(stock,p.id)!=null);};
 const serviceItems = () => products.filter(isServiceProduct);
 const servicePendingCount = () => serviceItems().filter(p=>!serviceProcessed(p)).length;

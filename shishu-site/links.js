@@ -15,17 +15,21 @@ function parseImport(matrix,header,codeCol,qtyCol,name){
   const prior=Stock.match(code),title=val('商品名称','品名','商品名')||prior?.name;
   const retail=Number(val('门店零售价','零售价','销售价')??prior?.retail),cost=Number(val('平均进货价','进货价')??prior?.cost);
   const memberRaw=val('门店会员价','会员价');const memberPrice=memberRaw==null||memberRaw===''?(prior?.memberPrice??null):Number(memberRaw);
-  const error=!/^[a-zA-Z0-9._-]{4,40}$/.test(code)||/^9{3,}$/.test(code)?'条码不全或占位码':seen.has(code)?'条码重复':!raw||!Number.isSafeInteger(actual)||actual<0||actual===999?'库存缺失、负数或 999 占位':!title?'缺少品名':![retail,cost].every(v=>Number.isFinite(v)&&v>=0)?'请核对零售价和进货价':'';
+  /* 品类跟着账面库存分：店内末级品类保留为二级，一级由分类树归一；服务项 999/简码短码要原样进账 */
+  const storeCategory=val('店内末级品类');
+  let category=(storeCategory||val('系统末级品类','品类')||'').trim();
+  /* “A护线管”既可能是换钉服务，也可能是护线管配件：按品名区分，不能整类当服务项 */
+  if(category==='A护线管')category=/手工|换钉/.test(title||'')?'服务项/A护线管':'配件/A护线管';
+  const service=topCategory(category)==='服务项';
+  const error=!/^[a-zA-Z0-9._-]{2,40}$/.test(code)||/^9{3,}$/.test(code)?'条码不全或占位码':seen.has(code)?'条码重复':!raw||!Number.isSafeInteger(actual)||actual<0||(actual===999&&!service)?'库存缺失、负数或 999 占位':!title?'缺少品名':![retail,cost].every(v=>Number.isFinite(v)&&v>=0)?'请核对零售价和进货价':'';
   if(error){errors.push('第 '+(header+i+2)+' 行 · '+code+' · '+error);return}
   seen.add(code);
-  /* 品类跟着账面库存分：店内末级品类原样存入，没有退系统末级/品类列；账面空着就空着，显示未填品类，不按品名猜、不编其他 */
-  const storeCategory=val('店内末级品类');
-  const category=(storeCategory||val('系统末级品类','品类')||'').trim();
   const id=prior?.id||'SKU-'+code;
   values[id]=actual;
   /* 毛重及后面的列不要（图片等不存），只留货号和门店会员价 */
   const source=exportHeaders.map(h=>row[heads.indexOf(h.split(/[（(]/)[0])]??'');
-  catalog.push({name:title,code,category,categoryPath:categoryLevels(category),retail,cost,memberPrice:Number.isFinite(memberPrice)&&memberPrice>=0?memberPrice:null,style:val('款号','货号')||'',ledgerNote:val('备注')||'',id,expected:actual,actual,locations:prior?.locations||[defaultArea(category)],source})
+  const shortNote=/^[a-zA-Z0-9._-]{2,3}$/.test(code)?'（条码只有 '+code.length+' 位，扫码可能对不上，需手输核对）':'';
+  catalog.push({name:title,code,category,categoryPath:categoryLevels(category),retail,cost,memberPrice:Number.isFinite(memberPrice)&&memberPrice>=0?memberPrice:null,style:val('款号','货号')||'',ledgerNote:(val('备注')||'')+shortNote,id,expected:actual,actual,locations:prior?.locations||[defaultArea(category)],source})
  });
  if(!catalog.length&&!errors.length)errors.push('未找到商品');
  return {values,catalog,errors,name}

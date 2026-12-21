@@ -60,12 +60,12 @@ const Store=(()=>{
   const r=s.rounds.at(-1);if(r.archived||r.voided)return r;
   const old=new Map(r.items.map(o=>[o.code,o]));
   const list=s.catalog.map(p=>{
-   const e=p.expected,cat=s.productCategories?.[p.id]||p.category||'未填品类';
-   const serviceDone=cat==='服务项'&&(r.serviceDone?.[p.id]||Stock.roundCount(s,p.id)!=null);
+   const e=p.expected,cat=s.productCategories?.[p.id]||p.category||'未填品类',topCat=topCategory(cat)||'未填品类',isService=topCat==='服务项';
+   const serviceDone=isService&&(r.serviceDone?.[p.id]||Stock.roundCount(s,p.id)!=null);
    /* 实盘统一为本轮扫码数（round.scanCounts）；示例数据也不再拿实际库存冒充实盘 */
-   const a=cat==='服务项'&&!serviceDone?null:Stock.roundCount(s,p.id);
+   const a=isService&&!serviceDone?null:Stock.roundCount(s,p.id);
    /* 差异类型只按账面 vs 实盘，和 Excel 一致：账面没有=陌生商品，没扫到=漏扫，多=盘盈，少=盘亏；服务项没处理=未处理，不算漏扫 */
-   const kind=e==null?'陌生商品':a===null?(cat==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';
+   const kind=e==null?'陌生商品':a===null?(isService?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';
    const hint=({相符:'数量一致',盘亏:'扫到但少于账面，回架核对',盘盈:'实物多于账面，查是否漏录入',漏扫:'一次没扫到，需补扫',陌生商品:'账面无此商品，补信息后核对',未处理:'服务项未处理，点扫码页「服务项处理」填实盘数量'})[kind];
    const frozen=r.frozenPrices?.[p.code];return {code:p.code,id:p.id,style:p.style||'',source:p.source,r:[kind,p.name,cat,e,a,frozen?frozen.retail:p.retail,frozen?frozen.cost:p.cost,hint],memberPrice:p.memberPrice??null}
   });

@@ -291,7 +291,7 @@ function sync(){
  $('#scope').textContent=allLines?'只看异常':'完整盘点表';
  $('.end').textContent=locked?'返回最新一轮':round.end?'已结束 · 继续扫码':'结束本轮盘点';
  const syncBtn=$('#syncStock');syncBtn.hidden=!(round===db.at(-1)&&round.end&&!round.voided&&!round.archived);syncBtn.textContent=round.syncedAt?'已同步 · 再点重同步':'同步到实际库存';
- const servicePending=list.filter(o=>o.r[2]==='服务项'&&o.r[0]==='未处理').reduce((v,o)=>v+(o.r[3]??0),0);
+ const servicePending=list.filter(o=>topCategory(o.r[2])==='服务项'&&o.r[0]==='未处理').reduce((v,o)=>v+(o.r[3]??0),0);
  $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在漏扫、陌生商品或未处理项':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　不锁定，随时可继续扫码':'数量相符后移出异常清单')+(servicePending?'　｜　未处理服务项不计差异（服务项 '+servicePending+' 件未处理）':'')+(round.syncedAt?'　｜　已同步到实际库存 '+round.syncedAt:'')+'　｜　数据仅保存在本机浏览器';
 }
 function encode(code){
