@@ -26,4 +26,25 @@ async function writeTable(items,archive){
  add('xl/worksheets/sheet1.xml','<worksheet xmlns="'+sheet+'"><sheetData>'+rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((v,j)=>'<c r="'+col(j)+(i+1)+'" '+(typeof v==='number'?'><v>'+v+'</v>':'t="inlineStr"><is><t>'+esc(v)+'</t></is>')+'</c>').join('')+'</row>').join('')+'</sheetData></worksheet>');
  const a=document.createElement('a');a.href=URL.createObjectURL(await zip.generateAsync({type:'blob',compression:'DEFLATE'}));a.download=archive?'拾数盘点-差异明细.xlsx':'拾数盘点-库存.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
+/* 店主账面表格式：标题行 + 统计行 + 8 列表头；数量取当前账面库存（同步后即实际库存） */
+function writeBook8(){
+ const esc=s=>String(s??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const ns='http://schemas.openxmlformats.org/',sheet=ns+'spreadsheetml/2006/main',doc=ns+'officeDocument/2006/relationships',ct='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+ const zip=new JSZip(),xml='<?xml version="1.0" encoding="UTF-8"?>',add=(path,s)=>zip.file(path,xml+s);
+ const rel=(path,type,to)=>add(path,'<Relationships xmlns="'+ns+'package/2006/relationships"><Relationship Id="rId1" Type="'+doc+'/'+type+'" Target="'+to+'"/></Relationships>');
+ add('[Content_Types].xml','<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="'+ct+'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+ct+'worksheet+xml"/></Types>');
+ rel('_rels/.rels','officeDocument','xl/workbook.xml');rel('xl/_rels/workbook.xml.rels','worksheet','worksheets/sheet1.xml');
+ add('xl/workbook.xml','<workbook xmlns="'+sheet+'" xmlns:r="'+doc+'"><sheets><sheet name="账面库存" sheetId="1" r:id="rId1"/></sheets></workbook>');
+ const qtyOf=p=>{const z=stock.counts?.[p.id];if(z&&Object.keys(z).length)return Object.values(z).reduce((n,v)=>n+(v||0),0);if(stock.confirmedStock?.[p.code]!=null)return stock.confirmedStock[p.code];return p.expected??0};
+ const list=(stock.catalog||[]).map(p=>({p,q:qtyOf(p)}));
+ const total=list.reduce((n,o)=>n+(o.q||0),0);
+ const date=new Date().toLocaleDateString('sv-SE');
+ const rows=[['账面库存（系统导出 '+date+'）'],[list.length+' 个条码，账面合计 '+total+' 件；备注列标出条码不全、系统数量异常的行'],['条码','款号','品名','品类','账面数量','零售价','进货价','备注']];
+ for(const {p,q} of list)rows.push([p.code,p.style||'',p.name,p.category||'未填品类',q,p.retail??'',p.cost??'',p.ledgerNote||stock.productNotes?.[p.id]||'']);
+ const widths=[17,13,50,11,11,11,11,42];
+ const col=j=>(j>=26?'A':'')+String.fromCharCode(65+j%26);
+ add('xl/worksheets/sheet1.xml','<worksheet xmlns="'+sheet+'"><cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((v,j)=>'<c r="'+col(j)+(i+1)+'" '+(typeof v==='number'&&Number.isFinite(v)?'><v>'+v+'</v>':'t="inlineStr"><is><t>'+esc(v)+'</t></is>')+'</c>').join('')+'</row>').join('')+'</sheetData></worksheet>');
+ return zip.generateAsync({type:'blob',compression:'DEFLATE'}).then(blob=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='账面库存_'+date+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)});
+}
+window.exportBook8=writeBook8;
 document.addEventListener('click',e=>{if(e.target.closest('[data-export]')){const archive=!!document.querySelector('#desktop');writeTable(archive?round.items:stock.rounds.at(-1).items.map(o=>{const p=Stock.products.find(p=>p.id===o.id);if(!p)return o;const r=[...o.r];r[4]=Stock.totals(stock,p).amount;return {...o,r}}),archive)}});

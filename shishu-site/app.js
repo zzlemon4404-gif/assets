@@ -119,7 +119,7 @@ function show(next,fromHistory=false){
   if(next==='records')renderRecords();
   if(next==='reconciliation'&&changing){
     document.body.dataset.reconcileOpen='1';
-    const params=new URLSearchParams({embed:'1',ui:'6'});
+    const params=new URLSearchParams({embed:'1',ui:'6',v:'28'});
     if(reconciliationRound)params.set('round',reconciliationRound);
     $('reconcile-frame').src='./reconciliation.html?'+params.toString();
     reconciliationRound='';

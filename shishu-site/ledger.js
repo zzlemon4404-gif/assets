@@ -558,7 +558,7 @@ function renderLedger(){
   heading=heading.replace('<span class="row-stats" id="ledger-row-stats"></span>',`<span class="row-stats">共 <b>${matches.length}</b> 款 · 账面 <b>${matches.reduce((n,p)=>n+(p.expected??0),0)}</b> 件 · 实盘 <b>${matches.reduce((n,p)=>n+(totals(stock,p).amount??0),0)}</b> 件</span>`);
   $('ledger').innerHTML=heading+
     (ledgerNotice?`<p role="status" class="callout ledger-notice">${safe(ledgerNotice)}</p>`:'')+
-    (preview||tabs+body)+moreSettings(`${editable?btn('＋ 自定义品类','ledger-cat-add')+btn('管理品类','ledger-cat-manage'):''}${btn('原库存记录','ledger-original')}<button id="link-import" class="quiet" ${editable?'':'disabled title="仅查看不能导入，切到可更改"'}>粘贴链接导入</button><button type="button" data-action="ledger-summary" ${editable?'':'disabled title="仅查看不能生成总结，切到可更改"'}>生成总结</button>`);
+    (preview||tabs+body)+moreSettings(`${editable?btn('＋ 自定义品类','ledger-cat-add')+btn('管理品类','ledger-cat-manage'):''}${btn('导出账面库存(8列)','ledger-export-book8')}${btn('原库存记录','ledger-original')}<button id="link-import" class="quiet" ${editable?'':'disabled title="仅查看不能导入，切到可更改"'}>粘贴链接导入</button><button type="button" data-action="ledger-summary" ${editable?'':'disabled title="仅查看不能生成总结，切到可更改"'}>生成总结</button>`);
 }
 
 function cancelLedgerAction(){
@@ -577,6 +577,7 @@ function ledgerAction(action,id){
     flash(ledgerEditable()?'已切到可更改：能改信息、增删改品类':'已切到仅查看：比对和明细能看，不能改信息和品类');
     return;
   }
+  if(action==='ledger-export-book8'){window.exportBook8?.();return;}
   if(action==='ledger-original'){showLedgerOriginal();return;}
   if(action==='ledger-original-cat'){ledgerOriginalCat=ledgerOriginalCat===id?'':id;showLedgerOriginal();return;}
   if(action==='ledger-cat'){ledgerCat=ledgerCat===id?'':id;renderLedger();return;}
