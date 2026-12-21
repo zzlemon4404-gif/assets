@@ -29,7 +29,7 @@ function ledgerCategoryButtons(list,current,action,getCategory=p=>productCategor
     const label=c==='__none__'?'未填品类':c||'全部品类';
     return `<button type="button" data-action="${action}" data-id="${safe(c)}" aria-pressed="${current===c}">${safe(label)}<em>${count}</em></button>`;
   }).join('');
-  return `<div class="ledger-categories" aria-label="按品类筛选"><span class="cat-label">商品分类</span>${buttons}</div>`;
+  return `<div class="ledger-categories cat-row cat-buttons" aria-label="按品类筛选"><span class="cat-label">品类</span>${buttons}</div>`;
 }
 function ledgerOriginal(){
   if(stock.originalLedger?.catalog)return stock.originalLedger;
@@ -303,7 +303,7 @@ function ledgerImportedStock(matches){
   const qty=rows.reduce((n,r)=>n+(r.actual??0),0);
   const amount=rows.reduce((n,r)=>n+(r.actual??0)*(r.retail||0),0);
   const source=stock.ledger?.name?('导入文件：'+safe(stock.ledger.name)):'模拟数据（导入 Excel 后这里显示导入的账面库存）';
-  return `<p class="muted">${source}　共 ${rows.length} 款　账面数量 ${qty} 件　零售金额 ${Store.cash(amount)}</p>
+  return `<p class="muted stats-line">${source}　共 ${rows.length} 款　账面数量 ${qty} 件　零售金额 ${Store.cash(amount)}</p>
   <div class="table-wrap stock-table ledger-table"><table><thead><tr>
     <th>条码</th><th>款号</th><th>品名</th><th>品类</th><th class="num">账面数量</th><th class="num">零售价</th><th class="num">进货价</th><th>备注</th>${ledgerEditable()?'<th>操作</th>':''}
   </tr></thead><tbody>${rows.map(({p,actual,retail,cost})=>`<tr data-ledger-sku="${p.id}" data-sku="${p.id}" data-category-drag title="拖到上方品类按钮归类">
@@ -328,7 +328,7 @@ function renderLedger(){
       <button type="button" data-action="ledger-permission" data-id="edit" aria-pressed="${editable}">可更改</button></div></div>`;
   const q=ledgerQuery.toLowerCase();
   const searchMatches=products.filter(p=>[p.name,p.code,p.id,productCategory(p)].some(v=>String(v||'').toLowerCase().includes(q)));
-  const tabs=`<div class="ledger-tabs">
+  const tabs=`<div class="ledger-tabs tab-row">
     ${[['stock','账面库存'],['compare','实际库存 / 账面库存比对'],['detail','明细'],['history','导入记录']].map(([id,label])=>{
       const blocked=!editable&&['compare','detail'].includes(id);
       return `<button data-action="ledger-view" data-id="${id}" aria-pressed="${id===ledgerView}" ${blocked?'disabled title="仅查看不能比对，切到可更改"':''}>${label}</button>`;

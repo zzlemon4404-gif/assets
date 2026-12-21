@@ -249,8 +249,9 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 </style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=8"><link rel="stylesheet" href="unify.css?v=13"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
 <div id="desktop"><header><nav aria-label="页面"><a href="./index.html#floor">卖场工作台</a><a href="./index.html#scan">扫码录入</a><a href="./index.html#inventory">实际库存</a><a href="./index.html#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./index.html#records">盘点记录</a></nav></header>
 <main><div class="row stats"><span>扫描次数<b>0</b></span><span title="仅统计有账面数量的商品">账面<b>0</b>件</span><span title="含陌生商品；未盘商品不计入"><span id="recordedLabel">实盘</span><b>0</b>件</span><span>差异<b id="statDiff">0</b>件</span><span>差异项<b id="statDiffItems">0</b>项</span><span class="push">未盘不计入差异　·　差异金额按零售价</span></div>
-<div class="filter-bar"><span class="page-search"><input id="recon-search" type="search" aria-label="搜索差异" placeholder="品名、款号或条码"></span><div class="filters"></div></div>
-<div class="category-filters cat-buttons" aria-label="按品类筛选"></div>
+<div class="filter-bar"><form id="recon-search-form" class="page-search" role="search"><input id="recon-search" type="search" aria-label="搜索差异" placeholder="品名、款号或条码"><button type="submit">搜索</button></form></div>
+<div class="tab-row"><div class="filters"></div></div>
+<div class="category-filters cat-row cat-buttons" aria-label="按品类筛选"></div>
 <div class="reconcile-columns"><label><input type="checkbox" id="show-finance"> 显示价格及金额列</label><small>列宽已按比例排好，一屏看全</small></div><div class="wrap"><table><colgroup id="cols"></colgroup><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
 <div class="caption">部分已盘 · 差异待定　　未盘商品保留「未盘」，陌生商品单独核对。</div></main>
 <footer><details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><small><span class="live">扫码自动更新</span> · <span id="sourceLabel">模拟数据</span></small><button type="button" id="scope"></button><button type="button" id="events">操作流水</button><button type="button" id="history">本轮与历史</button><button type="button" id="scan">扫码录入（F2）</button><button type="button" id="importGo">导入 Excel 表格</button><button type="button" data-export>导出差异 Excel (.xlsx)</button><small>导入在账面库存页完成；危险区：清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。</small><button type="button" id="void">作废重开</button><button id="clearAll" type="button">全部清空，回到模拟初始数据</button></div></details><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><span class="push muted"></span><button class="end">结束本轮盘点</button></footer></div>
@@ -336,7 +337,7 @@ function render(){
 function resetAll(){type='全部';category='';specialOnly=false;render()}
 $('.filters').onclick=e=>{const t=e.target.closest('button')?.dataset.filter;if(!t)return;type=t===type?'全部':t;render()};
 $('.category-filters').onclick=e=>{if(e.target.closest('button[data-special-filter]')){specialOnly=!specialOnly;render();return}const b=e.target.closest('button[data-cat]');if(!b)return;category=category===b.dataset.cat?'':b.dataset.cat;render()};
-$('#recon-search').oninput=e=>{reconSearch=e.target.value;render()};
+$('#recon-search').oninput=e=>{reconSearch=e.target.value;render()};$('#recon-search-form').onsubmit=e=>{e.preventDefault();reconSearch=$('#recon-search').value;render()};
 function preview(o,btn){
  let x=14,path='';
  for(const k of encode(o.code)){const w=k.toLowerCase().charCodeAt(0)-96;if(k===k.toUpperCase())path+='M'+x+' 0h'+w+'v32h-'+w+'Z';x+=w}

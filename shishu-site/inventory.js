@@ -336,7 +336,8 @@ function renderInventory(){
       <label class="filter-select" for="stock-location">货位<select id="stock-location">${opt('',currentPlace,'全部货位')}${[...shelves,'island'].map(zone=>opt(zone,currentPlace,name(zone))).join('')}${opt('pending',currentPlace,'未放置区域')}${opt('assigned',currentPlace,'已放置')}</select></label>
       <label class="filter-select" for="status-filter">盘点状态<select id="status-filter">${opt('',statusFilter,'全部状态')}${['已盘','待盘','待核','未处理','陌生商品'].map(state=>opt(state,statusFilter)).join('')}</select></label>
       ${window.__sideHidden?'<button type="button" class="side-reopen" data-action="side-open">显示汇总栏</button>':''}
-      <div class="cat-buttons" role="group" aria-label="按品类筛选"><span class="cat-label">品类</span>${catBtn('','全部品类',allRows.length)}${cats.map(cat=>catBtn(cat,cat,catCounts.get(cat)||0)).join('')}</div>
+    </div>
+    <div class="cat-row cat-buttons" role="group" aria-label="按品类筛选"><span class="cat-label">品类</span>${catBtn('','全部品类',allRows.length)}${cats.map(cat=>catBtn(cat,cat,catCounts.get(cat)||0)).join('')}</div>
     </div>
     <div id="selection-tools">${inventoryActionBar()}</div>
     <div class="table-wrap stock-table ${stockShowMoney?'show-money':''}" role="region" aria-label="实际库存列表" tabindex="0"><table id="stock-grid"><thead><tr>
