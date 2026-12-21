@@ -526,3 +526,15 @@ tbody tr:hover{background:#f2f2f2}
 .stage{filter:grayscale(1) contrast(1.05)}
 .region-card,.record-card,.history-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .progress-track{background:#e8e8e8}.progress-fill{background:#111}
+
+/* ===== 真黑白终版覆盖 bw3：压过此前深灰蓝/墨绿残留 ===== */
+:root{color-scheme:light!important;--base:#f4f4f4!important;--bar:#111!important;--panel:#fff!important;--line:#e2e2e2!important;--ink:#161616!important;--soft:#6f6f6f!important;--green:#111!important;--dim:#efefef!important;--gold:#111!important;--ui-green:#111!important;--ui-panel:#fff!important;--ui-line:#e2e2e2!important}
+body{background:#f4f4f4!important;color:#161616!important}
+.bar,header.bar{background:#111!important;color:#fff!important;border-bottom-color:#111!important}
+table th,.scan-table th,#stock-grid th,.stock-table th,thead th{background:#111!important;color:#fff!important;border-color:#111!important}
+table td,.scan-table td{border-bottom-color:#ececec!important;color:#161616!important}
+.status-chip,.status-chip.done,.status-chip.unseen,.status-chip.partial,.status-chip.over,.status-chip.unmatched{background:#fafafa!important;color:#333!important;border:1px solid #d8d8d8!important}
+.scan-state.done{color:#111!important}.scan-cat-chip.active,.category-chip[aria-pressed="true"]{background:#111!important;color:#fff!important;border-color:#111!important}
+.primary,button.primary{background:#111!important;border-color:#111!important;color:#fff!important}
+.stage,canvas#scene{filter:grayscale(1) contrast(1.05)!important}
+a{color:#111!important}
