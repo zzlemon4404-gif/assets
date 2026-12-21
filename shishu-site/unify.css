@@ -372,3 +372,19 @@ body>.bar{grid-template-areas:"brand brand brand brand" "nav search last progres
 #scan .scan-hero-latest strong{font-size:16px;color:var(--ink);overflow-wrap:anywhere}
 #scan .scan-hero-latest b{color:var(--ink)}
 @media(max-width:1100px){#scan .scan-hero{grid-template-columns:1fr}#scan .scan-hero-info{border-left:0;border-top:1px solid var(--line2);padding:10px 0 0}}
+
+/* 挂单进扫码记录 + 挂单按钮明显化 */
+#scan .scan-tools-top button.hold-main-btn{display:inline-flex!important;align-items:center;gap:7px;min-height:40px!important;padding:7px 14px!important;background:#111!important;color:#fff!important;border:2px solid #111!important;border-radius:8px!important;font-size:15px!important;font-weight:800!important;cursor:pointer}
+#scan .scan-tools-top button.hold-main-btn small{font-size:11px;font-weight:400;color:#ccc}
+#scan .scan-tools-top button.hold-main-btn.has-pending{background:#b45309!important;border-color:#92400e!important}
+#scan .scan-tools-top button.hold-main-btn.has-pending small{color:#fde68a}
+#scan .hold-count-badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#c00000;color:#fff;font-size:13px;font-weight:800;line-height:1}
+#scan .scan-task-hold{color:#b45309;font-weight:700}
+#scan .scan-hero-hold{color:#b45309!important;font-weight:700}
+#scan .scan-hero-hold b{color:#b45309!important}
+#scan .scan-row.hold td{background:#fff4e0!important}
+#scan .scan-row.hold td:first-child{box-shadow:inset 4px 0 0 #b45309}
+#scan .scan-state.hold{background:#b45309!important;color:#fff!important;border:1px solid #92400e!important;border-radius:6px;font-weight:800!important;padding:4px 10px!important;white-space:nowrap}
+#scan .hold-row-tag{display:inline-block;margin-bottom:3px;padding:2px 8px;border-radius:4px;background:#b45309;color:#fff;font-size:12px;font-weight:800}
+#scan .hold-row-qty{display:block;color:#b45309;font-size:11px;font-weight:700}
+#scan .hold-row-btn{background:#b45309!important;color:#fff!important;border-color:#92400e!important;font-weight:700}

@@ -233,7 +233,13 @@ function scanTalkPhoto(){
     +'<img id="scan-photo-preview" alt="标签照片预览"'+(window.__scanPhotoPreview?' src="'+safe(window.__scanPhotoPreview)+'"':' hidden')+'></div>';
 }
 
+const holdStatusText={pending:'待核实',applied:'已计入',billed:'已补单',cancelled:'已取消'};
+function holdScanRows(){
+  /* 挂单也进扫码记录：按挂单时间混排显示，只展示不计入扫码数量 */
+  return (stock.holds??[]).map(h=>{const prod=item(h.id);return {hold:true,ref:h.ref,status:h.status,time:h.time||'',code:prod?.code||h.id,qty:h.qty,cumulative:h.qty,name:prod?.name||'商品',category:prod?(stock.productCategories?.[prod.id]||prod.category||'未分类'):'未分类',note:h.note||'',zone:h.zone||''};});
+}
 function scanRowStatus(row){
+  if(row.hold)return {label:'挂单·'+(holdStatusText[row.status]||row.status),cls:'hold'};
   /* Excel 扫码录入逻辑：账面没有=未匹配；累计超过账面库存=超账面；其余=正常 */
   if(row.unknown||row.book==null)return {label:'未匹配',cls:'unknown'};
   if(row.cumulative>row.book)return {label:'超账面',cls:'over'};
@@ -245,6 +251,7 @@ function recordScanRow(row){
   if(stock.scanRows.length>5000)stock.scanRows.length=5000;
 }
 function scanRowMeta(row){
+  if(row.hold)return {name:row.name,category:row.category,note:row.note};
   if(row.unknown){const u=(stock.pending??[]).find(x=>x.code===row.code);return {name:u?.name||row.name||'待识别商品',category:u?.category||row.category||'未分类',note:u?.note||row.note||''};}
   const p=products.find(x=>x.code===row.code);
   return {name:p?.name||row.name,category:p?(stock.productCategories?.[p.id]||p.category||'未分类'):(row.category||'未分类'),note:p?(stock.productNotes?.[p.id]||''):(row.note||'')};
@@ -274,8 +281,8 @@ let scanCatFilter='';
 function scanRowCat(row){return (categoryPathText(scanRowMeta(row).category).split(/\s*[\/＞]\s*/)[0])||'未分类';}
 let scanStateFilter='';
 function scanRowsView(){
-  const all=stock.scanRows??[];/* 逐行显示每一次扫码，不合并同码 */
-  if(!all.length)return '<div class="scan-empty">还没扫。把光标放在上面大框里，扫码枪扫一件，这里就多一行。</div>';
+  const all=[...(stock.scanRows??[]),...holdScanRows()].sort((a,b)=>String(b.time).localeCompare(String(a.time)));/* 逐行显示每一次扫码，挂单按时间混在记录里，不合并同码 */
+  if(!all.length)return '<div class="scan-empty">还没扫。把光标放在上面大框里，扫码枪扫一件，这里就多一行；挂的单也会显示在这里。</div>';
   const counts=new Map();
   for(const row of all){const c=scanRowCat(row);counts.set(c,(counts.get(c)||0)+1);}
   if(scanCatFilter&&!counts.has(scanCatFilter))scanCatFilter='';
@@ -287,8 +294,9 @@ function scanRowsView(){
     ? '<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>条码</th><th class="num">累计次数</th><th>品名</th><th>状态</th></tr></thead><tbody>'
       +rows.map(row=>{
         const st=scanRowStatus(row),m=scanRowMeta(row);
-        const edit=(row.unknown?btn('备注 / 改名','edit-unknown',row.code,'small-btn'):'')+btn('改数量','scan-row-edit',row.time,'small-btn')+btn('删除','scan-row-delete',row.time,'small-btn');
-        return '<tr class="scan-row '+st.cls+(row===latest?' latest':'')+'"><td class="scan-row-code"><figure class="table-barcode">'+barcodeFigure(row.code)+'</figure><small>'+safe(String(row.time||'').slice(11,19))+'</small></td><td class="num"><strong>'+row.cumulative+'</strong></td><td><span class="scan-row-name">'+safe(m.name||'未匹配')+'</span>'+(m.note?'<small class="scan-row-note">备注：'+safe(m.note)+'</small>':'')+'</td><td><button type="button" class="scan-state '+st.cls+'" data-action="scan-state" data-id="'+st.cls+'" aria-pressed="'+String(scanStateFilter===st.cls)+'" title="点状态只看这类，再点取消">'+st.label+'</button>'+edit+'</td></tr>';
+        const edit=row.hold?(row.status==='pending'?btn('核实挂单','hold-open',row.ref,'small-btn hold-row-btn'):btn('查看挂单','holds','','small-btn')):(row.unknown?btn('备注 / 改名','edit-unknown',row.code,'small-btn'):'')+btn('改数量','scan-row-edit',row.time,'small-btn')+btn('删除','scan-row-delete',row.time,'small-btn');
+        const holdTag=row.hold?'<span class="hold-row-tag">挂单 '+safe(row.ref)+' · '+row.qty+' 件</span>':'';
+        return '<tr class="scan-row '+st.cls+(row===latest?' latest':'')+'"><td class="scan-row-code"><figure class="table-barcode">'+barcodeFigure(row.code)+'</figure><small>'+safe(String(row.time||'').slice(11,19))+'</small></td><td class="num"><strong>'+row.cumulative+'</strong>'+(row.hold?'<small class="hold-row-qty">挂单件数</small>':'')+'</td><td>'+holdTag+'<span class="scan-row-name">'+safe(m.name||'未匹配')+'</span>'+(m.note?'<small class="scan-row-note">备注：'+safe(m.note)+'</small>':'')+'</td><td><button type="button" class="scan-state '+st.cls+'" data-action="scan-state" data-id="'+st.cls+'" aria-pressed="'+String(scanStateFilter===st.cls)+'" title="点状态只看这类，再点取消">'+st.label+'</button>'+edit+'</td></tr>';
       }).join('')
       +'</tbody></table></div>'
     : '<div class="scan-empty">这个品类暂时没有扫码记录</div>';
@@ -347,20 +355,21 @@ function checkoutView(){
   }else if(draft){
     right+='<form class="entry scan-actions" id="qty-form"><label>手动追加<input id="scan-qty" class="quantity" inputmode="numeric" maxlength="5" value="1" required></label><button class="primary">追加</button>'+btn('完成','cancel-scan')+'</form>';
   }
-  const toolsHtml=scanTalkPhoto()+'<div class="scan-actions">'+btn(orders?'挂单（待核实 '+orders+' 条）':'挂单','holds')+'<button type="button" id="prefs">扫码设置</button></div>';
+  const holdBtn=orders?'<button type="button" class="hold-main-btn has-pending" data-action="holds" title="有挂单等着核实，点开处理">📋 挂单待核实<span class="hold-count-badge">'+orders+'</span><small>先拿货后开单 · 点开核实</small></button>':'<button type="button" class="hold-main-btn" data-action="holds" title="先拿货、后开单时用">📋 新建挂单<small>先拿货后开单</small></button>';
+  const toolsHtml=scanTalkPhoto()+'<div class="scan-actions">'+holdBtn+'<button type="button" id="prefs">扫码设置</button></div>';
   const toolbar='<style>#scan .scan-tools-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 8px;margin:7px 0 0;padding-top:6px;border-top:1px solid #e7e7e7}#scan .scan-tools-top .scan-talk-photo{display:contents}#scan .scan-tools-top .scan-actions{display:contents}#scan .scan-tools-top .scan-tip{flex-basis:100%;order:2;font-size:.78rem;margin:0}#scan .scan-tools-top button{min-height:32px;padding:4px 10px;font-size:.82rem;border-radius:6px}#scan .scan-tools-top img{order:3}#scan .scan-tools-top .demo-menu{font-size:.85rem;align-self:center}</style><div class="scan-tools-top" role="group" aria-label="扫码快捷工具">'+toolsHtml+'</div>';
   const rows=stock.scanRows??[],unknown=(stock.pending??[]).length;
-  const taskbar='<div class="scan-taskbar"><span class="scan-task-label">当前任务</span><strong>本轮盘点</strong><span class="scan-task-state">进行中</span><span>已扫 <b>'+rows.length+'</b> 行</span><span>陌生码 <b>'+unknown+'</b> 款</span><span class="scan-task-note">扫一件记一行 · 最近在最上面</span></div>';
+  const taskbar='<div class="scan-taskbar"><span class="scan-task-label">当前任务</span><strong>本轮盘点</strong><span class="scan-task-state">进行中</span><span>已扫 <b>'+rows.length+'</b> 行</span><span>陌生码 <b>'+unknown+'</b> 款</span>'+(orders?'<span class="scan-task-hold">挂单待核实 <b>'+orders+'</b> 条</span>':'')+'<span class="scan-task-note">扫一件记一行 · 最近在最上面</span></div>';
   const sideHidden=!!window.__scanSideHidden;
   const summary=sideHidden?'':'<aside class="scan-side" aria-label="盘点汇总"><div class="scan-side-head">盘点汇总<button type="button" class="side-close" data-action="scan-side-close" aria-label="关闭右侧汇总栏">×</button></div>'+scanSummaryView()+scanQuantityChart(latest)+scanCategoryChart()+'</aside>';
   const taskbar2=taskbar.replace('</div>',(sideHidden?'<button type="button" data-action="scan-side-open">显示汇总栏</button>':'')+'</div>');
   const latestMeta=latest?scanRowMeta(latest):null,latestStatus=latest?scanRowStatus(latest):null;
-  const heroInfo='<div class="scan-hero-info" aria-label="扫码信息"><div class="scan-hero-stats"><span>已扫 <b>'+rows.length+'</b> 行</span><span>陌生码 <b>'+unknown+'</b> 款</span></div>'
+  const heroInfo='<div class="scan-hero-info" aria-label="扫码信息"><div class="scan-hero-stats"><span>已扫 <b>'+rows.length+'</b> 行</span><span>陌生码 <b>'+unknown+'</b> 款</span>'+(orders?'<span class="scan-hero-hold">挂单待核实 <b>'+orders+'</b> 条</span>':'')+'</div>'
     +(latest?'<div class="scan-hero-latest"><small>最近一条 · '+safe(latestStatus.label)+'</small><strong>'+safe(latestMeta.name)+'</strong><span>'+safe(latest.code)+' · 累计 <b>'+latest.cumulative+'</b> 件 · 账面 <b>'+(latest.book??'—')+'</b> 件</span><span>'+safe(categoryPathText(latestMeta.category))+'</span></div>'
       :'<div class="scan-hero-latest"><small>等待扫码</small><strong>扫一件，右边显示这一件</strong><span>品名、累计、账面和状态会出现在这里</span></div>')
     +'</div>';
   return head+taskbar2+'<div class="scan-layout'+(sideHidden?' side-hidden':'')+'"><div class="scan-main-col"><div class="scan-compact-input scan-hero"><div class="scan-hero-left">'+form+(missing?unknownEditor():'')+toolbar+'</div>'+heroInfo+'</div>'
-    +'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>扫码记录</strong><small>共 '+rows.length+' 行 · 最近扫描在最上面</small></div>'+scanRowsView()+'</section>'
+    +'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>扫码记录</strong><small>共 '+(rows.length+(stock.holds??[]).length)+' 行'+((stock.holds??[]).length?'（含挂单 '+(stock.holds??[]).length+' 条）':'')+' · 最近在最上面</small></div>'+scanRowsView()+'</section>'
     +'<aside class="scan-compact-editor" aria-label="当前商品编辑"><div class="scan-metric-heading"><strong>当前商品 / 编辑</strong></div><div class="scan-editor-inner">'+right+'</div></aside></div>'+summary+'</div>';
 }
 function applyScanEditToProduct(p){
