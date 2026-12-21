@@ -246,6 +246,9 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 .more-settings>summary{border-color:#d8d8d8!important;color:#333333!important}
 .more-settings-panel{background:#ffffff!important;border-color:#e2e2e2!important}
 .more-settings-panel small{color:#6f6f6f!important}
+.sync-stock{padding:13px 22px;background:#ffffff!important;color:#111111!important;border:1px solid #111111!important;border-radius:6px;font-weight:700;font-size:16px}
+.sync-stock:hover{background:#f0f0f0!important;color:#111111!important}
+.sync-stock[hidden]{display:none!important}
 </style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=8"><link rel="stylesheet" href="unify.css?v=25"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
 <div id="desktop"><header><nav aria-label="页面"><a href="./index.html#floor">卖场工作台</a><a href="./index.html#inventory">实际库存</a><a href="./index.html#scan">扫码录入</a><a href="./index.html#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./index.html#records">盘点记录</a></nav></header>
 <main><div class="filter-bar"><form id="recon-search-form" class="page-search" role="search"><input id="recon-search" type="search" aria-label="搜索差异" placeholder="品名、款号或条码"><button type="submit">搜索</button></form><span class="row-stats stats">共 <b>0</b> 款 · 账面 <b>0</b> 件 · 实盘 <b>0</b> 件 · 差异 <b id="statDiff">0</b> 件 · 差异项 <b id="statDiffItems">0</b> 项</span></div>
@@ -253,8 +256,8 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 <div class="category-filters cat-row cat-buttons" aria-label="按品类筛选"></div>
 <div class="wrap"><table><colgroup id="cols"></colgroup><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
 <div class="caption" id="caption"></div></main>
-<footer><details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><small><span class="live">扫码自动更新</span> · <span id="sourceLabel">模拟数据</span></small><button type="button" id="scope"></button><button type="button" id="events">操作流水</button><button type="button" id="history">本轮与历史</button><button type="button" id="scan">扫码录入（F2）</button><button type="button" id="importGo">导入 Excel 表格</button><button type="button" data-export>导出差异 Excel (.xlsx)</button><small>导入在账面库存页完成；危险区：清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。</small><button type="button" id="void">作废重开</button><button id="clearAll" type="button">全部清空，回到模拟初始数据</button></div></details><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><span class="push muted"></span><button class="end">结束本轮盘点</button></footer></div>
-<section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=9"></script><script src="stock.js?v=10"></script><script src="shared.js?v=10"></script><script>
+<footer><details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><small><span class="live">扫码自动更新</span> · <span id="sourceLabel">模拟数据</span></small><button type="button" id="scope"></button><button type="button" id="events">操作流水</button><button type="button" id="history">本轮与历史</button><button type="button" id="scan">扫码录入（F2）</button><button type="button" id="importGo">导入 Excel 表格</button><button type="button" data-export>导出差异 Excel (.xlsx)</button><small>导入在账面库存页完成；危险区：清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。</small><button type="button" id="void">作废重开</button><button id="clearAll" type="button">全部清空，回到模拟初始数据</button></div></details><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><span class="push muted"></span><button class="sync-stock" id="syncStock" type="button" hidden>同步到实际库存</button><button class="end">结束本轮盘点</button></footer></div>
+<section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=9"></script><script src="stock.js?v=10"></script><script src="shared.js?v=11"></script><script>
 const columnOrder=[0,1,16,15,2,3,4,5,6,8,9,10,11,12,13,14];
 const columnWidths=[60,164,100,68,68,60,72,72,88,72,88,148,96,112,84,304,88];
 const columnNames='类型 条码 品类 账面数量 实盘 差异 零售价 门店会员价 差异金额 进货价 差异成本 处理提示 异常标注 备注 操作 品名 款号'.split(' ');
@@ -277,7 +280,7 @@ function sync(){
  document.querySelector('#head').children[6].textContent='实盘';
  const stats=document.querySelectorAll('.stats b');const bookQty=sum(known,r=>r[3]??0),actualQty=sum(list,r=>r[4]??0);
  [list.length,bookQty,actualQty].forEach((v,i)=>stats[i].textContent=v);
- const diffQty=sum(known,r=>(r[4]??r[3])-r[3]);const sd=$('#statDiff');sd.textContent=(diffQty>0?'+':'')+diffQty;sd.classList.toggle('neg',diffQty<0);
+ const diffQty=rows.reduce((v,o)=>v+((o.r[4]??0)-(o.r[3]??0)),0);const sd=$('#statDiff');sd.textContent=(diffQty>0?'+':'')+diffQty;sd.classList.toggle('neg',diffQty<0);
  $('#statDiffItems').textContent=rows.length;
  $('footer .progress b').textContent=seen.length+' / '+known.length;
  $('footer .progress i').style.width=(known.length?100*seen.length/known.length:0)+'%';
@@ -285,7 +288,8 @@ function sync(){
  $('#scan').hidden=locked;$('#void').hidden=!(round===db.at(-1)&&round.end);
  $('#scope').textContent=allLines?'只看异常':'完整盘点表';
  $('.end').textContent=locked?'返回最新一轮':round.end?'已结束 · 继续扫码':'结束本轮盘点';
- $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在漏扫、陌生商品或未处理项':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　不锁定，随时可继续扫码':'数量相符后移出异常清单')+'　｜　数据仅保存在本机浏览器';
+ const syncBtn=$('#syncStock');syncBtn.hidden=!(round===db.at(-1)&&round.end&&!round.voided&&!round.archived);syncBtn.textContent=round.syncedAt?'已同步 · 再点重同步':'同步到实际库存';
+ $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在漏扫、陌生商品或未处理项':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　不锁定，随时可继续扫码':'数量相符后移出异常清单')+(round.syncedAt?'　｜　已同步到实际库存 '+round.syncedAt:'')+'　｜　数据仅保存在本机浏览器';
 }
 function encode(code){
  const ids=[104,...Array.from(code,c=>c.charCodeAt(0)-32)];
@@ -402,7 +406,31 @@ $('#void').onclick=()=>confirmBox('作废并重开？','原记录保留并标记
 $('.end').onclick=()=>{
  if(locked)return openRound(db.at(-1));
  if(round.end)return goMain('scan');
- confirmBox('结束本轮盘点？','确认后保存完整表，并把对账后的真实数更新到实际库存（2.5D 同步）。不锁定，之后随时能继续扫码。','确认结束',()=>{round.end=stamp();round.endedAt=round.end;work.confirmedStock={};for(const o of round.items){const v=o.r[4]??o.r[3];if(v!=null)work.confirmedStock[o.code]=v}work.confirmedAt=round.end;log('结束盘点 · 保存完整快照，实际库存已更新为对账后真实数');openRound(round)})
+ confirmBox('结束本轮盘点？','确认后保存完整盘点表到盘点记录，不锁定，之后随时能继续扫码。对完差异后再点「同步到实际库存」写入实际库存。','确认结束',()=>{round.end=stamp();round.endedAt=round.end;log('结束盘点 · 保存完整快照');openRound(round)})
+};
+/* 同步到实际库存：对账后的真实数写入库存底账（counts/actual/确认数），六页同源跟着变 */
+function setActualTotal(p,target){
+ work.counts??={};work.unassigned??={};
+ const cur={...(work.counts[p.id]||{})},zones=Object.keys(cur);
+ const primary=zones.find(z=>cur[z]>0)||p.locations?.[0]||zones[0]||'racket';
+ let rest=target;const next={};
+ for(const z of zones){if(z===primary)continue;const n=Math.min(rest,cur[z]||0);if(n)next[z]=n;rest-=n}
+ next[primary]=rest;work.counts[p.id]=next;work.unassigned[p.id]=0;
+}
+$('#syncStock').onclick=()=>{
+ if(locked||round!==db.at(-1)||round.voided||round.archived)return;
+ if(!round.end)return modal('先结束本轮','<p>先点「结束本轮盘点」保存这一轮，再同步到实际库存。</p><div class="row"><button class="push" id="cancel">知道了</button></div>');
+ confirmBox('同步到实际库存？','把本轮对账后的真实数写入实际库存：已盘的按实盘数，没扫到的按账面数保留，未处理的服务项按账面数保留。同步后各页和库存导出都用新数。','确认同步',()=>{
+  const t=stamp();let n=0,skipped=0;work.confirmedStock??={};
+  for(const o of round.items){
+   const v=o.r[4]??o.r[3];if(v==null){skipped++;continue}
+   const p=Stock.products.find(x=>x.code===o.code);if(!p){skipped++;continue}
+   setActualTotal(p,v);p.actual=v;work.confirmedStock[o.code]=v;n++;
+  }
+  work.confirmedAt=t;round.syncedAt=t;
+  round.events.push({time:t,text:'同步到实际库存 · 已更新 '+n+' 款'+(skipped?' · '+skipped+' 款未计入':'')});
+  save();render();
+ });
 };
 const chosen=db.find(r=>String(r.id)===new URLSearchParams(location.search).get('round'));if(chosen)openRound(chosen);else render();
 </script></html>
