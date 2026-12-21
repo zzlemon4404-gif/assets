@@ -8,9 +8,11 @@ let ledgerReview=null;
 let ledgerNotice='';
 let importSequence=0;
 let firstImport=1,secondImport=0;
-let ledgerPermission='view';/* 账面库存权限：view=仅查看，edit=可更改 */
+let ledgerPermission=(()=>{try{return sessionStorage.getItem('shishu-ledger-permission')==='edit'?'edit':'view'}catch{return 'view'}})();/* 账面库存权限：view=仅查看，edit=可更改；记忆上次选择，刷新不阻断导入 */
 let ledgerOriginalCat='';
 const ledgerEditable=()=>ledgerPermission==='edit';
+/* 账面页顶部统计与明细的“实盘/差异”用本轮扫码数（导入后为 0）；演示模式仍取实际库存。比对标签继续用 counts，不动。 */
+const ledgerRoundActual=p=>stock.ledger?Stock.roundCount(stock,p.id):totals(stock,p).amount;
 function requireLedgerEdit(){
   if(ledgerEditable())return true;
   flash('当前是仅查看，切到「可更改」后再改。',true);
@@ -210,7 +212,8 @@ function showProductEdit(id){
     if(u)return showPendingEdit(u);
     flash('没找到这个商品，刷新后再试',true);return;
   }
-  const actual=totals(stock,p).amount;
+  /* 账面模式：实盘是本轮扫码结果，未盘显示空；演示模式才取实际库存 */
+  const actual=stock.ledger?Stock.roundCount(stock,p.id):totals(stock,p).amount;
   const cat=productCategory(p)||'';
   const top=topCategory(cat)==='未填品类'?'':topCategory(cat);
   const sub=subCategoryOf(cat,p.name);
@@ -224,6 +227,7 @@ function showProductEdit(id){
       <label>二级分类<select name="subcategory" id="edit-cat-sub">${productEditSubOptions(top,sub)}</select></label>
       <label>账面数量（件）<input name="expected" inputmode="numeric" maxlength="6" value="${p.expected??''}" placeholder="账面没有就空着"></label>
       <label>实盘数量（件）<input name="actual" inputmode="numeric" maxlength="6" value="${actual??''}" placeholder="还没盘就空着"></label>
+      <input type="hidden" name="initialActual" value="${actual??''}">
       <label>零售价<input name="retail" inputmode="decimal" value="${p.retail??''}"></label>
       <label>进货价<input name="cost" inputmode="decimal" value="${p.cost??''}"></label>
       <label class="wide">备注<input name="note" maxlength="120" value="${safe(p.ledgerNote||stock.productNotes?.[p.id]||'')}"></label>
@@ -294,6 +298,10 @@ function saveProductEdit(form,id){
   const expected=expectedRaw===''?null:Stock.quantity(expectedRaw);
   const actualRaw=String(fields.get('actual')??'').trim();
   const actual=actualRaw===''?null:Stock.quantity(actualRaw);
+  /* 打开表单时的初始实盘：只有用户真的改了这一格才写回本轮，改其他字段绝不动实盘 */
+  const initialActualRaw=String(fields.get('initialActual')??'').trim();
+  const initialActual=initialActualRaw===''?null:Stock.quantity(initialActualRaw);
+  const actualChanged=actual!==initialActual;
   const retailRaw=String(fields.get('retail')??'').trim();
   const retail=retailRaw===''?null:Number(retailRaw);
   const costRaw=String(fields.get('cost')??'').trim();
@@ -305,7 +313,7 @@ function saveProductEdit(form,id){
   if(actualRaw!==''&&actual===null)return error('实盘数量请输入 0 到 999999 的整数，还没盘就空着。');
   if(retail!==null&&(!Number.isFinite(retail)||retail<0))return error('请核对零售价。');
   if(cost!==null&&(!Number.isFinite(cost)||cost<0))return error('请核对进货价。');
-  const before={name:p.name,category:productCategory(p),expected:p.expected,actual:totals(stock,p).amount,retail:p.retail};
+  const before={name:p.name,category:productCategory(p),expected:p.expected,actual:initialActual,retail:p.retail};
   p.style=String(fields.get('style')??'').trim();
   p.name=nameValue;p.scanName=nameValue;p.retail=retail;p.cost=cost;
   p.expected=expected;p.ledgerNote=note;
@@ -317,10 +325,10 @@ function saveProductEdit(form,id){
   if(catRow&&catRow!==p)Object.assign(catRow,{style:p.style,name:nameValue,scanName:nameValue,retail,cost,expected,ledgerNote:note,category});
   const frozen=stock.rounds?.at(-1)?.frozenPrices;
   if(frozen)frozen[p.code]={retail,cost};
-  if(actual!==null)writeRoundActual(p,actual);
+  if(actualChanged)writeRoundActual(p,actual);/* 清空=未盘：writeRoundActual 内部删本轮项，不再写 0 */
   for(const row of stock.scanRows??[])if(row.code===p.code){row.name=nameValue;row.category=category;row.book=expected;}
   stock.logs.unshift({id:p.id,zone:null,mode:'note',from:'改信息前：'+before.name+' · '+(before.category||'未填品类')+' · 账面 '+(before.expected??'无')+' · 实盘 '+(before.actual??'未盘')+' · 零售 '+before.retail,
-    to:'改后：'+nameValue+' · '+(category||'未填品类')+' · 账面 '+(expected??'无')+' · 实盘 '+(actual??before.actual??'未盘')+' · 零售 '+retail,time:new Date().toISOString()});
+    to:'改后：'+nameValue+' · '+(category||'未填品类')+' · 账面 '+(expected??'无')+' · 实盘 '+(actual??'未盘')+' · 零售 '+retail,time:new Date().toISOString()});
   save();detail.close();refreshAfterProductEdit();flash('已保存，六页同步');
 }
 
@@ -536,7 +544,7 @@ function renderLedger(){
   if(ledgerView==='stock')body=ledgerImportedStock(matches);
   if(ledgerView==='compare')body=ledgerComparison(matches,batches);
   if(ledgerView==='detail'){
-    const rows=matches.map(p=>{const f=stock.rounds.at(-1).frozenPrices?.[p.code],retail=f?f.retail:p.retail,cost=f?f.cost:p.cost;return {p,cells:[safe(categoryPathText(productCategory(p),p.name)),num(p.expected),number(totals(stock,p).amount),totals(stock,p).diff==null?"待定":signed(totals(stock,p).diff),Store.cash(retail),Store.cash(p.memberPrice??null),Store.cash(cost),p.expected==null?"—":Store.cash(retail*p.expected)]}});
+    const rows=matches.map(p=>{const f=stock.rounds.at(-1).frozenPrices?.[p.code],retail=f?f.retail:p.retail,cost=f?f.cost:p.cost;const a=ledgerRoundActual(p),d=p.expected==null||a==null?null:a-p.expected;return {p,cells:[safe(categoryPathText(productCategory(p),p.name)),num(p.expected),num(a),d==null?"待定":signed(d),Store.cash(retail),Store.cash(p.memberPrice??null),Store.cash(cost),p.expected==null?"—":Store.cash(retail*p.expected)]}});
     body=ledgerTable(['品类','账面数量','实盘','差异','零售价','门店会员价','进货价','零售金额'],rows);
   }
   if(ledgerView==='history'&&ledgerMode==='batches')body=ledgerComparison(products,batches);
@@ -555,7 +563,7 @@ function renderLedger(){
     '<div class="actions">'+(a.length?'<button type="button" class="primary" data-action="ledger-confirm" '+(editable?'':'disabled title="仅查看不能导入，切到可更改"')+'>'+(skipped?'跳过异常行，确认导入其余':'确认导入')+'</button>':'')+btn('取消','ledger-cancel')+'</div>'+
     '<div class="table-wrap"><table><thead><tr><th>序号</th><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th>账面数量</th><th>零售价</th><th>进货价</th><th>备注</th></tr></thead><tbody>'+a.map((p,i)=>'<tr><td>'+(i+1)+'</td><td><figure class="table-barcode">'+barcodeFigure(p.code)+'</figure></td><td>'+safe(p.style||'—')+'</td><td>'+safe(p.name)+'</td><td>'+safe(categoryPathText(p.category,p.name))+'</td><td>'+p.expected+'</td><td>'+Store.cash(p.retail)+'</td><td>'+Store.cash(p.cost)+'</td><td>'+safe(p.ledgerNote||'—')+'</td></tr>').join('')+'</tbody></table></div></section>';
   }
-  heading=heading.replace('<span class="row-stats" id="ledger-row-stats"></span>',`<span class="row-stats">共 <b>${matches.length}</b> 款 · 账面 <b>${matches.reduce((n,p)=>n+(p.expected??0),0)}</b> 件 · 实盘 <b>${matches.reduce((n,p)=>n+(totals(stock,p).amount??0),0)}</b> 件</span>`);
+  heading=heading.replace('<span class="row-stats" id="ledger-row-stats"></span>',`<span class="row-stats">共 <b>${matches.length}</b> 款 · 账面 <b>${matches.reduce((n,p)=>n+(p.expected??0),0)}</b> 件 · 实盘 <b>${matches.reduce((n,p)=>n+(ledgerRoundActual(p)??0),0)}</b> 件</span>`);
   $('ledger').innerHTML=heading+
     (ledgerNotice?`<p role="status" class="callout ledger-notice">${safe(ledgerNotice)}</p>`:'')+
     (preview||tabs+body)+moreSettings(`${editable?btn('＋ 自定义品类','ledger-cat-add')+btn('管理品类','ledger-cat-manage'):''}${btn('导出账面库存(8列)','ledger-export-book8')}${btn('原库存记录','ledger-original')}<button id="link-import" class="quiet" ${editable?'':'disabled title="仅查看不能导入，切到可更改"'}>粘贴链接导入</button><button type="button" data-action="ledger-summary" ${editable?'':'disabled title="仅查看不能生成总结，切到可更改"'}>生成总结</button>`);
@@ -572,7 +580,8 @@ function cancelLedgerAction(){
 
 function ledgerAction(action,id){
   if(action==='ledger-permission'){
-    ledgerPermission=id==='edit'?'edit':'view';if(!ledgerEditable())renamingProduct='';
+    ledgerPermission=id==='edit'?'edit':'view';try{sessionStorage.setItem('shishu-ledger-permission',ledgerPermission)}catch{}
+    if(!ledgerEditable())renamingProduct='';
     renderLedger();
     flash(ledgerEditable()?'已切到可更改：能改信息、增删改品类':'已切到仅查看：比对和明细能看，不能改信息和品类');
     return;

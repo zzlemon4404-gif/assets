@@ -138,8 +138,9 @@ function setScanPreview(url,isObject=false){
   if(scanPhotoObjectUrl&&scanPhotoObjectUrl!==url)URL.revokeObjectURL(scanPhotoObjectUrl);
   scanPhotoObjectUrl=isObject?url:'';
   window.__scanPhotoPreview=url||'';
-  const preview=$('scan-photo-preview');
+  const preview=$('scan-photo-preview');const wrap=$('scan-photo-preview-wrap');
   if(preview){if(url){preview.src=url;preview.hidden=false;}else preview.hidden=true;}
+  if(wrap)wrap.hidden=!url;
 }
 async function detectScanImage(source){
   let text='',code='';
@@ -321,6 +322,7 @@ document.addEventListener('click',e=>{
  if(b.id==='register')quickCreate();
  if(b.id==='scan-talk')scanTalk();
  if(b.id==='scan-photo-btn')$('scan-photo')?.click();
+ if(b.id==='scan-photo-close')setScanPreview('');
  if(b.id==='store-sku')storeSku();
  if(b.id==='prefs'){
  const d=panel('扫码设置','<label><input type="checkbox" id="autoVoice"> 陌生条码自动开启语音建档</label><p>使用浏览器语音服务，语音可能由浏览器服务商处理。</p>');$('autoVoice').checked=!!stock.autoVoice;$('autoVoice').onchange=e=>{stock.autoVoice=e.target.checked;save()}

@@ -21,7 +21,10 @@ const Store=(()=>{
   }
   Stock.withInventoryExample(s);bind(s);
   s.originalLedger??=s.ledgerHistory?.find(b=>b.catalog)?structuredClone({name:s.ledgerHistory.find(b=>b.catalog).name,time:s.ledgerHistory.find(b=>b.catalog).time,catalog:s.ledgerHistory.find(b=>b.catalog).catalog,values:s.ledgerHistory.find(b=>b.catalog).values}):undefined;
-  s.scanRows??=[];s.rounds??=[];for(const rd of s.rounds)for(const o of rd.items||[]){const e=o.r[3],a=o.r[4];o.r[0]=e==null?'陌生商品':a===null?(o.r[2]==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';o.r[8]=(o.r[8]&&o.r[8]!=='未标记')?'特别标注':'';o.done=''}if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s
+  s.scanRows??=[];s.rounds??=[];
+  /* 示例数据隔离：真实导入后有 ledger，示例轮（模拟数据、无 source）不显示也不计入记录 */
+  if(s.ledger)s.rounds=s.rounds.filter(rd=>rd.source);
+  for(const rd of s.rounds)for(const o of rd.items||[]){const e=o.r[3],a=o.r[4];o.r[0]=e==null?'陌生商品':a===null?(o.r[2]==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';o.r[8]=(o.r[8]&&o.r[8]!=='未标记')?'特别标注':'';o.done=''}if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s
  }
  function start(s){
   s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结账面 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});

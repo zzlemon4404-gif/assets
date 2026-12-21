@@ -239,7 +239,7 @@ tr[data-sku] input {user-select:text}
 .scan-talk-photo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
 .scan-big-btn{min-height:48px;padding:.65rem 1.15rem;font-weight:700;font-size:1rem}
 .scan-tip{flex-basis:100%;color:var(--soft);font-size:.88rem;line-height:1.5}
-#scan-photo-preview{max-height:110px;max-width:100%;border-radius:6px}
+#scan-photo-preview-wrap{display:inline-flex;align-items:flex-start;gap:6px;max-width:100%;pointer-events:none}#scan-photo-preview{max-height:88px;max-width:min(240px,60vw);border-radius:6px;pointer-events:none}#scan-photo-close{pointer-events:auto;min-height:30px;min-width:30px;padding:.15rem .5rem;font-size:1.1rem;line-height:1;position:static}
 .scan-actions{margin-top:16px;gap:10px}
 .scan-right h3{margin:0 0 12px}
 .scan-right h3 small{color:var(--soft);font-weight:400}

@@ -241,7 +241,7 @@ function scanTalkPhoto(){
     +'<button type="button" id="scan-photo-btn" class="scan-big-btn has-unknown">🖼 图片补信息</button>'
     +'<input type="file" id="scan-photo" accept="image/*" hidden>'
     +'<span id="scan-tip" class="scan-tip" role="status" hidden></span>'
-    +'<img id="scan-photo-preview" alt="标签照片预览"'+(window.__scanPhotoPreview?' src="'+safe(window.__scanPhotoPreview)+'"':' hidden')+'></div>';
+    +'<span id="scan-photo-preview-wrap"'+(window.__scanPhotoPreview?'':' hidden')+'><img id="scan-photo-preview" alt="标签照片预览"'+(window.__scanPhotoPreview?' src="'+safe(window.__scanPhotoPreview)+'"':'')+'><button type="button" id="scan-photo-close" aria-label="关闭图片预览">×</button></span></div>';
 }
 
 const holdStatusText={pending:'未核实',applied:'已计入',billed:'已补单',cancelled:'已取消'};
