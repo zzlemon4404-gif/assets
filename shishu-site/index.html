@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>拾数盘点 · 操作样板</title>
+<link rel="icon" href="icon-192.png">
+
+
+<script src="stock.js?v=bw7" defer></script>
+<script src="scene.js?v=bw7" defer></script>
+<script src="inventory.js?v=inventory2" defer></script>
+
+<script src="jszip.min.js" defer></script>
+<script src="export.js?v=bw7" defer></script><script src="workbook.js?v=bw7" defer></script>
+<script src="review.js?v=bw7" defer></script>
+<script src="ledger.js?v=6" defer></script>
+<script src="transfers.js?v=inventory2" defer></script>
+<script src="shared.js?v=6" defer></script><script src="app.js?v=6" defer></script><script src="links.js?v=bw7" defer></script>
+
+<link rel="stylesheet" href="app.css?v=bw7"><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=7"></head>
+<body>
+<header class="bar">
+  <div class="brand"><strong>拾数盘点</strong></div>
+  <nav class="nav" aria-label="页面">
+    <button data-action="floor" aria-current="page">卖场工作台</button>
+    <button data-action="scan">扫码录入</button>
+    <button data-action="inventory">实际库存</button>
+    <button data-action="ledger">账面库存</button>
+    <button type="button" data-action="reconciliation">差异对账</button>
+  <button data-action="records">盘点记录</button></nav>
+  <form id="search" class="search" role="search"><input id="search-text" type="search" aria-label="搜索商品" aria-keyshortcuts="Control+f" placeholder="商品名、编码或条码" autocomplete="off"><button type="submit">搜索</button></form>
+  <button type="button" data-action="ledger-last" id="last-review">上次盘点</button>
+  <div id="coins"></div><div id="roundProgress"></div>
+</header>
+<div class="shell">
+  <main>
+    <section id="floor" aria-label="卖场工作台">
+      <div class="floor-head"><div><h1 id="floor-title" tabindex="-1">卖场工作台</h1></div><div class="floor-actions"><button type="button" class="primary scan-entry" data-action="scan">扫码录入（F2）</button></div></div>
+      <div class="stage" id="stage" tabindex="-1">
+        <canvas id="scene" aria-label="可旋转的 2.5D 卖场模型"></canvas>
+        <div class="map" id="map" aria-label="卖场货位"></div>
+        <aside id="region-summary" class="region-summary" aria-label="区域概况" hidden></aside>
+        <button id="reset-camera" class="back" data-action="overview" hidden>回全景</button>
+        <div class="view-controls" aria-label="视角控制">
+          <label class="rotation" for="view-rotation"><span>视角</span><input id="view-rotation" type="range" min="-180" max="180" value="0" step="1" aria-label="拖动调整镜头角度"></label>
+          <div class="zoom-actions"><button data-action="zoom-in" aria-label="镜头放大">＋</button><button data-action="zoom-out" aria-label="镜头缩小">−</button></div>
+          <output id="view-angle" aria-label="镜头角度和缩放"></output>
+        </div>
+      </div>
+      <footer id="status" class="status" aria-label="盘点进度"></footer>
+      <details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div><button type="button" class="clear-all-btn" data-action="clear-all">全部清空</button></div></details>
+    </section>
+    <section id="scan" class="sheet scan-page" aria-labelledby="scan-title" hidden>
+      <div class="screen-head"><div><h1 id="scan-title" tabindex="-1">扫码录入</h1></div><button type="button" data-action="floor">回卖场工作台</button></div>
+      <section id="scanner" class="dock scanner scan-protagonist" aria-label="扫码录入"></section>
+      <details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div><button type="button" class="clear-all-btn" data-action="clear-all">全部清空</button></div></details>
+    </section>
+    <section id="inventory" class="sheet" aria-labelledby="inventory-title" hidden></section>
+    <section id="ledger" class="sheet" aria-labelledby="ledger-title" hidden></section>
+    <section id="records" class="sheet" aria-labelledby="records-title" hidden></section>
+    <section id="reconciliation" class="sheet" aria-label="差异对账" hidden><iframe id="reconcile-frame" title="差异对账"></iframe></section>
+  </main>
+</div>
+<p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
+<div class="context-popover" id="checkout-menu" aria-label="收银台快捷操作" hidden><button type="button" data-action="inventory">打开实际库存</button></div>
+<dialog id="detail" aria-labelledby="detail-title"></dialog>
+<dialog id="move-dialog" aria-labelledby="move-title">
+  <div class="dialog-head"><h1 id="move-title">选择目标货位</h1><button type="button" data-move-cancel>取消</button></div>
+  <div id="move-map">
+    <canvas id="move-scene" aria-label="选择放置商品的货架"></canvas>
+    <div id="move-zones" class="map"></div>
+    <div id="move-ghost" hidden></div>
+  </div>
+  <div id="move-content"></div>
+</dialog>
+</body>
+</html>
