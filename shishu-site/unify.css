@@ -157,3 +157,21 @@ button.scan-state[aria-pressed="true"],button.record-flag[aria-pressed="true"]{o
 #ledger .ledger-head h1{margin-right:0!important}
 #ledger .ledger-head .ledger-local-search{display:flex!important;align-items:center;gap:8px;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;margin:0 auto 0 0!important}
 #ledger .ledger-head .ledger-local-search input{width:min(320px,42vw);min-height:36px;background:#fff;color:#171717;border:1px solid #c8c8c8}
+/* 六页平齐：标题/搜索/工具栏/表头左右边缘同一条线 */
+.shell{max-width:none!important;margin:0!important;padding:16px 20px 28px!important}
+.shell main,.shell .sheet,#floor{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;box-sizing:border-box}
+.shell .sheet>*{width:100%;box-sizing:border-box}
+.floor-head,.screen-head{width:100%!important;max-width:none!important;margin:0 0 10px!important;padding:10px 12px!important;box-sizing:border-box}
+#scan .screen-head{margin-bottom:10px!important}
+#scan .scan-taskbar,#scan .scan-layout,#inventory .inventory-dashboard,#ledger .ledger-head,#ledger .ledger-tabs,#ledger .ledger-categories,#records .records-search,#records .records-toolbar,#records .roundList,.table-wrap,.stock-table{width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box}
+.stock-filter-bar,.ledger-categories,.records-search,.filters,.category-filters{padding-left:12px!important;padding-right:12px!important}
+#inventory .stock-screen-head{padding-left:12px!important;padding-right:12px!important}
+.shell table th:first-child,.shell table td:first-child{padding-left:12px!important}
+.shell table th:last-child,.shell table td:last-child{padding-right:12px!important}
+#reconcile-frame{width:100%!important;display:block;border:0}
+#desktop main{padding:16px 20px 0!important;box-sizing:border-box}
+#desktop main>*{width:100%;box-sizing:border-box}
+#desktop .filters,#desktop .wrap{margin-left:0!important;margin-right:0!important}
+html.embedded-reconciliation #desktop main{padding:0!important}
+.floor-head,.screen-head:not(.stock-screen-head){background:#fff;border:1px solid var(--line);border-radius:var(--radius)}
+#inventory .inventory-main{border-radius:var(--radius)!important}
