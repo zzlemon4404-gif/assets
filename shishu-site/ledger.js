@@ -79,7 +79,7 @@ function showLedgerCategoryManager(){
   const all=[...new Set([...topCategories(),...present])].filter(Boolean);
   openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">管理一级品类</h1>${btn('关闭','close-detail')}</div>
     <div class="dialog-body ledger-category-manager">
-    <p class="muted">这里只管理六个一级品类；二级分类在每条商品的「改信息」里选。改名后该一级下的商品一起改，二级保留；按「删除品类及物品」并两次确认后，该一级和里面全部物品消失，不能撤销。服务项、未填品类是系统保留，不能改名或删除。</p>
+    <p class="muted">这里只管理一级品类；二级分类在每条商品的「改信息」里选。改名后该一级下的商品一起改，二级保留。只有空品类能删除；非空品类请先把商品改到其他品类。服务项、未填品类是系统保留，不能改名或删除。</p>
     <div class="custom-cat-add"><label>新品类<input id="ledger-new-cat" maxlength="16" placeholder="比如：训练用品"></label>${btn('添加品类','ledger-cat-add-submit','','primary')}</div>
     ${stock.lastDeletedCategory?`<div class="custom-cat-add">${btn('恢复上次删除的品类：'+stock.lastDeletedCategory.name+'（'+stock.lastDeletedCategory.products.length+' 款）','ledger-cat-restore','','primary')}</div>`:''}
     ${all.length?all.map(c=>{const n=products.filter(p=>categoryTop(p)===c).length;const fixed=c==='服务项'||c==='未填品类';return `<div class="custom-cat-row" data-cat="${safe(c)}">
@@ -160,6 +160,7 @@ function deleteLedgerCategory(nameToDelete){
   if(!requireLedgerEdit())return;
   if(nameToDelete==='服务项'||nameToDelete==='未填品类'){flash(nameToDelete+'是系统保留的一级品类，不能删除。',true);return;}
   const victims=products.filter(p=>categoryTop(p)===nameToDelete);
+  if(victims.length){flash('「'+nameToDelete+'」下面还有 '+victims.length+' 款商品，不能删除；请先把商品改到其他品类。',true);return;}
   if(!window.confirm('删除品类「'+nameToDelete+'」？里面 '+victims.length+' 款物品会全部消失。'))return;
   if(!window.confirm('再确认一次：真的删除「'+nameToDelete+'」和里面 '+victims.length+' 款物品吗？删了不能撤销。'))return;
   const ids=new Set(victims.map(p=>p.id)),codes=new Set(victims.map(p=>p.code));
@@ -188,7 +189,7 @@ function deleteLedgerCategory(nameToDelete){
 }
 /* 实盘数量属于本轮扫码结果：一律写本轮 scanCounts（差异/六页同步），不写实际库存 */
 function writeRoundActual(p,n){
-  const r=stock.rounds?.at(-1);if(!r)return;
+  const r=stock.rounds?.at(-1);if(!r||r.end)return;
   r.scanCounts??={};
   if(n===null)delete r.scanCounts[p.id];else r.scanCounts[p.id]=n;
 }
@@ -339,6 +340,7 @@ function saveProductEdit(form,id){
   const note=String(fields.get('note')??'').trim();
   const error=message=>{$('ledger-edit-error').textContent=message;};
   if(!nameValue)return error('品名不能为空。');
+  if(actualChanged&&stock.rounds?.at(-1)?.end)return error('本轮已结束并冻结，实盘数不能改。');
   if(expectedRaw!==''&&expected===null)return error('账面数量请输入 0 到 99999 的整数，账面没有就空着。');
   if(actualRaw!==''&&actual===null)return error('实盘数量请输入 0 到 99999 的整数，还没盘就空着。');
   if(retail!==null&&(!Number.isFinite(retail)||retail<0))return error('请核对零售价。');
@@ -368,6 +370,7 @@ function cellEdit(id,field,display,value){
 function applyCellEdit(id,field,raw){
   const value=String(raw??'').trim();
   if(field==='rowqty'){
+    if(stock.rounds?.at(-1)?.end)return '本轮已结束并冻结，不能改扫码行。';
     const rows=stock.scanRows??[],idx=rows.findIndex(r=>r.time===id);if(idx<0)return '这行不能改数量';
     const row=rows[idx];
     const n=Stock.quantity(value);if(n===null)return '本次数量请输入整数';
@@ -392,7 +395,7 @@ function applyCellEdit(id,field,raw){
     const n=value===''?null:Stock.quantity(value);
     if(value!==''&&n===null)return '数量请输入整数，空着表示没有';
     if(field==='expected'){if(!p)return '陌生商品没有账面数量';p.expected=n;if(stock.ledger?.values)stock.ledger.values[p.id]=n;}
-    else if(p){writeRoundActual(p,n);normalizeScanRowsToTotal(p.code,n??0);}
+    else if(p){if(stock.rounds?.at(-1)?.end)return '本轮已结束并冻结，实盘不能改。';writeRoundActual(p,n);normalizeScanRowsToTotal(p.code,n??0);}
     else if(n!==null)u.qty=n;
   }
   else if(field==='retail'||field==='cost'||field==='memberPrice'){

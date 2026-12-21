@@ -45,6 +45,13 @@ const Store=(()=>{
    }
   }
  }
+ function nextRound(s){
+  const r=s.rounds?.at(-1);
+  if(!r||!r.end)return null;
+  if(!r.archived){r.archived=true;r.events.push({time:now(),text:'开启下一轮，上一轮归档保留'});}
+  s.scanRows=[];s.pending=[];s.holds=(s.holds||[]).filter(h=>h.status==='pending');
+  start(s);sync(s);return s;
+ }
  function restart(s,ledger){
   const hadLedger=!!s.ledger;
   const priorActual=s.ledger?s.counts:null, priorUnassigned=s.ledger?s.unassigned:null;
@@ -116,7 +123,7 @@ const Store=(()=>{
  addEventListener('storage',e=>{if(e.key===key&&document.visibilityState==='visible'&&document.body.dataset.reconcileOpen!=='1')location.reload()});
  const cash=n=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
  function clearAll(){localStorage.removeItem(key);try{localStorage.removeItem('shishu.inventory.sideWidth');sessionStorage.removeItem('shishu.inventory.view.v1')}catch{}}
- return {key,load,sync,write,restart,clearAll,cash,model,writeFailed:()=>writeFailed}
+ return {key,load,sync,write,restart,nextRound,clearAll,cash,model,writeFailed:()=>writeFailed}
 })();
 document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState==='visible'){

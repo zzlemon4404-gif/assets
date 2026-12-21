@@ -256,7 +256,7 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 <div class="category-filters cat-row cat-buttons" aria-label="按品类筛选"></div>
 <div class="wrap"><table><colgroup id="cols"></colgroup><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
 <div class="caption" id="caption"></div></main>
-<footer><details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><small><span class="live">扫码自动更新</span> · <span id="sourceLabel">模拟数据</span></small><button type="button" id="scope"></button><button type="button" id="events">操作流水</button><button type="button" id="history">本轮与历史</button><button type="button" id="scan">扫码录入（F2）</button><button type="button" id="importGo">导入 Excel 表格</button><button type="button" data-export>导出差异 Excel (.xlsx)</button><small>导入在账面库存页完成；危险区：清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。</small><button type="button" id="void">作废重开</button><button id="clearAll" type="button">全部清空，回到模拟初始数据</button></div></details><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><span class="push muted"></span><button class="sync-stock" id="syncStock" type="button" hidden>同步到实际库存</button><button class="end">结束本轮盘点</button></footer></div>
+<footer><details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><small><span class="live">扫码自动更新</span> · <span id="sourceLabel">模拟数据</span></small><button type="button" id="scope"></button><button type="button" id="events">操作流水</button><button type="button" id="history">本轮与历史</button><button type="button" id="scan">扫码录入（F2）</button><button type="button" id="importGo">导入 Excel 表格</button><button type="button" data-export>导出差异 Excel (.xlsx)</button><small>导入在账面库存页完成；危险区：清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。</small><button type="button" id="void">作废重开</button><button id="clearAll" type="button">全部清空，回到模拟初始数据</button></div></details><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><span class="push muted"></span><button class="sync-stock" id="syncStock" type="button" hidden>同步到实际库存</button><button class="sync-stock" id="nextRound" type="button" hidden>开启下一轮</button><button class="end">结束本轮盘点</button></footer></div>
 <section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=10"></script><script src="stock.js?v=10"></script><script src="shared.js?v=11"></script><script>
 const columnOrder=[0,1,16,15,2,3,4,5,6,8,9,10,11,12,13,14];
 const columnWidths=[60,164,100,68,68,60,72,72,132,130,132,104,96,72,84,200,78];
@@ -270,12 +270,12 @@ const patterns={"0": "BaBbBb", "1": "BbBaBb", "2": "BbBbBa", "3": "AbAbBc", "4":
 const $=q=>document.querySelector(q),pop=$('#pop'),ask=$('#ask');
 const stamp=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}),day=()=>stamp().slice(0,10);
 const work=Store.load();Store.sync(work);if(!work.revision)Store.write(work);
-let db=work.rounds,round=db.at(-1),rows=[],locked=false,allLines=false;
+let db=work.rounds,round=db.at(-1),rows=[],locked=false,historical=false,allLines=false;
 const save=()=>Store.write(work);
 const log=text=>{round.events.push({time:stamp(),text});save()};
 const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function sync(){
- locked=!!round.end&&(round!==db.at(-1)||round.archived||round.voided);$('#sourceLabel').textContent=round.source?'本机导入':'模拟数据';
+ historical=round!==db.at(-1)||!!round.archived||!!round.voided;locked=!!round.end;$('#sourceLabel').textContent=round.source?'本机导入':'模拟数据';
  const list=round.items,known=list.filter(o=>o.r[3]!=null),seen=known.filter(o=>o.r[4]!=null),unknownCount=list.length-known.length;
  rows=list.filter(o=>!['相符','未处理'].includes(o.r[0]));
  const sum=(a,f)=>a.reduce((v,o)=>v+f(o.r),0),pending=list.some(o=>['漏扫','陌生商品','未处理'].includes(o.r[0]));
@@ -288,13 +288,13 @@ function sync(){
  $('#statDiffItems').textContent=rows.length;
  $('footer .progress b').textContent=seen.length+' / '+known.length;
  $('footer .progress i').style.width=(known.length?100*seen.length/known.length:0)+'%';
- $('.live').textContent='第 '+round.id+' 轮 · '+(round.archived?'已归档':round.voided?'已作废 · 只读':locked?'历史记录 · 只读':round.end?'已结束 · 可继续扫码':'账面已冻结');
+ $('.live').textContent='第 '+round.id+' 轮 · '+(round.archived?'已归档':round.voided?'已作废 · 只读':locked?'已结束 · 已冻结':'账面已冻结');
  $('#scan').hidden=locked;$('#void').hidden=!(round===db.at(-1)&&round.end);
  $('#scope').textContent=allLines?'只看异常':'完整盘点表';
- $('.end').textContent=locked?'返回最新一轮':round.end?'已结束 · 继续扫码':'结束本轮盘点';
- const syncBtn=$('#syncStock');syncBtn.hidden=!(round===db.at(-1)&&round.end&&!round.voided&&!round.archived);syncBtn.textContent=round.syncedAt?'已同步 · 再点重同步':'同步到实际库存';
+ $('.end').textContent=historical?'返回最新一轮':round.end?'已结束 · 已冻结':'结束本轮盘点';
+ const syncBtn=$('#syncStock');syncBtn.hidden=!(round===db.at(-1)&&round.end&&!round.voided&&!round.archived);syncBtn.textContent=round.syncedAt?'已同步 · 再点重同步':'同步到实际库存';const nextBtn=$('#nextRound');if(nextBtn)nextBtn.hidden=!(round===db.at(-1)&&round.end&&round.syncedAt&&!round.voided&&!round.archived);
  const servicePending=list.filter(o=>topCategory(o.r[2])==='服务项'&&o.r[0]==='未处理').reduce((v,o)=>v+(o.r[3]??0),0);
- $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在漏扫、陌生商品或未处理项':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　不锁定，随时可继续扫码':'数量相符后移出异常清单')+(servicePending?'　｜　未处理服务项不计差异（服务项 '+servicePending+' 件未处理）':'')+(unknownCount?'　｜　陌生商品 '+unknownCount+' 款单列，不计入实盘':'')+(round.syncedAt?'　｜　已同步到实际库存 '+round.syncedAt:'')+'　｜　数据仅保存在本机浏览器';
+ $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在漏扫、陌生商品或未处理项':'已全部盘点')+'　｜　'+(historical?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　已冻结，同步后可开启下一轮':'数量相符后移出异常清单')+(servicePending?'　｜　未处理服务项不计差异（服务项 '+servicePending+' 件未处理）':'')+(unknownCount?'　｜　陌生商品 '+unknownCount+' 款单列，不计入实盘':'')+(round.syncedAt?'　｜　已同步到实际库存 '+round.syncedAt:'')+'　｜　数据仅保存在本机浏览器';
 }
 function encode(code){
  const ids=[104,...Array.from(code,c=>c.charCodeAt(0)-32)];
@@ -344,7 +344,7 @@ function render(){
  const sb=tr.querySelector('.special-btn');if(sb)sb.onclick=()=>{o.r[8]=o.r[8]==='特别标注'?'':'特别标注';save();render()};
  note.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')note.blur()};
  });
- $('footer .muted').textContent=locked?'历史记录只读':round.end?'已结束 · 可继续扫码':'差异 '+rows.length+' 项';
+ $('footer .muted').textContent=historical?'历史记录只读':round.end?'已结束 · 已冻结':'差异 '+rows.length+' 项';
 }
 
 /* 单元格点改：Enter/失焦保存 Esc取消，保存发给主页统一落库六页同步 */
@@ -398,7 +398,7 @@ $('#scan').onclick=()=>{if(!locked)goMain('scan')};
 document.addEventListener('keydown',e=>{if(e.key==='F2'){e.preventDefault();$('#scan').click()}});
 function openRound(r){ask.close();round=r;allLines=!!r.end;resetAll()}
 $('#history').onclick=()=>{
- modal('本机模拟记录',db.slice().reverse().map(r=>'<button class="record" data-round="'+r.id+'">'+(r.end||r.start).slice(0,10)+' 盘点差异信息　·　第 '+r.id+' 轮　'+(r.archived?'已归档':r.voided?'已作废':r.end?'已结束 · 可继续扫码':'进行中')+'</button>').join(''));
+ modal('本机模拟记录',db.slice().reverse().map(r=>'<button class="record" data-round="'+r.id+'">'+(r.end||r.start).slice(0,10)+' 盘点差异信息　·　第 '+r.id+' 轮　'+(r.archived?'已归档':r.voided?'已作废':r.end?'已结束 · 已冻结':'进行中')+'</button>').join(''));
  ask.querySelectorAll('.record').forEach(b=>b.onclick=()=>openRound(db[Number(b.dataset.round)-1]))
 };
 function events(){
@@ -414,8 +414,8 @@ $('#void').onclick=()=>confirmBox('作废并重开？','原记录保留并标记
 });
 $('.end').onclick=()=>{
  if(locked)return openRound(db.at(-1));
- if(round.end)return goMain('scan');
- confirmBox('结束本轮盘点？','确认后保存完整盘点表到盘点记录，不锁定，之后随时能继续扫码。对完差异后再点「同步到实际库存」写入实际库存。','确认结束',()=>{round.end=stamp();round.endedAt=round.end;log('结束盘点 · 保存完整快照');openRound(round)})
+ if(round.end)return openRound(round);
+ confirmBox('结束本轮盘点？','确认后冻结本轮完整盘点表；本轮不能再扫码或改实盘。对完差异后点「同步到实际库存」，同步完成再开启下一轮。','确认结束',()=>{round.end=stamp();round.endedAt=round.end;log('结束盘点 · 冻结完整快照');openRound(round)})
 };
 /* 同步到实际库存：对账后的真实数写入库存底账（counts/actual/确认数），六页同源跟着变 */
 function setActualTotal(p,target){
@@ -427,7 +427,7 @@ function setActualTotal(p,target){
  next[primary]=rest;work.counts[p.id]=next;work.unassigned[p.id]=0;
 }
 $('#syncStock').onclick=()=>{
- if(locked||round!==db.at(-1)||round.voided||round.archived)return;
+ if(round!==db.at(-1)||round.voided||round.archived)return;
  if(!round.end)return modal('先结束本轮','<p>先点「结束本轮盘点」保存这一轮，再同步到实际库存。</p><div class="row"><button class="push" id="cancel">知道了</button></div>');
  const unknownPending=round.items.filter(o=>o.r[0]==='陌生商品'&&!Stock.products.some(p=>p.code===o.code)).map(o=>o.r[1]);
  const unknownText=unknownPending.length?' 另有 '+unknownPending.length+' 款未建档陌生商品（'+unknownPending.slice(0,5).join('、')+(unknownPending.length>5?' 等':'')+'），将跳过。':'';
@@ -442,6 +442,11 @@ $('#syncStock').onclick=()=>{
   round.events.push({time:t,text:'同步到实际库存 · 已更新 '+n+' 款'+(keep?' · '+keep+' 款未盘/未处理保持原库存':'')+(unknown?' · 陌生商品 '+unknown+' 款未入账：'+unknownNames.join('、'):'')});
   save();render();
  });
+};
+$('#nextRound').onclick=()=>{
+ if(round!==db.at(-1)||!round.end||round.voided||round.archived)return;
+ if(!round.syncedAt)return modal('先同步实际库存','<p>先把本轮同步到实际库存，再开启下一轮。</p><div class="row"><button class="push" id="cancel">知道了</button></div>');
+ confirmBox('开启下一轮？','本轮归档保留，实际库存保持当前值；下一轮沿用当前账面，从零开始扫码。','开启下一轮',()=>{Store.nextRound(work);save();openRound(work.rounds.at(-1));});
 };
 const chosen=db.find(r=>String(r.id)===new URLSearchParams(location.search).get('round'));if(chosen)openRound(chosen);else render();
 </script></html>
