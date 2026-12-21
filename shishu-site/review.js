@@ -104,7 +104,7 @@ function summaryRows(snap){
     <p>${snap.areas.map(a=>safe(a.label)+' · '+safe(a.status)).join('　')}</p>
     <h3>已确认差异 · ${diff.length} 款</h3><ul class="review-events">${list(diff)}</ul>
     <h3>仍需跟进 · ${incomplete.length} 款</h3><ul class="review-events">${list(incomplete)}</ul>
-    ${snap.unresolved?.length?`<p>未匹配条码 · ${snap.unresolved.length} 条，待核对</p>`:''}`;
+    ${snap.unresolved?.length?`<p>陌生商品条码 · ${snap.unresolved.length} 条，待核对</p>`:''}`;
 }
 function monthlyReport(month){
   const snapshots=archiveList().filter(entry=>archivePeriod(entry.time)===month);

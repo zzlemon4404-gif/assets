@@ -289,7 +289,7 @@ function categoryDropTarget(e){
   const under=document.elementFromPoint(e.clientX,e.clientY);
   const btn=under?.closest('button[data-action="stock-category-filter"],button[data-action="ledger-cat"]');
   if(!btn||!btn.dataset.id)return null; /* 「全部品类」不是归类目标 */
-  return {el:btn,category:btn.dataset.id==='__none__'?'':btn.dataset.id,label:btn.dataset.id==='__none__'?'未分类':btn.dataset.id};
+  return {el:btn,category:btn.dataset.id==='__none__'?'':btn.dataset.id,label:btn.dataset.id==='__none__'?'未填品类':btn.dataset.id};
 }
 function clearCategoryDropMarks(){
   for(const el of document.querySelectorAll('.category-drop-ready'))el.classList.remove('category-drop-ready');
@@ -308,7 +308,7 @@ function assignCategoryByDrag(ids,category,label){
     (stock.productCategories??={})[id]=category;
     product.category=category;
     const cat=stock.catalog?.find(o=>o.id===id);if(cat&&cat!==product)cat.category=category;
-    stock.logs.unshift({id,zone:null,mode:'category',from:before||'未分类',to:label,time:new Date().toISOString()});
+    stock.logs.unshift({id,zone:null,mode:'category',from:before||'未填品类',to:label,time:new Date().toISOString()});
     changed++;
   }
   if(!changed){flash(ids.length>1?'选中的商品已经都在「'+label+'」了':'已经在「'+label+'」了，不用挪');return;}

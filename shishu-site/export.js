@@ -1,6 +1,6 @@
 'use strict';
 /* 按图片 Excel 导出：毛重及后面的列不要，只留货号和门店会员价 */
-const exportHeaders='商品类型|条码/简码|商品名称|库存|门店零售价(元)|平均进货价|售卖方式|系统末级品类|店内末级品类|货号|门店会员价(元)'.split('|');
+const exportHeaders='商品类型|条码/简码|品名|库存|门店零售价(元)|平均进货价|售卖方式|系统末级品类|店内末级品类|款号|门店会员价(元)'.split('|');
 async function writeTable(items,archive){
  const zip=new JSZip(),xml='<?xml version="1.0" encoding="UTF-8"?>',ns='http://schemas.openxmlformats.org/',doc=ns+'officeDocument/2006/relationships',sheet=ns+'spreadsheetml/2006/main';
  const add=(path,s)=>zip.file(path,xml+s);
@@ -16,7 +16,7 @@ async function writeTable(items,archive){
  const kept=o.source?.length>exportHeaders.length?[0,1,2,3,4,5,6,7,8,11,12].map(k=>o.source[k]??''):o.source??[];
  const line=Array.from({length:exportHeaders.length},(_,k)=>kept[k]??'');if(archive)line.unshift(kind);
  line[0]||='标品';line[1]=o.code;line[2]=title;line[3]=qty??'';/* 差异导出库存列为本轮实盘，未盘留空；常规导出为实际库存。 */line[4]=price??'';line[5]=cost??'';line[8]=cat||line[8];line[9]||=o.id||'';if(o.memberPrice!=null)line[10]=o.memberPrice;
- const diff=['相符','盘盈','盘亏'].includes(kind)?qty-exp:null;
+ const diff=kind==='未处理'?null:(qty??0)-(exp??0);
  if(archive)line.push(diff??'待定',diff==null?'待定':+(price*diff).toFixed(2),diff==null?'待定':+(cost*diff).toFixed(2),exp??'—',mark==='特别标注'?'特别标注':'',note);
  rows.push(line)
  });

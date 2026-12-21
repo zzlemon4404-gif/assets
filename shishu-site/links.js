@@ -2,7 +2,8 @@
 function defaultArea(cat){const t=String(cat||'');return /鞋/.test(t)?'shoes':/服装|男装|女装|童装|裤|裙|紧身衣/.test(t)?'apparel':/包/.test(t)?'bags':'racket'}
 function groupOf(value){
  const t=String(value||'');
- return autoCategoryByName(t)||stockCategories().find(c=>c===t)||categories.map(categoryDisplayName).find(c=>t.includes(c))||categoryDisplayName('其他')
+ /* 只归到账面已有的品类，认不出留空待选，不编新品类 */
+ return autoCategoryByName(t)||stockCategories().find(c=>c===t)||stockCategories().find(c=>t.includes(c))||''
 }
 function parseImport(matrix,header,codeCol,qtyCol,name){
  const heads=matrix[header].map(h=>String(h||'').split(/[（(]/)[0].trim());
@@ -14,23 +15,23 @@ function parseImport(matrix,header,codeCol,qtyCol,name){
   const prior=Stock.match(code),title=val('商品名称','品名','商品名')||prior?.name;
   const retail=Number(val('门店零售价','零售价','销售价')??prior?.retail),cost=Number(val('平均进货价','进货价')??prior?.cost);
   const memberRaw=val('门店会员价','会员价');const memberPrice=memberRaw==null||memberRaw===''?(prior?.memberPrice??null):Number(memberRaw);
-  const error=!/^[a-zA-Z0-9._-]{4,40}$/.test(code)||/^9{3,}$/.test(code)?'条码不全或占位码':seen.has(code)?'条码重复':!raw||!Number.isSafeInteger(actual)||actual<0||actual===999?'库存缺失、负数或 999 占位':!title?'缺少商品名称':![retail,cost].every(v=>Number.isFinite(v)&&v>=0)?'请核对零售价和进货价':'';
+  const error=!/^[a-zA-Z0-9._-]{4,40}$/.test(code)||/^9{3,}$/.test(code)?'条码不全或占位码':seen.has(code)?'条码重复':!raw||!Number.isSafeInteger(actual)||actual<0||actual===999?'库存缺失、负数或 999 占位':!title?'缺少品名':![retail,cost].every(v=>Number.isFinite(v)&&v>=0)?'请核对零售价和进货价':'';
   if(error){errors.push('第 '+(header+i+2)+' 行 · '+code+' · '+error);return}
   seen.add(code);
-  /* 按图片 Excel：店内末级品类原样存入并生成品类，不按品名改类；没有才退系统末级/旧品类/按品名猜 */
+  /* 品类跟着账面库存分：店内末级品类原样存入，没有退系统末级/品类列；账面空着就空着，显示未填品类，不按品名猜、不编其他 */
   const storeCategory=val('店内末级品类');
-  const category=(storeCategory||val('系统末级品类','品类')||prior?.category||autoCategoryByName(title)||'其他').trim();
+  const category=(storeCategory||val('系统末级品类','品类')||'').trim();
   const id=prior?.id||'SKU-'+code;
   values[id]=actual;
   /* 毛重及后面的列不要（图片等不存），只留货号和门店会员价 */
   const source=exportHeaders.map(h=>row[heads.indexOf(h.split(/[（(]/)[0])]??'');
-  catalog.push({name:title,code,category,categoryPath:categoryLevels(category),retail,cost,memberPrice:Number.isFinite(memberPrice)&&memberPrice>=0?memberPrice:null,style:val('货号')||prior?.style||'',id,expected:actual,actual,locations:prior?.locations||[defaultArea(category)],source})
+  catalog.push({name:title,code,category,categoryPath:categoryLevels(category),retail,cost,memberPrice:Number.isFinite(memberPrice)&&memberPrice>=0?memberPrice:null,style:val('款号','货号')||'',ledgerNote:val('备注')||'',id,expected:actual,actual,locations:prior?.locations||[defaultArea(category)],source})
  });
  if(!catalog.length&&!errors.length)errors.push('未找到商品');
  return {values,catalog,errors,name}
 }
 function panel(label,html){
- const d=document.createElement('dialog');d.className='aux';d.innerHTML='<div class="screen-head"><h2>'+label+'</h2><button type="button">关闭</button></div>'+html;document.body.append(d);d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal();return d
+ const d=document.createElement('dialog');d.className='aux';d.innerHTML='<div class="dialog-head"><h2>'+label+'</h2><button type="button">关闭</button></div>'+html;document.body.append(d);d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal();return d
 }
 /* 扫码框：说话 / 图片识别填右边字段；陌生商品保存进未分配并留痕 */
 function scanTip(text){const t=$('scan-tip');if(t)t.textContent=text;}
@@ -150,6 +151,7 @@ async function scanPhotoUrl(url){
 function storeSku(){
   const code=missing,f=ensureScanEdit();
   if($('unknown-name'))f.name=$('unknown-name').value;
+  if($('unknown-category'))f.category=$('unknown-category').value;
   if($('unknown-retail'))f.retail=$('unknown-retail').value;
   if($('unknown-cost'))f.cost=$('unknown-cost').value;
   if(!/^[a-zA-Z0-9._-]{1,40}$/.test(code))return flash('请核对条码',true);
@@ -159,9 +161,12 @@ function storeSku(){
     scanTip('请核对品名、件数和零售价（进货价可不填）');return;
   }
   const id='SKU-'+code;
-  const pendingMeta=stock.pending.find(u=>u.code===code)||{};const p={id,code,brand:String(f.brand).trim(),scanName:String(f.name).trim(),
+  const pendingMeta=stock.pending.find(u=>u.code===code)||{};
+  const chosenCategory=f.category||pendingMeta.category||autoCategoryByName(f.name)||'';
+  if(!chosenCategory){scanTip('请先选品类（从账面品类里选），补完名字品类价格才是新补录');$('unknown-category')?.focus();return;}
+  const p={id,code,brand:String(f.brand).trim(),scanName:String(f.name).trim(),style:'',
     name:[f.brand,f.name].map(v=>String(v||'').trim()).filter(Boolean).join(' '),
-    retail,cost,expected:null,category:pendingMeta.category||autoCategoryByName(f.name)||f.category,locations:[defaultArea(pendingMeta.category||autoCategoryByName(f.name)||f.category)]};
+    retail,cost,expected:null,category:chosenCategory,locations:[defaultArea(chosenCategory)]};
   const prev=stock.pending.find(u=>u.code===code)?.qty||0;
   if(n>99999){scanTip('件数超出范围，请核对');return;}
   stock.pending=stock.pending.filter(u=>u.code!==code);
@@ -171,7 +176,7 @@ function storeSku(){
   stock.logs.unshift({id,mode:'note',from:'陌生商品建档',to:p.name+' · '+code+' · 零售 '+retail+' · 进货 '+(cost??'未填'),time:new Date().toISOString()});
   for(const row of stock.scanRows??[])if(row.code===code&&row.unknown){row.name=p.name;row.category=p.category;row.note=pendingMeta.note||row.note||'';row.unknown=false;row.book=null;}
   missing='';resetScanEdit();save();renderScanner();renderFloor();focus('barcode');
-  flash('已建档并计入未分配，缺少实际库存记录，保留未匹配');
+  flash('已补录为真实商品「'+p.name+'」，标签新补录，已计入本轮，差异页按陌生商品列出');
 }
 function quickCreate(auto=false){
   if(auto)scanTalk();
