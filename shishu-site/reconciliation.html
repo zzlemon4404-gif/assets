@@ -246,8 +246,8 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 .more-settings>summary{border-color:#d8d8d8!important;color:#333333!important}
 .more-settings-panel{background:#ffffff!important;border-color:#e2e2e2!important}
 .more-settings-panel small{color:#6f6f6f!important}
-</style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=6"><link rel="stylesheet" href="unify.css?v=9"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
-<div id="desktop"><header><strong><i>◈</i>拾数盘点</strong><nav aria-label="页面"><a href="./index.html#floor">卖场工作台</a><a href="./index.html#scan">扫码录入</a><a href="./index.html#inventory">实际库存</a><a href="./index.html#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./index.html#records">盘点记录</a></nav><div class="push gold money-text"><span>零售总货值 <b id="moneyRetail">—</b></span><span>进货总价 <b id="moneyCost">—</b></span><span>盈亏 <b id="moneyProfit">待定</b></span></div></header>
+</style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=6"><link rel="stylesheet" href="unify.css?v=10"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
+<div id="desktop"><header><strong><i>◈</i>拾数盘点</strong><nav aria-label="页面"><a href="./index.html#floor">卖场工作台</a><a href="./index.html#scan">扫码录入</a><a href="./index.html#inventory">实际库存</a><a href="./index.html#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./index.html#records">盘点记录</a></nav></header>
 <main><div class="row"><h1>差异对账</h1><span class="live">扫码自动更新</span><div class="push muted"><span id="sourceLabel">模拟数据</span>　<button data-export>导出差异 Excel (.xlsx)</button><button id="scope"></button> <button id="events">操作流水</button> <button id="history">本轮与历史</button> <button id="scan">扫码录入（F2）</button></div></div>
 <div class="row stats"><span>扫描次数<b>0</b></span><span title="仅统计有账面数量的商品">账面<b>0</b>件</span><span title="含未匹配商品；未盘商品不计入"><span id="recordedLabel">实盘</span><b>0</b>件</span><span>差异<b id="statDiff">0</b>件</span><span>差异项<b id="statDiffItems">0</b>项</span><span class="push">未盘不计入差异　·　差异金额按零售价</span></div>
 <div class="filters"><span>全部</span><span>盘盈</span><span>盘亏</span><span>漏扫</span><span>未匹配</span></div>
@@ -275,9 +275,6 @@ function sync(){
  const list=round.items,known=list.filter(o=>o.r[3]!=null),seen=known.filter(o=>o.r[4]!=null);
  rows=list.filter(o=>o.r[0]!=='相符');
  const sum=(a,f)=>a.reduce((v,o)=>v+f(o.r),0),pending=rows.some(o=>['漏扫','未匹配'].includes(o.r[0]));
- const delta=sum(known,r=>((r[4]??r[3])-r[3])*(r[5]||0)),fmt=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
- $('#moneyRetail').textContent=fmt(sum(known,r=>r[3]*(r[5]||0)));$('#moneyCost').textContent=fmt(sum(known,r=>r[3]*(r[6]||0)));
- const profit=$('#moneyProfit');profit.textContent=pending?'待定':(delta>0?'+':'')+fmt(delta);profit.style.color=pending||!delta?'#808080':delta<0?'#555555':'#636363';
  $('#recordedLabel').textContent='实盘';
  document.querySelector('#head').children[5].textContent='实盘';
  const stats=document.querySelectorAll('.stats b');const bookQty=sum(known,r=>r[3]??0),actualQty=sum(list,r=>r[4]??0);
@@ -291,7 +288,7 @@ function sync(){
  $('#scan').hidden=locked;$('#void').hidden=!(round===db.at(-1)&&round.end);
  $('#scope').textContent=allLines?'只看异常':'完整盘点表';
  $('.end').textContent=locked?'返回最新一轮':round.end?'已结束 · 继续扫码':'结束本轮盘点';
- $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在漏扫或未匹配项 · 盈亏待定':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　不锁定，随时可继续扫码':'数量相符后移出异常清单')+'　｜　数据仅保存在本机浏览器';
+ $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在漏扫或未匹配项':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　不锁定，随时可继续扫码':'数量相符后移出异常清单')+'　｜　数据仅保存在本机浏览器';
 }
 function encode(code){
  const ids=[104,...Array.from(code,c=>c.charCodeAt(0)-32)];
@@ -386,7 +383,7 @@ $('#void').onclick=()=>confirmBox('作废并重开？','原记录保留并标记
 $('.end').onclick=()=>{
  if(locked)return openRound(db.at(-1));
  if(round.end)return goMain('scan');
- confirmBox('结束本轮盘点？',($('#moneyProfit').textContent==='待定'?'本轮盈亏仍为待定。':'')+'确认后保存完整表，不锁定，之后随时能继续扫码。','确认结束',()=>{round.end=stamp();round.endedAt=round.end;log('结束盘点 · 保存完整快照（不锁定）');openRound(round)})
+ confirmBox('结束本轮盘点？','确认后保存完整表，不锁定，之后随时能继续扫码。','确认结束',()=>{round.end=stamp();round.endedAt=round.end;log('结束盘点 · 保存完整快照（不锁定）');openRound(round)})
 };
 const chosen=db.find(r=>String(r.id)===new URLSearchParams(location.search).get('round'));if(chosen)openRound(chosen);else render();
 </script></html>

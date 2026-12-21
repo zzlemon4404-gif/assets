@@ -348,3 +348,13 @@ html.embedded-reconciliation #desktop main{padding:0!important}
 #desktop tr.special-row td{background:#fdecec!important}
 #desktop tr.special-row td:first-child{box-shadow:inset 3px 0 0 #c00000}
 .special-on{color:#c00000;font-weight:700;white-space:nowrap}
+
+/* 顶栏金额全删：六页统一白栏只留品牌、黑栏导航，不留空位 */
+#coins,#desktop>header .money-text{display:none!important}
+body>.bar{grid-template-areas:"brand brand brand brand" "nav search last progress"!important}
+#desktop>header{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"brand" "nav"!important}
+@media(max-width:1150px){body>.bar{grid-template-areas:"brand brand" "nav nav" "search last"!important}}
+@media(max-width:720px){
+ body>.bar{grid-template-rows:48px 48px 44px!important;grid-template-areas:"brand brand" "nav nav" "search last"!important;background:linear-gradient(to bottom,#fff 0 48px,#111 48px 100%)!important}
+ #desktop>header{grid-template-rows:48px 48px!important;grid-template-areas:"brand" "nav"!important;height:96px!important;background:linear-gradient(to bottom,#fff 0 48px,#111 48px 100%)!important}
+}

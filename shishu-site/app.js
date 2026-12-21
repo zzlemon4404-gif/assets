@@ -22,12 +22,8 @@ function paintBalance(){
    const source=stock.ledger?.name;
    context.innerHTML=`<span>盘点任务：<b>第 ${safe(r.id)} 轮</b></span><span>数据来源：<b title="${safe(source||'模拟数据')}">${source?'本机导入':'模拟数据'}</b></span>`;
  }
- const value=known.reduce((v,o)=>v+o.r[3]*(o.r[5]||0),0),diff=known.reduce((v,o)=>v+((o.r[4]??o.r[3])-o.r[3])*(o.r[5]||0),0);
  const progress=document.getElementById('roundProgress');
  if(progress){const n=known.filter(o=>o.r[4]!=null).length;progress.innerHTML='<progress max="'+known.length+'" value="'+n+'"></progress> 已录 '+n+' / '+known.length+' 款'}
- const partial=list.some(o=>['未匹配','漏扫'].includes(o.r[0]));
- const costValue=known.reduce((v,o)=>v+o.r[3]*(o.r[6]||0),0),fmtMoney=n=>n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
- $('coins').innerHTML='<span>零售总货值 <b>'+fmtMoney(value)+'</b></span><span>进货总价 <b>'+fmtMoney(costValue)+'</b></span><span>盈亏 <b style="color:'+(partial?'#808080':diff<0?'#555555':'#636363')+'">'+(partial?'待定':(diff>0?'+':'')+fmtMoney(diff))+'</b></span>';
 }
 paintBalance();if(!stock.revision)Store.write(stock);
 const shelves=Object.keys(zones).filter(id=>id!=='checkout');
