@@ -27,7 +27,8 @@ const Store=(()=>{
   for(const rd of s.rounds)for(const o of rd.items||[]){const e=o.r[3],a=o.r[4];o.r[0]=e==null?'陌生商品':a===null?(o.r[2]==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';o.r[8]=(o.r[8]&&o.r[8]!=='未标记')?'特别标注':'';o.done=''}if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s
  }
  function start(s){
-  s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结账面 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
+  const nextId=s.rounds.reduce((m,r)=>Math.max(m,Number(r.id)||0),0)+1;
+  s.rounds.push({id:nextId,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结账面 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
   /* 示例模式预置本轮实盘（真实导入仍从 0 起扫）：示例 counts/unassigned 只作为这一轮的已录实盘，
      不把实际库存页/2.5D 的 counts 当成滚动实盘；写进 scanCounts 后扫码累计从预置数+1 起。 */
   if(!s.ledger){
@@ -40,7 +41,8 @@ const Store=(()=>{
  }
  function restart(s,ledger){
   const priorActual=s.ledger?s.counts:null, priorUnassigned=s.ledger?s.unassigned:null;
-  const r=s.rounds.at(-1);if(!r.end){r.end=now();r.endedAt=r.endedAt||r.end;r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
+  const r=s.rounds.at(-1);
+  if(r&&!r.archived){if(!r.end){r.end=now();r.endedAt=r.endedAt||r.end;}r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
   if(ledger){s.catalog=structuredClone(ledger.catalog);s.ledger={name:ledger.name,time:ledger.time,values:ledger.values};s.originalLedger=structuredClone({name:ledger.name,time:ledger.time,catalog:ledger.catalog,values:ledger.values});s.ledgerHistory=[ledger,...(s.ledgerHistory||[])];bind(s)}
   s.scanRows=[];s.counts={};s.unassigned={};
   if(ledger)for(const p of s.catalog){

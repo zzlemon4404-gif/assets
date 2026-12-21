@@ -17,8 +17,9 @@ async function writeTable(items,archive){
  const line=Array.from({length:exportHeaders.length},(_,k)=>kept[k]??'');if(archive)line.unshift(kind);
  const off=archive?1:0;/* 差异导出首列多了「类型」，后面所有列整体右移一位 */
  line[off]||='标品';line[off+1]=o.code;line[off+2]=title;line[off+3]=qty??'';/* 差异导出库存列为本轮实盘，未盘留空；常规导出为实际库存。 */line[off+4]=price??'';line[off+5]=cost??'';line[off+8]=cat||line[off+8];/* 款号没有就留空，不用内部 SKU ID 顶替，避免被当成真实款号 */if(o.memberPrice!=null)line[off+10]=o.memberPrice;
- /* 未盘（库存列留空）或账面缺失时差异待定；缺零售价/进货价时金额待定，不冒充 0.00 */
- const diff=(kind==='未处理'||qty==null||exp==null)?null:qty-exp;
+ /* 未盘或服务项未处理时差异待定；缺零售价/进货价时金额待定，不冒充 0.00 */
+ /* 未盘或服务项未处理时差异待定；陌生商品账面无但实盘数量已知，差异按实盘数 */
+ const diff=(kind==='未处理'||qty==null)?null:qty-(exp??0);
  if(archive)line.push(diff??'待定',diff==null?'待定':(price==null?'待定':+(price*diff).toFixed(2)),diff==null?'待定':(cost==null?'待定':+(cost*diff).toFixed(2)),exp??'—',mark==='特别标注'?'特别标注':'',note);
  rows.push(line)
  });
