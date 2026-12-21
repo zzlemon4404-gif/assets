@@ -226,10 +226,11 @@ function inventoryRow(r,index,first){
   const chart=r.diff!==null?comparisonBar(r.expected,r.at):`<span class="muted">${r.at===null?'未盘':r.p?'待定':'—'}</span>`;
   return `<tr data-stock-row="${safe(r.key)}" ${r.p?`data-sku="${safe(r.key)}" data-category-drag`:''} aria-expanded="${open}" tabindex="${open||first?0:-1}" class="${open?'selected-row':''}">
     <td class="stock-check"><span class="stock-row-number" aria-hidden="true">${index}</span>${r.p?`<input type="checkbox" data-pick="${safe(r.key)}" aria-label="选中 ${safe(r.name)}" ${checkedStock.has(r.key)?'checked':''}>`:''}</td>
+    <td class="code barcode-cell"><figure class="table-barcode">${barcodeFigure(r.code)}</figure></td>
     <td class="stock-name" title="${safe(r.name)}">${r.p?productNameEditor(r.p):safe(r.name)}<div class="stock-mobile-data"><span>${r.p?safe(r.key)+' · ':''}${safe(r.code)}</span>
       <span>${safe(r.place)} · 账面库存 ${num(r.expected)} · ${r.partial?'已录':'实际库存'} ${r.at===null?'未盘':num(r.at)} · 差异 ${diff}</span>
       </div></td>
-    <td class="code stock-desktop" title="${safe(r.p?.style||r.key)}">${r.p?safe(r.p.style||r.key):'—'}</td><td class="code stock-desktop barcode-cell"><figure class="table-barcode">${barcodeFigure(r.code)}</figure></td>
+    <td class="code stock-desktop" title="${safe(r.p?.style||r.key)}">${r.p?safe(r.p.style||r.key):'—'}</td>
     <td class="stock-desktop" title="${safe(categoryPathText(r.category))}">${safe(r.category||'—')}</td><td class="stock-desktop" title="${safe(r.place)}">${safe(r.place)}</td>
     <td class="num stock-desktop">${num(r.expected)}</td><td class="num stock-desktop">${actual}</td>
     <td class="num stock-desktop">${diff}</td><td class="stock-desktop stock-state-cell"><button type="button" class="stock-state" data-state="${state}" data-action="stock-state-filter" data-id="${state}" title="只看${state}">${state}</button></td>
@@ -330,8 +331,8 @@ function renderInventory(){
     </div>
     <div id="selection-tools">${inventoryActionBar()}</div>
     <div class="table-wrap stock-table ${stockShowMoney?'show-money':''}" role="region" aria-label="实际库存列表" tabindex="0"><table id="stock-grid"><thead><tr>
-      <th class="stock-check"><input type="checkbox" data-pick-all aria-label="选择当前列表全部商品"></th><th>商品名称</th>
-      ${['款号','条码','品类','货位','账面库存','实际库存','差异','状态'].map((t,i)=>`<th class="stock-desktop ${i>=4&&i<=6?'num':''}">${t}</th>`).join('')}<th>操作</th>
+      <th class="stock-check"><input type="checkbox" data-pick-all aria-label="选择当前列表全部商品"></th><th>条码</th><th>商品名称</th>
+      ${['款号','品类','货位','账面库存','实际库存','差异','状态'].map((t,i)=>`<th class="stock-desktop ${i>=3&&i<=5?'num':''}">${t}</th>`).join('')}<th>操作</th>
       <th class="num stock-extra">零售价</th><th class="num stock-extra">门店会员价</th><th class="num stock-extra">进货价</th><th class="num stock-extra">实际库存金额</th><th class="stock-extra">盘点对比</th></tr></thead>
       <tbody>${visible.map((row,i)=>inventoryRow(row,start+i+1,i===0&&!activeStockRow)).join('')||`<tr><td colspan="${stockShowMoney?16:11}" class="empty">当前筛选下没有商品</td></tr>`}</tbody></table></div>
     ${inventoryPager(rows.length,start,start+visible.length,pageCount)}

@@ -442,7 +442,7 @@ function renderDetails(){
       <button class="primary">确认修改</button>${btn('取消','cancel-edit')}</form>`;
     return `<tr data-sku="${p.id}" class="${selectedItem===p.id?'selected-row':''}">
       <td class="stock-check"><input type="checkbox" data-pick="${p.id}" aria-label="选中 ${safe(p.name)}" ${edit?'disabled':''}></td>
-      <td>${btn(p.name,'choose-row',p.id,'product-link')}<small class="meta">${p.id} · ${safe(p.code)}</small>${priceTag(p,totals(stock,p).amount)}</td>
+      <td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td><td>${btn(p.name,'choose-row',p.id,'product-link')}<small class="meta">${p.id} · ${safe(p.code)}</small>${priceTag(p,totals(stock,p).amount)}</td>
       <td class="num">${expected===null?'—':number(expected)}</td>
       <td class="num">${edit===p.id?entry:number(n)}</td>
       <td class="num ${expected===null||n===null?'muted':''}">${diff}</td></tr>`;
@@ -451,7 +451,7 @@ function renderDetails(){
     <small class="drag-tip">拖动左列框选 · 拖商品行移货</small></div>${btn('关闭','close-detail')}</div>
     <div class="dialog-body"><div class="table-wrap"><table id="area-grid">
     <thead><tr><th class="stock-check"><input type="checkbox" data-pick-all aria-label="选择本区全部商品"></th>
-    <th>商品</th><th class="num">本区实际库存</th><th class="num">本区账面库存</th><th class="num">本区差异</th></tr></thead>
+    <th>条码</th><th>商品</th><th class="num">本区实际库存</th><th class="num">本区账面库存</th><th class="num">本区差异</th></tr></thead>
     <tbody>${rows}</tbody></table></div></div>
     <div class="dialog-actions" id="area-actions">${areaActions()}</div>`);
   refreshSelection('area',false);
@@ -510,7 +510,7 @@ function renderRecords(){
   const visibleLogs=recordModeFilter?mergedLogs.filter(r=>r.mode===recordModeFilter):mergedLogs;
   $('records').innerHTML=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1>${btn('返回','records-back')}</div><div class="roundList">${stock.rounds.slice().reverse().map(r=>`<a href="./reconciliation.html?round=${r.id}">${(r.end||r.start).slice(0,10)} 盘点差异信息 · 第 ${r.id} 轮　${r.voided?'已作废':r.archived?'已归档':r.end?'已结束 · 可继续扫码':'进行中'}　${r.items.filter(o=>o.done).length} 项已审</a>`).join('')}</div><h2>操作记录</h2>`+
     `<form id="records-search-form" class="records-search records-toolbar" role="search"><select id="record-zone" aria-label="按货位筛选"><option value="">全部货位</option>${[...shelves,'island','pending'].map(id=>`<option value="${id}" ${recordZone===id?'selected':''}>${name(id)}</option>`).join('')}</select>${recordItem?`<span>${recordItem}</span>${btn('清除商品筛选','clear-record')}`:''}<label for="records-search-text">商品或条码</label><input id="records-search-text" type="search" value="${safe(recordSearch)}" placeholder="名称、款号或条码"><label for="records-date">日期</label><input id="records-date" type="date" value="${safe(recordDate)}"><button type="submit">查询</button>${btn('清除条件','records-clear-filters')}</form>`+
-    (visibleLogs.length?`<div class="table-wrap records-table"><table><thead><tr><th>时间</th><th>商品</th><th>操作类型</th><th>操作详情</th><th>货位</th></tr></thead><tbody>${visibleLogs.map(r=>`<tr><td>${date.format(new Date(r.time))}</td><td>${item(r.id)?title(item(r.id)):`<span>${safe(r.code??'未匹配条码')}</span>`}<figure class="table-barcode">${barcodeFigure(r.code||item(r.id)?.code||'')}</figure></td><td><button type="button" class="flag record-flag" data-action="record-mode" data-id="${safe(r.mode)}" aria-pressed="${recordModeFilter===r.mode}" title="只看这类操作，再点取消">${safe(operations[r.mode]||r.mode)}${r._merged?' ×'+r._merged:''}</button></td><td>${safe(operationText(r))}</td><td>${(()=>{const z=recordZonesOf(r)[0];return shelves.includes(z)&&r.id?`${safe(name(z))} ${btn('定位到货架','locate-zone',`${r.id}|${z}`)}`:safe(name(z))})()}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">当前范围暂无操作记录</p>')+
+    (visibleLogs.length?`<div class="table-wrap records-table"><table><thead><tr><th>条码</th><th>商品</th><th>时间</th><th>操作类型</th><th>操作详情</th><th>货位</th></tr></thead><tbody>${visibleLogs.map(r=>`<tr><td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(r.code||item(r.id)?.code||'')}</figure></td><td>${item(r.id)?title(item(r.id)):`<span>${safe(r.code??'未匹配条码')}</span>`}</td><td>${date.format(new Date(r.time))}</td><td><button type="button" class="flag record-flag" data-action="record-mode" data-id="${safe(r.mode)}" aria-pressed="${recordModeFilter===r.mode}" title="只看这类操作，再点取消">${safe(operations[r.mode]||r.mode)}${r._merged?' ×'+r._merged:''}</button></td><td>${safe(operationText(r))}</td><td>${(()=>{const z=recordZonesOf(r)[0];return shelves.includes(z)&&r.id?`${safe(name(z))} ${btn('定位到货架','locate-zone',`${r.id}|${z}`)}`:safe(name(z))})()}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">当前范围暂无操作记录</p>')+
     `<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空，回到模拟初始数据','clear-all','','clear-all-btn')}</div></details>`;
 }
 

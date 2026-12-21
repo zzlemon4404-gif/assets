@@ -53,10 +53,10 @@ function showLedgerOriginal(){
     ${ledgerCategoryButtons(all,ledgerOriginalCat,'ledger-original-cat',getCategory,false)}
     <p class="muted">共 ${rows.length} 款　账面库存 ${qty} 件　零售金额 ${Store.cash(amount)}</p>
     <div class="table-wrap stock-table ledger-table"><table><thead><tr>
-      <th>品名</th><th>条码</th><th>款号</th><th>品类</th><th class="num">账面库存</th><th class="num">零售价</th><th class="num">门店会员价</th><th class="num">进货价</th><th class="num">零售金额</th>
+      <th>条码</th><th>品名</th><th>款号</th><th>品类</th><th class="num">账面库存</th><th class="num">零售价</th><th class="num">门店会员价</th><th class="num">进货价</th><th class="num">零售金额</th>
     </tr></thead><tbody>${rows.map(p=>{const actual=p.actual??p.expected;return `<tr>
-      <td class="product-name-cell"><strong>${safe(p.name)}</strong></td>
       <td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
+      <td class="product-name-cell"><strong>${safe(p.name)}</strong></td>
       <td class="code">${safe(p.style||p.id)}</td><td>${safe(p.category?categoryPathText(p.category):'未分类')}</td>
       <td class="num">${actual==null?'未盘':num(actual)}</td>
       <td class="num">${Store.cash(p.retail)}</td><td class="num">${Store.cash(p.memberPrice??null)}</td><td class="num">${Store.cash(p.cost)}</td>
@@ -259,11 +259,11 @@ function ledgerFilterRow(){
 }
 
 function ledgerTable(headers,rows){
-  return `<div class="table-wrap stock-table ledger-table"><table><thead><tr><th>品名</th><th>款号 / 条码</th>
+  return `<div class="table-wrap stock-table ledger-table"><table><thead><tr><th>条码</th><th>品名</th>
     ${headers.map(h=>`<th class="num">${h}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(({p,cells})=>`<tr data-ledger-sku="${p.id}" data-sku="${p.id}" data-category-drag title="拖到上方品类按钮归类">
-      <td>${productNameEditor(p)}<small class="meta digits">${safe(p.code)}</small></td>
-      <td class="code">${p.id}<figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
+      <td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
+      <td>${productNameEditor(p)}<small class="meta digits">${safe(p.style||p.id)}</small></td>
       ${cells.map((cell,i)=>`<td class="num" data-label="${headers[i]}">${cell}</td>`).join('')}</tr>`).join('')||
     `<tr><td colspan="${headers.length+2}" class="empty">当前筛选下没有商品</td></tr>`}</tbody></table></div>`;
 }
@@ -306,10 +306,10 @@ function ledgerImportedStock(matches){
   const source=stock.ledger?.name?('导入文件：'+safe(stock.ledger.name)):'模拟数据（导入 Excel 后这里显示导入的账面库存）';
   return `<p class="muted">${source}　共 ${rows.length} 款　账面库存 ${qty} 件　零售金额 ${Store.cash(amount)}</p>
   <div class="table-wrap stock-table ledger-table"><table><thead><tr>
-    <th>品名</th><th>条码</th><th>款号</th><th>品类</th><th class="num">账面库存</th><th class="num">零售价</th><th class="num">门店会员价</th><th class="num">进货价</th><th class="num">零售金额</th>${ledgerEditable()?'<th>操作</th>':''}
+    <th>条码</th><th>品名</th><th>款号</th><th>品类</th><th class="num">账面库存</th><th class="num">零售价</th><th class="num">门店会员价</th><th class="num">进货价</th><th class="num">零售金额</th>${ledgerEditable()?'<th>操作</th>':''}
   </tr></thead><tbody>${rows.map(({p,actual,retail,cost,memberPrice})=>`<tr data-ledger-sku="${p.id}" data-sku="${p.id}" data-category-drag title="拖到上方品类按钮归类">
-    <td class="product-name-cell">${productNameEditor(p)}</td>
     <td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
+    <td class="product-name-cell">${productNameEditor(p)}</td>
     <td class="code">${safe(p.style||p.id)}</td><td>${safe(productCategory(p)?categoryPathText(productCategory(p)):'未分类')}</td>
     <td class="num">${actual===null?'未盘':num(actual)}</td>
     <td class="num">${Store.cash(retail)}</td><td class="num">${Store.cash(memberPrice)}</td><td class="num">${Store.cash(cost)}</td>
@@ -363,7 +363,7 @@ function renderLedger(){
     preview='<section class="ledger-review"><h2>导入预览 · '+safe(ledgerReview.name)+'</h2><p>'+a.length+' 款　账面库存 '+actQty+' 件　按账面库存算零售金额 '+Store.cash(actRetail)+'　按账面库存算进货金额 '+Store.cash(actCost)+'　（实际库存 '+bookQty+' 件，金额不在这里混算）　导入数量记为账面库存，差异页与本轮实盘对比；已有商品实际库存保留，新商品实际库存暂按导入数。'+(skipped?'异常 '+skipped+' 行跳过，其余照常导入。':'')+'</p>'+
     (skipped?'<details class="import-errors"><summary>异常 '+skipped+' 行，已跳过（点开看明细）</summary>'+ledgerReview.errors.map(e=>'<p>跳过 · '+safe(e)+'</p>').join('')+'</details>':'')+
     '<div class="actions">'+(a.length?'<button type="button" class="primary" data-action="ledger-confirm" '+(editable?'':'disabled title="仅查看不能导入，切到可更改"')+'>'+(skipped?'跳过异常行，确认导入其余':'确认导入')+'</button>':'')+btn('取消','ledger-cancel')+'</div>'+
-    '<div class="table-wrap"><table><thead><tr><th>品名 / 条码</th><th>品类</th><th>实际库存</th><th>账面库存</th><th>零售价</th><th>门店会员价</th><th>进货价</th></tr></thead><tbody>'+a.map(p=>'<tr><td>'+safe(p.name)+'<figure class="table-barcode">'+barcodeFigure(p.code)+'</figure></td><td>'+safe(categoryPathText(p.category))+'</td><td>'+(totals(stock,p).amount??p.actual??'—')+'</td><td>'+p.expected+'</td><td>'+Store.cash(p.retail)+'</td><td>'+Store.cash(p.memberPrice??null)+'</td><td>'+Store.cash(p.cost)+'</td></tr>').join('')+'</tbody></table></div></section>';
+    '<div class="table-wrap"><table><thead><tr><th>条码</th><th>品名</th><th>品类</th><th>实际库存</th><th>账面库存</th><th>零售价</th><th>门店会员价</th><th>进货价</th></tr></thead><tbody>'+a.map(p=>'<tr><td><figure class="table-barcode">'+barcodeFigure(p.code)+'</figure></td><td>'+safe(p.name)+'</td><td>'+safe(categoryPathText(p.category))+'</td><td>'+(totals(stock,p).amount??p.actual??'—')+'</td><td>'+p.expected+'</td><td>'+Store.cash(p.retail)+'</td><td>'+Store.cash(p.memberPrice??null)+'</td><td>'+Store.cash(p.cost)+'</td></tr>').join('')+'</tbody></table></div></section>';
   }
   $('ledger').innerHTML=heading+
     (ledgerNotice?`<p role="status" class="callout">${safe(ledgerNotice)}</p>`:'')+
