@@ -24,6 +24,7 @@ function ledgerCategoryOptions(list,getCategory,includeAll=true){
   const order=stockCategories();
   return present.sort((a,b)=>(a==='__none__'?1e9:order.indexOf(a)<0?1e8:order.indexOf(a))-(b==='__none__'?1e9:order.indexOf(b)<0?1e8:order.indexOf(b)));
 }
+function categoryTop(p){return topCategory(productCategory(p))||'未填品类';}
 function ledgerCategoryButtons(list,current,action,getCategory=p=>topCategory(productCategory(p))==='未填品类'?'__none__':topCategory(productCategory(p)),includeAll=true){
   const options=ledgerCategoryOptions(list,getCategory,includeAll);
   const buttons=['',...options].map(c=>{
@@ -67,23 +68,23 @@ function showLedgerOriginal(){
 function ledgerCategoryError(value,except=''){
   if(!value)return '请输入品类名称。';
   if(value.length>16)return '品类名称最多 16 个字。';
-  if(stockCategories().some(c=>c!==except&&c===value))return '这个品类已经有了。';
+  const exists=[...new Set([...topCategories(),...stockCategories(),...(stock.customCategories??[])])];
+  if(exists.some(c=>c!==except&&c===value))return '这个品类已经有了。';
   return '';
 }
 function showLedgerCategoryManager(){
   if(!requireLedgerEdit())return;
   const custom=stock.customCategories??[];
-  const present=[...new Set(products.map(p=>productCategory(p)).filter(Boolean))];
-  const all=[...new Set([...stockCategories(),...present])];
-  openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">管理品类</h1>${btn('关闭','close-detail')}</div>
+  const present=[...new Set(products.map(categoryTop))];
+  const all=[...new Set([...topCategories(),...present])].filter(Boolean);
+  openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">管理一级品类</h1>${btn('关闭','close-detail')}</div>
     <div class="dialog-body ledger-category-manager">
-    <p class="muted">所有品类都能改名和删除：改名后该品类商品一起改；按「删除品类及物品」并两次确认后，该品类和里面的物品全部消失，不能撤销。商品也可按品名关键词自动归类（球拍、羽毛球线、鞋、服装、袜子手胶等配件）。</p>
-    <div class="custom-cat-add">${btn('按品名自动归类全部商品','ledger-cat-auto','','primary')}</div>
+    <p class="muted">这里只管理六个一级品类；二级分类在每条商品的「改信息」里选。改名后该一级下的商品一起改，二级保留；按「删除品类及物品」并两次确认后，该一级和里面全部物品消失，不能撤销。服务项、未填品类是系统保留，不能改名或删除。</p>
     <div class="custom-cat-add"><label>新品类<input id="ledger-new-cat" maxlength="16" placeholder="比如：训练用品"></label>${btn('添加品类','ledger-cat-add-submit','','primary')}</div>
-    ${all.length?all.map(c=>{const n=products.filter(p=>productCategory(p)===c).length;const isCustom=custom.includes(c);return `<div class="custom-cat-row" data-cat="${safe(c)}">
-      <input value="${safe(c)}" maxlength="16" aria-label="品类名称">${btn('改名','ledger-cat-rename',c)}
+    ${all.length?all.map(c=>{const n=products.filter(p=>categoryTop(p)===c).length;const fixed=c==='服务项'||c==='未填品类';return `<div class="custom-cat-row" data-cat="${safe(c)}">
+      <input value="${safe(c)}" maxlength="16" aria-label="一级品类名称">${fixed?'<span class="muted">系统保留</span>':btn('改名','ledger-cat-rename',c)}
       <span class="muted">${n} 款物品</span>
-      ${btn('删除品类及物品','ledger-cat-delete',c,'danger-outline')}</div>`}).join('')
+      ${fixed?'':btn('删除品类及物品','ledger-cat-delete',c,'danger-outline')}</div>`}).join('')
       :'<p class="muted">没有品类了。</p>'}
     <p id="ledger-cat-error" class="warn" role="alert"></p></div>`);
   focus('ledger-new-cat');
@@ -101,6 +102,7 @@ function addLedgerCategory(){
 }
 function renameLedgerCategory(oldName){
   if(!requireLedgerEdit())return;
+  if(oldName==='服务项'||oldName==='未填品类'){flash(oldName+'是系统保留的一级品类，不能改名。',true);return;}
   const row=[...document.querySelectorAll('.custom-cat-row')].find(el=>el.dataset.cat===oldName);
   const value=row?.querySelector('input')?.value.trim()||'';
   if(value===oldName){flash('品类名称没变');return;}
@@ -108,15 +110,19 @@ function renameLedgerCategory(oldName){
   if(error){$('ledger-cat-error').textContent=error;return;}
   stock.deletedCategories=(stock.deletedCategories??[]).filter(c=>c!==value);
   const renames=stock.categoryRenames??={};
-  const base=Object.keys(renames).find(k=>renames[k]===oldName)||(categories.includes(oldName)?oldName:null);
-  if(base){if(value===base)delete renames[base];else renames[base]=value;}
+  for(const k of Object.keys(renames))if(k===oldName||renames[k]===oldName)delete renames[k];
   stock.customCategories=(stock.customCategories??[]).map(c=>c===oldName?value:c);
-  for(const id of Object.keys(stock.productCategories??{}))if(stock.productCategories[id]===oldName)stock.productCategories[id]=value;
-  for(const p of products)if(p.category===oldName)p.category=value;
+  for(const p of products){
+    if(categoryTop(p)!==oldName)continue;
+    const raw=productCategory(p),sub=subCategoryOf(raw,p.name);
+    const next=value+(sub&&sub!=='未细分'?'/'+sub:'');
+    p.category=next;
+    if(stock.productCategories&&Object.hasOwn(stock.productCategories,p.id))stock.productCategories[p.id]=next;
+  }
   if(ledgerCat===oldName)ledgerCat=value;
   if(typeof categoryFilter!=='undefined'&&categoryFilter===oldName)categoryFilter=value;
   stock.logs.unshift({id:'',zone:null,mode:'category',from:oldName,to:value,time:new Date().toISOString()});
-  save();renderLedger();showLedgerCategoryManager();flash('品类已改名：'+oldName+' → '+value);
+  save();renderLedger();showLedgerCategoryManager();flash('一级品类已改名：'+oldName+' → '+value+'，二级保留');
 }
 function autoClassifyAllProducts(){
   if(!requireLedgerEdit())return;
@@ -132,7 +138,8 @@ function autoClassifyAllProducts(){
 }
 function deleteLedgerCategory(nameToDelete){
   if(!requireLedgerEdit())return;
-  const victims=products.filter(p=>productCategory(p)===nameToDelete);
+  if(nameToDelete==='服务项'||nameToDelete==='未填品类'){flash(nameToDelete+'是系统保留的一级品类，不能删除。',true);return;}
+  const victims=products.filter(p=>categoryTop(p)===nameToDelete);
   if(!window.confirm('删除品类「'+nameToDelete+'」？里面 '+victims.length+' 款物品会全部消失。'))return;
   if(!window.confirm('再确认一次：真的删除「'+nameToDelete+'」和里面 '+victims.length+' 款物品吗？删了不能撤销。'))return;
   const ids=new Set(victims.map(p=>p.id)),codes=new Set(victims.map(p=>p.code));
