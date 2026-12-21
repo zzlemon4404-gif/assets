@@ -21,7 +21,7 @@ function paintBalance(){
  if(progress){const n=known.filter(o=>o.r[4]!=null).length;progress.innerHTML='<progress max="'+known.length+'" value="'+n+'"></progress> 已录 '+n+' / '+known.length+' 款'}
  const partial=list.some(o=>['未匹配','待核','漏扫'].includes(o.r[0]));
  const costValue=known.reduce((v,o)=>v+o.r[3]*(o.r[6]||0),0),fmtMoney=n=>n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
- $('coins').innerHTML='<span>零售总货值 <b>'+fmtMoney(value)+'</b></span><span>进货总价 <b>'+fmtMoney(costValue)+'</b></span><span>盈亏 <b style="color:'+(partial?'#b7791f':diff<0?'#c0392b':'#1f7a4d')+'">'+(partial?'待定':(diff>0?'+':'')+fmtMoney(diff))+'</b></span>';
+ $('coins').innerHTML='<span>零售总货值 <b>'+fmtMoney(value)+'</b></span><span>进货总价 <b>'+fmtMoney(costValue)+'</b></span><span>盈亏 <b style="color:'+(partial?'#808080':diff<0?'#555555':'#636363')+'">'+(partial?'待定':(diff>0?'+':'')+fmtMoney(diff))+'</b></span>';
 }
 paintBalance();if(!stock.revision)Store.write(stock);
 const shelves=Object.keys(zones).filter(id=>id!=='checkout');
@@ -174,7 +174,7 @@ function barcodeFigure(code){
   const seq=[...ids,ids.reduce((v,n,i)=>v+n*(i||1),0)%103,106].map(k=>code128Patterns[k]).join('');
   let x=10,path='';
   for(const k of seq){const w=k.toLowerCase().charCodeAt(0)-96;if(k===k.toUpperCase())path+='M'+x+' 0h'+w+'v34h-'+w+'Z';x+=w;}
-  return '<svg class="scan-barcode-svg" viewBox="0 0 '+(x+10)+' 34" role="img" aria-label="条形码 '+safe(code)+'"><rect width="100%" height="100%" fill="#fff"/><path d="'+path+'" fill="#111"/></svg>'
+  return '<svg class="scan-barcode-svg" viewBox="0 0 '+(x+10)+' 34" role="img" aria-label="条形码 '+safe(code)+'"><rect width="100%" height="100%" fill="#ffffff"/><path d="'+path+'" fill="#111111"/></svg>'
     +'<button type="button" class="scan-code-copy" data-copy-code="'+safe(code)+'" title="点击复制条码数字">'+safe(code)+' ⧉</button>';
 }
 function scanField(label,key,extra=''){
@@ -296,7 +296,7 @@ function checkoutView(){
     right+='<form class="entry scan-actions" id="qty-form"><label>手动追加<input id="scan-qty" class="quantity" inputmode="numeric" maxlength="5" value="1" required></label><button class="primary">追加</button>'+btn('完成','cancel-scan')+'</form>';
   }
   const toolsHtml=scanTalkPhoto()+'<div class="scan-actions">'+btn(orders?'挂单（待核实 '+orders+' 条）':'挂单','holds')+'<button type="button" id="prefs">扫码设置</button></div>';
-  const toolbar='<style>#scan .scan-tools-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 8px;margin:7px 0 0;padding-top:6px;border-top:1px solid #e3e7ec}#scan .scan-tools-top .scan-talk-photo{display:contents}#scan .scan-tools-top .scan-actions{display:contents}#scan .scan-tools-top .scan-tip{flex-basis:100%;order:2;font-size:.78rem;margin:0}#scan .scan-tools-top button{min-height:32px;padding:4px 10px;font-size:.82rem;border-radius:6px}#scan .scan-tools-top img{order:3}#scan .scan-tools-top .demo-menu{font-size:.85rem;align-self:center}</style><div class="scan-tools-top" role="group" aria-label="扫码快捷工具">'+toolsHtml+'</div>';
+  const toolbar='<style>#scan .scan-tools-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 8px;margin:7px 0 0;padding-top:6px;border-top:1px solid #e7e7e7}#scan .scan-tools-top .scan-talk-photo{display:contents}#scan .scan-tools-top .scan-actions{display:contents}#scan .scan-tools-top .scan-tip{flex-basis:100%;order:2;font-size:.78rem;margin:0}#scan .scan-tools-top button{min-height:32px;padding:4px 10px;font-size:.82rem;border-radius:6px}#scan .scan-tools-top img{order:3}#scan .scan-tools-top .demo-menu{font-size:.85rem;align-self:center}</style><div class="scan-tools-top" role="group" aria-label="扫码快捷工具">'+toolsHtml+'</div>';
   return head+'<div class="scan-compact-input">'+form+scanSummaryView()+'</div>'
     +'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>本轮扫码记录</strong><small>最近扫描在最上面</small></div>'+scanRowsView()+'</section>'
     +'<div class="scan-compact-grid"><div class="scan-compact-input">'+scanQuantityChart(latest)+toolbar+'</div><aside class="scan-compact-editor" aria-label="当前商品编辑"><div class="scan-metric-heading"><strong>当前商品 / 编辑</strong></div><div class="scan-editor-inner">'+right+'</div></aside></div>';

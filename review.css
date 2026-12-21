@@ -5,15 +5,15 @@
 .compare-head small{margin-left:1rem;font-size:.92rem;font-weight:normal}
 .review-grid{border-bottom:1px solid var(--line)}
 .pair{width:100%;text-align:left;padding:0;border:0;border-radius:0;background:transparent;min-height:80px}
-.pair:hover .half,.pair:focus-visible .half{background:#243b2b}
+.pair:hover .half,.pair:focus-visible .half{background:#353535}
 .half{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:start;gap:.5rem;padding:.8rem 1rem;border-top:1px solid var(--line);background:var(--panel)}
 .half strong{text-align:right;font-variant-numeric:tabular-nums}
 .half small,.review-cards small,.dual small{display:block;color:var(--soft);font-size:.9rem;font-weight:normal}
-.half .shortage,.shortage{color:#ffc192}.half .surplus,.surplus{color:#94c9ff}
+.half .shortage,.shortage{color:#cbcbcb}.half .surplus,.surplus{color:#c2c2c2}
 .quantity-graph{position:relative;display:block;grid-column:1/-1;height:8px;margin:.45rem 3px .4rem 0}
-.quantity-graph i{display:block;position:absolute;inset:0 auto 0 0;background:#aabbb1;border-radius:2px}
-.quantity-graph .variance.shortage{background:#e69255}.quantity-graph .variance.surplus{background:#599eef}
-.quantity-graph .baseline{top:-3px;bottom:-3px;width:2px;background:#e2ebe6}
+.quantity-graph i{display:block;position:absolute;inset:0 auto 0 0;background:#b7b7b7;border-radius:2px}
+.quantity-graph .variance.shortage{background:#9f9f9f}.quantity-graph .variance.surplus{background:#959595}
+.quantity-graph .baseline{top:-3px;bottom:-3px;width:2px;background:#e9e9e9}
 #detail:has(.review-body){width:min(990px,94vw)}
 .review-body{display:grid;gap:14px}.review-body>small{margin-top:-8px}
 .dual section,.review-cards button{border:1px solid var(--line);border-radius:7px;padding:1rem;background:var(--panel)}

@@ -81,9 +81,9 @@ function createScene(canvas, onDraw) {
       ctx.beginPath();ctx.moveTo(...f.vertices[0].slice(0,2));
       for(const p of f.vertices.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();
       ctx.fillStyle=`rgb(${f.color.join(',')})`;ctx.fill();
-      ctx.strokeStyle=selected&&f.id===selected?'#a0d7b1':'#252b25';ctx.lineWidth=selected&&f.id===selected?1.15:.55;ctx.stroke();
+      ctx.strokeStyle=selected&&f.id===selected?'#c9c9c9':'#292929';ctx.lineWidth=selected&&f.id===selected?1.15:.55;ctx.stroke();
       if(f.floor&&!faces[index+1]?.floor){
-        ctx.beginPath();ctx.strokeStyle='#596158';ctx.lineWidth=.7;
+        ctx.beginPath();ctx.strokeStyle='#5f5f5f';ctx.lineWidth=.7;
         for(let x=-8;x<=8;x++){const a=project(x,.005,-5.65),b=project(x,.005,5.65);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);}
         for(let z=-5;z<=5;z++){const a=project(-8.36,.005,z),b=project(8.36,.005,z);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);}
         ctx.stroke();

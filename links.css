@@ -1,5 +1,5 @@
-.bar{flex-wrap:wrap;gap:10px}.bar .nav{flex-wrap:wrap}.bar .search{flex:1;min-width:175px}.search input{min-width:0}#coins{display:flex;gap:7px;margin-left:auto;font-size:13px;flex-wrap:wrap}#coins span{background:#294238;border:1px solid #4b6259;border-radius:30px;padding:7px 10px;color:#e8eee8}#coins span:before{content:'¥';display:inline-block;background:#f3cc6e;color:#584009;font-weight:700;border-radius:50%;text-align:center;width:18px;margin-right:6px}#coins b{color:#ffdd97}.digits{font:13px monospace;letter-spacing:1px;display:block}.roundList{display:flex;flex-wrap:wrap;gap:10px}.roundList a{color:#b6f0cd;padding:12px;border-bottom:1px solid #597369}.prices{display:block;color:#e1d4a8;font-size:13px}.aux{padding:25px;width:min(750px,95vw);max-height:80vh}.aux .entry{padding:9px;border-bottom:1px solid var(--line)}#newsku input{width:9em}#newsku #words{width:22em}.bar button{white-space:nowrap}#stock-grid{min-width:1320px}.stock-table{overflow:auto}.pair{height:auto!important}.pair-name,.pair-name small{white-space:normal!important;overflow-wrap:anywhere}.num{font-variant-numeric:tabular-nums}.nav{overflow:auto}.ledger-tabs{flex-wrap:wrap}#newsku{margin-bottom:10px}#scanner{order:1;position:relative;z-index:5}.stage{order:0}#status{order:2}
-#roundProgress{display:flex;align-items:center;gap:10px;font-size:13px;color:#b8d4c4;margin-left:auto}#roundProgress progress{height:8px;accent-color:#74da99;width:120px}.bar{row-gap:4px}.bar #coins{margin-left:auto}.stock-table .num{white-space:nowrap}
+.bar{flex-wrap:wrap;gap:10px}.bar .nav{flex-wrap:wrap}.bar .search{flex:1;min-width:175px}.search input{min-width:0}#coins{display:flex;gap:7px;margin-left:auto;font-size:13px;flex-wrap:wrap}#coins span{background:#3c3c3c;border:1px solid #5c5c5c;border-radius:30px;padding:7px 10px;color:#ececec}#coins span:before{content:'¥';display:inline-block;background:#cecece;color:#414141;font-weight:700;border-radius:50%;text-align:center;width:18px;margin-right:6px}#coins b{color:#dfdfdf}.digits{font:13px monospace;letter-spacing:1px;display:block}.roundList{display:flex;flex-wrap:wrap;gap:10px}.roundList a{color:#e1e1e1;padding:12px;border-bottom:1px solid #6d6d6d}.prices{display:block;color:#d4d4d4;font-size:13px}.aux{padding:25px;width:min(750px,95vw);max-height:80vh}.aux .entry{padding:9px;border-bottom:1px solid var(--line)}#newsku input{width:9em}#newsku #words{width:22em}.bar button{white-space:nowrap}#stock-grid{min-width:1320px}.stock-table{overflow:auto}.pair{height:auto!important}.pair-name,.pair-name small{white-space:normal!important;overflow-wrap:anywhere}.num{font-variant-numeric:tabular-nums}.nav{overflow:auto}.ledger-tabs{flex-wrap:wrap}#newsku{margin-bottom:10px}#scanner{order:1;position:relative;z-index:5}.stage{order:0}#status{order:2}
+#roundProgress{display:flex;align-items:center;gap:10px;font-size:13px;color:#cdcdcd;margin-left:auto}#roundProgress progress{height:8px;accent-color:#c0c0c0;width:120px}.bar{row-gap:4px}.bar #coins{margin-left:auto}.stock-table .num{white-space:nowrap}
 
 /* 扫码框定版：左右显示不上下，左扫码右产品信息，框外尺寸不变 */
 #coins span{background:transparent;border:0;border-radius:0;padding:4px 2px}
@@ -13,11 +13,11 @@
 .scan-code-row{display:flex;align-items:flex-start;gap:12px;flex-wrap:nowrap}
 .scan-code-label{display:grid;gap:6px;color:var(--soft);font-size:.89rem}
 .scanner .scan-code-input{width:172px;font-family:ui-monospace,Consolas,monospace}
-.scan-barcode-fig{margin:0;background:#fff;padding:6px;border-radius:6px;line-height:1.25;text-align:center;flex:none}
+.scan-barcode-fig{margin:0;background:#ffffff;padding:6px;border-radius:6px;line-height:1.25;text-align:center;flex:none}
 .scan-barcode-svg{display:block;width:154px;height:42px}
-.scan-code-copy{display:block;width:100%;min-height:0;border:0;background:#fff;color:#111;font-family:ui-monospace,Consolas,monospace;font-size:.78rem;padding:3px 0 0;cursor:pointer}
-.scan-code-copy:hover{background:#fff;color:#111;text-decoration:underline}
-.scan-barcode-empty{display:grid;place-items:center;width:154px;height:58px;color:#555;font-size:.8rem;border:1px dashed #999;border-radius:4px}
+.scan-code-copy{display:block;width:100%;min-height:0;border:0;background:#ffffff;color:#111111;font-family:ui-monospace,Consolas,monospace;font-size:.78rem;padding:3px 0 0;cursor:pointer}
+.scan-code-copy:hover{background:#ffffff;color:#111111;text-decoration:underline}
+.scan-barcode-empty{display:grid;place-items:center;width:154px;height:58px;color:#555555;font-size:.8rem;border:1px dashed #999999;border-radius:4px}
 .scan-numbers{margin-top:12px}
 .scan-talk-photo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
 .scan-big-btn{min-height:48px;padding:.65rem 1.15rem;font-weight:700;font-size:1rem}
@@ -45,17 +45,17 @@
 #stage.scan-drop-active{outline:3px dashed var(--green);outline-offset:-6px}
 @media(prefers-reduced-motion:reduce){#scanner:not([hidden]){animation:none}}
 
-.table-barcode{margin:4px 0 0;background:#fff;padding:4px;border-radius:5px;display:inline-block;line-height:1.2}
+.table-barcode{margin:4px 0 0;background:#ffffff;padding:4px;border-radius:5px;display:inline-block;line-height:1.2}
 .table-barcode .scan-barcode-svg{width:118px;height:28px}
 .table-barcode .scan-code-copy{font-size:.72rem}
 #coins span{font-size:14px}
 
 /* UI 统一风格：五页同导航/按钮/字体/间距/配色，不求好看求一致 */
-:root{--ui-green:#9ce2b4;--ui-panel:#1b251e;--ui-line:#35443b;--ui-radius:6px}
+:root{--ui-green:#d0d0d0;--ui-panel:#222222;--ui-line:#404040;--ui-radius:6px}
 body{font-family:system-ui,"Microsoft YaHei","PingFang SC",sans-serif;font-size:15px}
 button,input,select{border-radius:var(--ui-radius);font:inherit}
 .bar .nav button{padding:.5rem .85rem;font-size:.92rem;border:1px solid transparent}
-.bar .nav button[aria-current="page"]{background:#294a36;border-color:#3b674c;color:#e0f4e7}
+.bar .nav button[aria-current="page"]{background:#424242;border-color:#5c5c5c;color:#efefef}
 .screen-head{gap:10px;align-items:center}
 .screen-head h1{font-size:1.4rem}
 .page-purpose{flex-basis:100%;color:var(--soft);font-size:.92rem;line-height:1.5}
@@ -67,7 +67,7 @@ button,input,select{border-radius:var(--ui-radius);font:inherit}
 .small-btn{min-height:32px;padding:.3rem .6rem;font-size:.85rem;color:var(--soft)}
 .scan-save-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
 .scan-save-row button{min-height:44px;padding:.6rem 1.2rem;font-weight:700}
-.import-errors{color:#ffaba6}
+.import-errors{color:#bcbcbc}
 .import-errors summary{cursor:pointer;padding:6px 0}
 .import-errors p{margin:4px 0 4px 18px}
 #coins span{font-size:14px;background:transparent;border:0;padding:4px 2px}
@@ -94,9 +94,9 @@ td .table-barcode{margin-left:0;margin-right:auto}
 @media(max-width:900px){.bar{grid-template-columns:auto auto;grid-template-areas:"brand money" "nav nav" "search search" "last progress"}}
 .bar .brand{grid-area:brand}
 .bar .nav{grid-area:nav;justify-self:start}
-.bar #coins{grid-area:money;justify-self:end;margin-left:0;display:flex;gap:14px;flex-wrap:nowrap;white-space:nowrap;font-size:14px;color:#eef4ef;font-variant-numeric:tabular-nums}
-.bar #coins span{font-size:14px;background:transparent;border:0;padding:0;color:#eef4ef}
-.bar #coins b{color:#ffdd97;font-weight:700}
+.bar #coins{grid-area:money;justify-self:end;margin-left:0;display:flex;gap:14px;flex-wrap:nowrap;white-space:nowrap;font-size:14px;color:#f2f2f2;font-variant-numeric:tabular-nums}
+.bar #coins span{font-size:14px;background:transparent;border:0;padding:0;color:#f2f2f2}
+.bar #coins b{color:#dfdfdf;font-weight:700}
 .bar .search{grid-area:search;flex:none;min-width:0;margin-left:0}
 .bar #last-review{grid-area:last;justify-self:end}
 .bar #roundProgress{grid-area:progress;justify-self:end;margin-left:0;white-space:nowrap}
@@ -105,13 +105,13 @@ td .table-barcode{margin-left:0;margin-right:auto}
 .ledger-head{align-items:center}
 .ledger-head h1{margin-right:0}
 .ledger-permission{display:inline-flex;align-items:center;gap:6px;color:var(--soft)}
-.ledger-permission button[aria-pressed="true"]{background:#294a36;border-color:#3b674c;color:#e0f4e7;font-weight:700}
+.ledger-permission button[aria-pressed="true"]{background:#424242;border-color:#5c5c5c;color:#efefef;font-weight:700}
 button:disabled{opacity:.45;cursor:not-allowed}
 .file-label.is-disabled{opacity:.45;cursor:not-allowed}
 .ledger-categories{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .ledger-categories .cat-label{color:var(--soft);font-size:14px;margin-right:4px}
 .ledger-categories button{padding:8px 15px;white-space:nowrap}
-.ledger-categories button[aria-pressed="true"]{background:#294a36;border-color:#3b674c;color:#e0f4e7}
+.ledger-categories button[aria-pressed="true"]{background:#424242;border-color:#5c5c5c;color:#efefef}
 .ledger-categories em{font:14px Arial;opacity:.85;margin-left:7px;font-style:normal}
 .original-record{display:grid;gap:12px}
 .original-record .ledger-table{max-height:55vh}
@@ -128,34 +128,34 @@ button:disabled{opacity:.45;cursor:not-allowed}
 /* 全部清空藏起来：每页页尾一个小「更多 / 设置」，点开才出现，不突兀 */
 .more-settings{justify-self:end;margin:18px 0 2px auto;width:fit-content;max-width:100%;text-align:right}
 #floor .more-settings{order:3;margin:10px 18px 14px auto}
-.more-settings>summary{list-style:none;display:inline-block;cursor:pointer;padding:6px 12px;border:1px solid var(--ui-line,#35443b);border-radius:6px;color:var(--soft,#aec2b5);font-size:.88rem;background:transparent;user-select:none}
+.more-settings>summary{list-style:none;display:inline-block;cursor:pointer;padding:6px 12px;border:1px solid var(--ui-line,#404040);border-radius:6px;color:var(--soft,#bdbdbd);font-size:.88rem;background:transparent;user-select:none}
 .more-settings>summary::-webkit-details-marker{display:none}
-.more-settings>summary:hover{background:#212c25;color:#eef4ef}
-.more-settings>summary:focus-visible{outline:2px solid var(--green,#9ce2b4);outline-offset:2px}
-.more-settings[open]>summary{background:#212c25;color:#eef4ef}
-.more-settings-panel{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:10px;padding:14px 16px;border:1px solid #6e3a36;border-radius:6px;background:#2c1d1b;text-align:left;width:min(540px,calc(100vw - 48px));box-sizing:border-box}
+.more-settings>summary:hover{background:#292929;color:#f2f2f2}
+.more-settings>summary:focus-visible{outline:2px solid var(--green,#d0d0d0);outline-offset:2px}
+.more-settings[open]>summary{background:#292929;color:#f2f2f2}
+.more-settings-panel{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:10px;padding:14px 16px;border:1px solid #454545;border-radius:6px;background:#202020;text-align:left;width:min(540px,calc(100vw - 48px));box-sizing:border-box}
 .more-settings-panel div{display:grid;gap:4px;margin-right:auto}
-.more-settings-panel strong{color:#ffaba6}
-.more-settings-panel small{color:#e8c8c4}
-.clear-all-btn{background:#a23832;border-color:#c0392b;color:#fff;font-weight:700;padding:.65rem 1.3rem}
-.clear-all-btn:hover{background:#8b1e1e;color:#fff}
+.more-settings-panel strong{color:#bcbcbc}
+.more-settings-panel small{color:#cfcfcf}
+.clear-all-btn{background:#4e4e4e;border-color:#555555;color:#ffffff;font-weight:700;padding:.65rem 1.3rem}
+.clear-all-btn:hover{background:#353535;color:#ffffff}
 
 /* 商品拖拽挪品类 */
 tr[data-category-drag]{cursor:grab}
 body.dragging-category{cursor:grabbing;user-select:none}
 body.dragging-category tr[data-category-drag]{cursor:grabbing}
-.category-drag-ghost{position:fixed;z-index:9999;pointer-events:none;padding:8px 14px;border-radius:6px;background:#212c25;border:1px solid #6f8877;color:#eef4ef;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.45);white-space:nowrap}
-.category-drag-ghost.ready{background:#294a36;border-color:#9ce2b4;color:#e0f4e7}
-button.category-drop-zone{outline:1px dashed #6f8877;outline-offset:2px}
-button.category-drop-ready{background:#294a36!important;border-color:#9ce2b4!important;color:#e0f4e7!important;outline:2px solid #9ce2b4;outline-offset:2px;transform:scale(1.06)}
-.scan-category-chip{display:inline-block;padding:.18rem .6rem;border-radius:999px;background:#294a36;border:1px solid #3b674c;color:#e0f4e7;font-size:.88rem;font-weight:700;vertical-align:middle}
+.category-drag-ghost{position:fixed;z-index:9999;pointer-events:none;padding:8px 14px;border-radius:6px;background:#292929;border:1px solid #818181;color:#f2f2f2;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.45);white-space:nowrap}
+.category-drag-ghost.ready{background:#424242;border-color:#d0d0d0;color:#efefef}
+button.category-drop-zone{outline:1px dashed #818181;outline-offset:2px}
+button.category-drop-ready{background:#424242!important;border-color:#d0d0d0!important;color:#efefef!important;outline:2px solid #d0d0d0;outline-offset:2px;transform:scale(1.06)}
+.scan-category-chip{display:inline-block;padding:.18rem .6rem;border-radius:999px;background:#424242;border:1px solid #5c5c5c;color:#efefef;font-size:.88rem;font-weight:700;vertical-align:middle}
 /* 品类按钮吸顶，拖下面的商品行也能放到 */
-.inventory-categories,.ledger-categories{position:sticky;top:0;z-index:6;background:#141916;padding:8px 0}
+.inventory-categories,.ledger-categories{position:sticky;top:0;z-index:6;background:#181818;padding:8px 0}
 
 /* 点品名改名：品名旁小铅笔，点开行内输入保存/取消 */
 .rename-name{cursor:pointer}
 .stock-name .rename-name{display:block;text-align:left;line-height:1.45;font:inherit}
-.rename-hint{margin-left:.35rem;color:#8fae97;font-size:.85em}
+.rename-hint{margin-left:.35rem;color:#a6a6a6;font-size:.85em}
 .rename-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .rename-form input{flex:1 1 180px;min-width:0}
 .rename-form button{min-height:34px}
@@ -166,39 +166,39 @@ button.category-drop-ready{background:#294a36!important;border-color:#9ce2b4!imp
 #floor .more-functions{order:2;margin:10px 18px 0}
 #floor #status{order:3}
 #floor .more-settings{order:4}
-.more-functions>summary,.scan-secondary>summary{cursor:pointer;color:var(--soft);padding:10px 12px;border:1px solid var(--ui-line,#35443b);border-radius:6px;background:#18201b;user-select:none}
-.more-functions>summary:hover,.scan-secondary>summary:hover{color:#eef4ef;background:#212c25}
+.more-functions>summary,.scan-secondary>summary{cursor:pointer;color:var(--soft);padding:10px 12px;border:1px solid var(--ui-line,#404040);border-radius:6px;background:#1e1e1e;user-select:none}
+.more-functions>summary:hover,.scan-secondary>summary:hover{color:#f2f2f2;background:#292929}
 .more-functions .stage{margin-top:10px}
-.scan-protagonist{width:min(1280px,calc(100% - 32px));margin:8px auto 14px;padding:20px 22px;border:2px solid #4f7a5e;box-shadow:0 10px 34px #0006}
+.scan-protagonist{width:min(1280px,calc(100% - 32px));margin:8px auto 14px;padding:20px 22px;border:2px solid #6f6f6f;box-shadow:0 10px 34px #00000066}
 .scan-main-head{align-items:baseline}
 .scan-main-head h2{font-size:1.55rem}
 .scan-main-head small{font-size:.95rem}
 .scan-main-form{display:flex;align-items:stretch;gap:12px;margin:14px 0 12px}
 .scan-main-form label{display:grid;place-items:center;font-size:1.1rem;font-weight:700;color:var(--soft)}
-.scanner .scan-main-input{flex:1;min-width:0;height:76px;padding:10px 18px;font-size:2rem;font-weight:700;font-family:ui-monospace,Consolas,monospace;letter-spacing:1px;border:3px solid var(--green);background:#101612}
-.scanner .scan-main-input:focus{outline:3px solid #c6f0d3;outline-offset:2px}
+.scanner .scan-main-input{flex:1;min-width:0;height:76px;padding:10px 18px;font-size:2rem;font-weight:700;font-family:ui-monospace,Consolas,monospace;letter-spacing:1px;border:3px solid var(--green);background:#141414}
+.scanner .scan-main-input:focus{outline:3px solid #e5e5e5;outline-offset:2px}
 .scan-main-btn{min-height:76px;padding:10px 30px;font-size:1.25rem;font-weight:800}
 .scan-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 14px;font-size:1rem}
-.scan-summary span{padding:8px 12px;border:1px solid var(--ui-line,#35443b);border-radius:999px;background:#18201b}
-.scan-summary b{color:#ffdd97;font-size:1.12em}
-.scan-summary .scan-summary-red{color:#ffb3ad;border-color:#8b3a34;background:#331d1b}
-.scan-summary .scan-summary-red b{color:#ff8f88}
+.scan-summary span{padding:8px 12px;border:1px solid var(--ui-line,#404040);border-radius:999px;background:#1e1e1e}
+.scan-summary b{color:#dfdfdf;font-size:1.12em}
+.scan-summary .scan-summary-red{color:#c3c3c3;border-color:#4b4b4b;background:#222222}
+.scan-summary .scan-summary-red b{color:#a6a6a6}
 .scan-summary button{margin-left:auto;min-height:46px;padding:.65rem 1.2rem;font-weight:700}
-.scan-table-wrap{overflow:auto;max-height:54vh;border:1px solid var(--ui-line,#35443b);border-radius:8px;background:#141b16}
+.scan-table-wrap{overflow:auto;max-height:54vh;border:1px solid var(--ui-line,#404040);border-radius:8px;background:#191919}
 .scan-table{border-collapse:collapse;width:100%;min-width:820px;text-align:left}
-.scan-table th{position:sticky;top:0;z-index:1;background:#223028;color:#d8e8dc;font-size:1rem;padding:12px 14px}
-.scan-table td{padding:12px 14px;border-bottom:1px solid #2b3a30;vertical-align:middle;font-size:1.02rem}
+.scan-table th{position:sticky;top:0;z-index:1;background:#111111;color:#ffffff;font-size:1rem;padding:12px 14px}
+.scan-table td{padding:12px 14px;border-bottom:1px solid #363636;vertical-align:middle;font-size:1.02rem}
 .scan-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .scan-row-code{font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
 .scan-row-code small{display:block;color:var(--soft);font-size:.78rem;margin-top:3px}
-.scan-row.latest{background:#24382a;box-shadow:inset 4px 0 0 var(--green)}
-.scan-row.unknown{background:#3a1f1d;color:#ffd7d3}
-.scan-row.unknown.latest{box-shadow:inset 4px 0 0 #ff6b61}
+.scan-row.latest{background:#333333;box-shadow:inset 4px 0 0 var(--green)}
+.scan-row.unknown{background:#252525;color:#dfdfdf}
+.scan-row.unknown.latest{box-shadow:inset 4px 0 0 #8a8a8a}
 .scan-state{display:inline-block;padding:.28rem .7rem;border-radius:999px;font-weight:700;white-space:nowrap}
-.scan-state.done{background:#274937;color:#bfe7cc}
-.scan-state.short{background:#584727;color:#ffe0a4}
-.scan-state.over,.scan-state.unknown{background:#6b2d28;color:#ffd7d3}
-.scan-empty{padding:28px 18px;border:1px dashed #4b6259;border-radius:8px;color:var(--soft);font-size:1.05rem;text-align:center}
+.scan-state.done{background:#404040;color:#dddddd}
+.scan-state.short{background:#484848;color:#e2e2e2}
+.scan-state.over,.scan-state.unknown{background:#3a3a3a;color:#dfdfdf}
+.scan-empty{padding:28px 18px;border:1px dashed #5c5c5c;border-radius:8px;color:var(--soft);font-size:1.05rem;text-align:center}
 .scan-secondary{margin-top:16px}
 .scan-secondary-body{display:grid;gap:16px;padding:16px 4px 4px}
 .scan-secondary .scan-right{max-width:760px}
@@ -215,19 +215,19 @@ button.category-drop-ready{background:#294a36!important;border-color:#9ce2b4!imp
 /* ===== 好好设计 v29：扫码主角 · 简洁大字宽松 · 五页统一 =====
    设计思路：朋友只盘点。第一眼只有扫码框和扫出来的行；
    钱和进度退到顶栏小字；品类用小标签；陌生码当场能改名备注。 */
-:root{--base:#101511;--bar:#171e19;--panel:#1a231d;--line:#2e3d33;--ink:#f2f6f2;--soft:#a9bcae;--green:#8fe0aa;--gold:#f2cb8c;--radius:14px}
-body{font-size:16px;line-height:1.55;background:radial-gradient(1200px 500px at 50% -120px,#1d2b21 0,var(--base) 60%)}
+:root{--base:#141414;--bar:#1c1c1c;--panel:#212121;--line:#393939;--ink:#f5f5f5;--soft:#b7b7b7;--green:#cbcbcb;--gold:#cfcfcf;--radius:14px}
+body{font-size:16px;line-height:1.55;background:radial-gradient(1200px 500px at 50% -120px,#272727 0,var(--base) 60%)}
 button,input,select{border-radius:10px;min-height:44px;padding:.55rem .95rem}
 button{transition:background .15s,border-color .15s,transform .05s}
 button:active{transform:translateY(1px)}
-.primary{background:var(--green);border-color:var(--green);color:#10231a;font-weight:800}
-.primary:hover{background:#b8efc9}
+.primary{background:var(--green);border-color:var(--green);color:#1e1e1e;font-weight:800}
+.primary:hover{background:#e1e1e1}
 /* 顶栏：导航做成药丸，钱小字靠右不抢戏 */
-.bar{position:sticky;top:0;z-index:20;background:#141b16f2;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 22px}
+.bar{position:sticky;top:0;z-index:20;background:#191919f2;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 22px}
 .bar .brand{font-size:1.2rem;letter-spacing:.02em}
 .bar .nav{gap:6px}
 .bar .nav button{padding:.55rem 1.05rem;font-size:1rem;border-radius:999px;color:var(--soft)}
-.bar .nav button[aria-current="page"]{background:#2a4a36;border-color:#3f6b4e;color:#eafff1;font-weight:800}
+.bar .nav button[aria-current="page"]{background:#424242;border-color:#606060;color:#fafafa;font-weight:800}
 .bar .search input{border-radius:999px}
 .bar #coins{font-size:13px;color:var(--soft)}
 .bar #coins b{color:var(--gold)}
@@ -239,41 +239,41 @@ button:active{transform:translateY(1px)}
 .floor-head{width:min(1240px,100%);margin:0 auto;padding:24px 22px 6px}
 #status{width:min(1240px,100%);margin:0 auto;border:0;background:transparent;padding:12px 22px;color:var(--soft)}
 /* 扫码主角卡 */
-.scan-protagonist{width:min(1240px,calc(100% - 44px));margin:14px auto 18px;padding:26px 28px 22px;background:linear-gradient(180deg,#1c2820,#17211a);border:1px solid #3a5543;border-radius:20px;box-shadow:0 18px 44px #0008}
+.scan-protagonist{width:min(1240px,calc(100% - 44px));margin:14px auto 18px;padding:26px 28px 22px;background:linear-gradient(180deg,#252525,#1e1e1e);border:1px solid #4e4e4e;border-radius:20px;box-shadow:0 18px 44px #00000088}
 .scan-main-head h2{font-size:1.7rem}
 .scan-main-head small{font-size:1rem;color:var(--soft)}
 .scan-main-form{margin:18px 0 14px}
-.scanner .scan-main-input{height:84px;font-size:2.15rem;border-radius:14px;border:3px solid var(--green);background:#0d120e;padding:10px 20px}
+.scanner .scan-main-input{height:84px;font-size:2.15rem;border-radius:14px;border:3px solid var(--green);background:#111111;padding:10px 20px}
 .scan-main-btn{min-height:84px;border-radius:14px;font-size:1.3rem;padding:10px 34px}
 .scan-summary{gap:10px;margin:12px 0}
-.scan-summary span{padding:9px 15px;font-size:1rem;background:#141c16}
+.scan-summary span{padding:9px 15px;font-size:1rem;background:#1a1a1a}
 .scan-summary button{border-radius:999px}
 /* 已扫品类标签行 */
 .scan-categories{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
 .scan-categories-label{color:var(--soft);font-weight:700;margin-right:2px}
-.category-chip{display:inline-flex;align-items:center;gap:6px;padding:.22rem .7rem;border-radius:999px;background:#24382a;border:1px solid #3a5543;color:#d9f2e1;font-size:.92rem;font-weight:650;white-space:nowrap}
+.category-chip{display:inline-flex;align-items:center;gap:6px;padding:.22rem .7rem;border-radius:999px;background:#333333;border:1px solid #4e4e4e;color:#ebebeb;font-size:.92rem;font-weight:650;white-space:nowrap}
 .category-chip b{color:var(--gold);font-weight:800}
 /* 扫码记录表：行高宽松，最新行高亮，陌生码红但不刺眼 */
-.scan-table-wrap{border-radius:14px;max-height:56vh;background:#121812}
-.scan-table th{font-size:.98rem;padding:14px 16px;background:#202c23;color:#cfe3d4}
-.scan-table td{padding:15px 16px;font-size:1.05rem;border-bottom:1px solid #26342a}
+.scan-table-wrap{border-radius:14px;max-height:56vh;background:#161616}
+.scan-table th{font-size:.98rem;padding:14px 16px;background:#111111;color:#ffffff}
+.scan-table td{padding:15px 16px;font-size:1.05rem;border-bottom:1px solid #303030}
 .scan-row-name{display:block;font-size:1.08rem;line-height:1.4;margin-bottom:5px}
 .scan-row-note{display:block;margin-top:5px;color:var(--gold);font-size:.92rem}
 .scan-row .small-btn{display:block;margin-top:8px;border-radius:999px}
 .scan-state{padding:.34rem .85rem;font-size:.95rem}
 .scan-empty{padding:36px 20px;font-size:1.1rem;border-radius:14px}
 /* 陌生码编辑卡：扫到立刻出现，改名/品类/备注一排搞定 */
-.unknown-editor{display:grid;grid-template-columns:1.2fr .8fr 1.4fr auto;gap:12px;align-items:end;margin:6px 0 14px;padding:16px 18px;border:1px solid #7a3b34;border-radius:14px;background:#2b1a18}
+.unknown-editor{display:grid;grid-template-columns:1.2fr .8fr 1.4fr auto;gap:12px;align-items:end;margin:6px 0 14px;padding:16px 18px;border:1px solid #484848;border-radius:14px;background:#1d1d1d}
 .unknown-editor-head{grid-column:1/-1;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
-.unknown-editor-head strong{color:#ffb3ad;font-size:1.12rem}
-.unknown-editor-head span{color:#e8c8c4}
-.unknown-editor label{display:grid;gap:6px;color:#e8c8c4;font-size:.95rem}
-.unknown-editor input,.unknown-editor select{width:100%;background:#1d1210;border-color:#6e3a36;color:#fff0ee}
+.unknown-editor-head strong{color:#c3c3c3;font-size:1.12rem}
+.unknown-editor-head span{color:#cfcfcf}
+.unknown-editor label{display:grid;gap:6px;color:#cfcfcf;font-size:.95rem}
+.unknown-editor input,.unknown-editor select{width:100%;background:#141414;border-color:#454545;color:#f3f3f3}
 .unknown-editor button{min-height:48px;border-radius:10px;padding:.6rem 1.2rem}
 /* 其他页表格统一宽松 */
-.table-wrap{border-radius:14px;background:#151d17}
+.table-wrap{border-radius:14px;background:#1b1b1b}
 th,td{padding:13px 14px}
-th{font-size:.95rem}
+th{font-size:.95rem;background:#111111;color:#ffffff}
 .ledger-categories button,.inventory-categories button{border-radius:999px;padding:9px 17px}
 .ledger-categories button[aria-pressed="true"],.inventory-categories button[aria-pressed="true"]{font-weight:800}
 .more-functions,.scan-secondary{width:min(1240px,calc(100% - 44px));margin:0 auto}
@@ -292,21 +292,21 @@ th{font-size:.95rem}
 
 /* v30 扫码条小点 + 扫完弹出 + 2.5D入口明显 */
 .floor-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
-.scene-entry{min-height:48px;padding:.7rem 1.25rem;border:2px solid var(--green);background:#24382a;color:#eafff1;font-size:1.05rem;font-weight:850;border-radius:999px}
-.scene-entry:hover{background:#2e4a36}
+.scene-entry{min-height:48px;padding:.7rem 1.25rem;border:2px solid var(--green);background:#333333;color:#fafafa;font-size:1.05rem;font-weight:850;border-radius:999px}
+.scene-entry:hover{background:#434343}
 .more-functions{margin-top:14px}
-.more-functions>summary.scene-summary{padding:15px 18px;border:2px solid #4f7a5e;background:#1d2b21;color:#eafff1;font-size:1.08rem;font-weight:850;border-radius:14px}
-.more-functions[open]>summary.scene-summary{background:#2a4a36}
+.more-functions>summary.scene-summary{padding:15px 18px;border:2px solid #6f6f6f;background:#272727;color:#fafafa;font-size:1.08rem;font-weight:850;border-radius:14px}
+.more-functions[open]>summary.scene-summary{background:#424242}
 .scan-protagonist{padding:20px 24px 18px}
 .scan-main-form{max-width:860px;margin:12px 0 10px;gap:10px}
 .scanner .scan-main-input{height:54px;font-size:1.35rem;padding:8px 14px;border-width:2px;border-radius:12px}
 .scan-main-btn{min-height:54px;padding:8px 22px;font-size:1.05rem;border-radius:12px}
-.scan-popup{display:flex;gap:18px;align-items:center;margin:10px 0 14px;padding:16px 18px;border:1px solid #3f6b4e;border-radius:16px;background:#16241b;animation:scan-pop .18s ease-out}
-.scan-popup-barcode{margin:0;flex:0 0 190px;background:#fff;border-radius:10px;padding:8px;text-align:center}
+.scan-popup{display:flex;gap:18px;align-items:center;margin:10px 0 14px;padding:16px 18px;border:1px solid #606060;border-radius:16px;background:#202020;animation:scan-pop .18s ease-out}
+.scan-popup-barcode{margin:0;flex:0 0 190px;background:#ffffff;border-radius:10px;padding:8px;text-align:center}
 .scan-popup-main h3{margin:8px 0 6px;font-size:1.35rem;line-height:1.35}
 .scan-popup-main p{margin:8px 0 4px;font-size:1.05rem}
 .scan-popup-main small{color:var(--soft)}
-.unknown-barcode{margin:0;background:#fff;border-radius:10px;padding:8px;text-align:center;align-self:end}
+.unknown-barcode{margin:0;background:#ffffff;border-radius:10px;padding:8px;text-align:center;align-self:end}
 @keyframes scan-pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @media(max-width:710px){.scanner .scan-main-input{height:50px;font-size:1.15rem}.scan-main-btn{min-height:50px}.scan-popup{align-items:flex-start;flex-direction:column}.scan-popup-barcode{flex-basis:auto;width:190px}.floor-actions{justify-content:flex-start}}
 
@@ -329,7 +329,7 @@ th{font-size:.95rem}
 #scan .scan-main-head{gap:10px;margin:0 0 7px;padding:0 0 7px}
 #scan .scan-main-head h2{font-size:1.05rem;margin:0}#scan .scan-main-head small{font-size:.78rem}
 #scan .scan-compact-grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:10px;align-items:stretch}
-#scan .scan-compact-input,#scan .scan-compact-editor,#scan .scan-compact-log{min-width:0;border:1px solid #33463a;border-radius:7px;background:#151e18;padding:9px 10px}
+#scan .scan-compact-input,#scan .scan-compact-editor,#scan .scan-compact-log{min-width:0;border:1px solid #414141;border-radius:7px;background:#1c1c1c;padding:9px 10px}
 #scan .scan-compact-editor{display:flex;flex-direction:column;max-height:264px}
 #scan .scan-editor-inner{min-height:0;overflow:auto;padding-right:3px;scrollbar-width:thin}
 #scan .scan-main-form{gap:6px;margin:0 0 6px}
@@ -339,16 +339,16 @@ th{font-size:.95rem}
 #scan .scan-summary{gap:5px;margin:5px 0;font-size:.72rem;align-items:center}
 #scan .scan-summary span{padding:2px 5px;border-radius:4px}
 #scan .scan-summary button{font-size:.72rem;min-height:24px;padding:2px 6px;border-radius:4px}
-#scan .scan-panel-metrics{border-top:1px solid #2d3b31;padding-top:5px;margin-top:6px}
+#scan .scan-panel-metrics{border-top:1px solid #373737;padding-top:5px;margin-top:6px}
 #scan .scan-metric-heading{display:flex;justify-content:space-between;align-items:center;gap:5px;font-size:.82rem;margin:0 0 5px}
 #scan .scan-metric-heading small{font-size:.69rem;color:var(--soft)}
 #scan .scan-bar-line{display:grid;grid-template-columns:60px minmax(0,1fr) 38px;align-items:center;gap:6px;height:16px;font-size:.67rem}
 #scan .scan-bar-line b{font-variant-numeric:tabular-nums;text-align:right}
-#scan .scan-bar-track,#scan .scan-distribution{display:flex;overflow:hidden;height:6px;border-radius:3px;background:#2d3d32}
+#scan .scan-bar-track,#scan .scan-distribution{display:flex;overflow:hidden;height:6px;border-radius:3px;background:#393939}
 #scan .scan-bar-track i,#scan .scan-distribution i{display:block;height:100%}
-#scan .scan-bar-track .counted,#scan .segment-0{background:#8fd8a9}
-#scan .scan-bar-track .book,#scan .segment-1{background:#a8c8df}
-#scan .segment-2{background:#e1be87}#scan .segment-3{background:#c1aad8}#scan .segment-4{background:#dbaba5}#scan .segment-5{background:#82c9c2}
+#scan .scan-bar-track .counted,#scan .segment-0{background:#c5c5c5}
+#scan .scan-bar-track .book,#scan .segment-1{background:#c3c3c3}
+#scan .segment-2{background:#c1c1c1}#scan .segment-3{background:#b2b2b2}#scan .segment-4{background:#b5b5b5}#scan .segment-5{background:#b9b9b9}
 #scan .scan-distribution-labels{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:4px;font-size:.67rem}
 #scan .scan-distribution-labels span{white-space:nowrap}
 #scan .scan-distribution-labels i{display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:4px}
@@ -358,7 +358,7 @@ th{font-size:.95rem}
 #scan .scan-compact-product{margin:3px 0;padding:6px 8px;border-radius:5px}
 #scan .scan-compact-product h3{font-size:.85rem;margin:3px 0;line-height:1.25}
 #scan .scan-compact-product p,#scan .scan-compact-product small{font-size:.73rem;margin:2px 0}
-#scan .scan-match-note{font-size:.74rem;color:#ffc285}
+#scan .scan-match-note{font-size:.74rem;color:#cbcbcb}
 #scan .scan-compact-editor .unknown-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:4px 0;gap:3px 6px;padding:4px;border-radius:5px}
 #scan .scan-compact-editor .unknown-editor-head,#scan .scan-compact-editor .unknown-barcode{display:none}
 #scan .scan-compact-editor .unknown-editor label,#scan .scan-compact-editor .scan-fields label,#scan .scan-compact-editor .scan-actions label{font-size:.72rem}
