@@ -146,11 +146,11 @@ button.scan-state[aria-pressed="true"],button.record-flag[aria-pressed="true"]{o
 #desktop .wrap:not(.show-finance) :is(col,th,td):nth-child(n+7):nth-child(-n+11){display:none!important}
 #desktop .wrap.show-finance :is(col,th,td):nth-child(n+7):nth-child(-n+11){display:table-cell!important}
 #desktop .wrap:not(.show-finance) table{min-width:980px!important}
-#desktop .flag{cursor:pointer;background:#fafafa;color:#333;border:1px solid #999}
-#desktop .flag.loss{background:#555!important;color:#fff!important}
-#desktop .flag.gain{background:#fff!important;color:#111!important;border:2px solid #111}
-#desktop .flag.warn{background:#888!important;color:#fff!important}
-#desktop .flag.blue{background:#000!important;color:#fff!important}
+/* 差异对账的类型状态与其余各页一致：无黑框、纯文字，盘亏/漏扫用红字 */
+#desktop .flag{cursor:pointer;background:transparent!important;color:#333;border:0!important}
+#desktop .flag.loss,#desktop .flag.warn{background:transparent!important;color:#c00000!important}
+#desktop .flag.gain{background:transparent!important;color:#111!important;border:0!important}
+#desktop .flag.blue{background:transparent!important;color:#111!important}
 #desktop .filters button em{color:inherit!important;opacity:1!important;font-weight:700}
 
 /* 账面搜索挪进标题行，不再多一层框，黑表头保持统一 */

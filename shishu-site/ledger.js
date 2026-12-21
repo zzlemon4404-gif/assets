@@ -11,8 +11,8 @@ let firstImport=1,secondImport=0;
 let ledgerPermission=(()=>{try{return sessionStorage.getItem('shishu-ledger-permission')==='edit'?'edit':'view'}catch{return 'view'}})();/* 账面库存权限：view=仅查看，edit=可更改；记忆上次选择，刷新不阻断导入 */
 let ledgerOriginalCat='';
 const ledgerEditable=()=>ledgerPermission==='edit';
-/* 账面页顶部统计与明细的“实盘/差异”用本轮扫码数（导入后为 0）；演示模式仍取实际库存。比对标签继续用 counts，不动。 */
-const ledgerRoundActual=p=>stock.ledger?Stock.roundCount(stock,p.id):totals(stock,p).amount;
+/* 账面页顶部统计与明细的“实盘/差异”统一用本轮扫码数（导入/示例都为 0 起步）。比对标签继续用 counts，不动。 */
+const ledgerRoundActual=p=>Stock.roundCount(stock,p.id);
 function requireLedgerEdit(){
   if(ledgerEditable())return true;
   flash('当前是仅查看，切到「可更改」后再改。',true);
@@ -156,13 +156,11 @@ function deleteLedgerCategory(nameToDelete){
   stock.logs.unshift({id:'',zone:null,mode:'category',from:nameToDelete,to:'已删除品类及 '+victims.length+' 款物品',time:new Date().toISOString()});
   save();renderLedger();showLedgerCategoryManager();flash('品类「'+nameToDelete+'」和里面 '+victims.length+' 款物品已删除');
 }
-/* 实盘数量属于本轮扫码结果：账面模式写本轮 scanCounts（差异/六页同步），模拟模式才写实际库存 */
+/* 实盘数量属于本轮扫码结果：一律写本轮 scanCounts（差异/六页同步），不写实际库存 */
 function writeRoundActual(p,n){
-  if(stock.ledger){
-    const r=stock.rounds?.at(-1);if(!r)return;
-    r.scanCounts??={};
-    if(n===null)delete r.scanCounts[p.id];else r.scanCounts[p.id]=n;
-  }else if(n!==null)setLedgerActual(p,n);
+  const r=stock.rounds?.at(-1);if(!r)return;
+  r.scanCounts??={};
+  if(n===null)delete r.scanCounts[p.id];else r.scanCounts[p.id]=n;
 }
 function setLedgerActual(p,target){
   const before=totals(stock,p).amount,current=before??0;
@@ -212,8 +210,8 @@ function showProductEdit(id){
     if(u)return showPendingEdit(u);
     flash('没找到这个商品，刷新后再试',true);return;
   }
-  /* 账面模式：实盘是本轮扫码结果，未盘显示空；演示模式才取实际库存 */
-  const actual=stock.ledger?Stock.roundCount(stock,p.id):totals(stock,p).amount;
+  /* 实盘是本轮扫码结果，未盘显示空；改信息不动本轮实盘 */
+  const actual=Stock.roundCount(stock,p.id);
   const cat=productCategory(p)||'';
   const top=topCategory(cat)==='未填品类'?'':topCategory(cat);
   const sub=subCategoryOf(cat,p.name);
