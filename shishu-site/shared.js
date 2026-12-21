@@ -24,7 +24,7 @@ const Store=(()=>{
   s.scanRows??=[];s.rounds??=[];for(const rd of s.rounds)for(const o of rd.items||[]){const e=o.r[3],a=o.r[4];o.r[0]=e==null?'陌生商品':a===null?(o.r[2]==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';o.r[8]=(o.r[8]&&o.r[8]!=='未标记'&&o.r[8]!=='待核')?'特别标注':'';o.done=''}if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(r.end&&!r.voided&&!r.archived){r.end='';r.events??=[];r.events.push({time:now(),text:'已自动解除锁定，可继续扫码'})}if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s
  }
  function start(s){
-  s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结实际库存 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
+  s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结账面 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
  }
  function restart(s,ledger){
   const priorActual=s.ledger?s.counts:null, priorUnassigned=s.ledger?s.unassigned:null;
@@ -51,7 +51,7 @@ const Store=(()=>{
    const a=cat==='服务项'&&!serviceDone?null:(s.ledger?Stock.roundCount(s,p.id):t.amount);
    /* 差异类型只按账面 vs 实盘，和 Excel 一致：账面没有=陌生商品，没扫到=漏扫，多=盘盈，少=盘亏；服务项没处理=未处理，不算漏扫 */
    const kind=e==null?'陌生商品':a===null?(cat==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';
-   const hint=({相符:'数量一致',盘亏:'扫到但少于账面，回架核对',盘盈:'实物多于账面，查是否漏录入',漏扫:'一次没扫到，需补扫',陌生商品:'账面无此商品，补信息后核对',未处理:'服务项未处理，点扫码页「服务项处理」填实际数量'})[kind];
+   const hint=({相符:'数量一致',盘亏:'扫到但少于账面，回架核对',盘盈:'实物多于账面，查是否漏录入',漏扫:'一次没扫到，需补扫',陌生商品:'账面无此商品，补信息后核对',未处理:'服务项未处理，点扫码页「服务项处理」填实盘数量'})[kind];
    const frozen=r.frozenPrices?.[p.code];return {code:p.code,id:p.id,style:p.style||'',source:p.source,r:[kind,p.name,cat,e,a,frozen?frozen.retail:p.retail,frozen?frozen.cost:p.cost,hint],memberPrice:p.memberPrice??null}
   });
   for(const u of s.pending)list.push({code:u.code,style:'',note:u.note||'',r:['陌生商品',u.name||'陌生商品·待补信息',u.category||'未填品类',null,u.qty,u.retail??null,u.cost??null,'账面无此商品，补信息后核对']});

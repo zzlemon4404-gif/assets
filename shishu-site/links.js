@@ -204,7 +204,7 @@ async function scanPhotoUrl(url){
 function storeSku(){
   const code=missing,f=ensureScanEdit();
   if($('unknown-name'))f.name=$('unknown-name').value;
-  if($('unknown-category'))f.category=$('unknown-category').value;
+  if($('unknown-category')){const top=$('unknown-category').value,sub=$('unknown-subcategory')?.value;f.category=top?(sub&&sub!=='未细分'?top+'/'+sub:top):'';}
   if($('unknown-retail'))f.retail=$('unknown-retail').value;
   if($('unknown-cost'))f.cost=$('unknown-cost').value;
   if(!/^[a-zA-Z0-9._-]{1,40}$/.test(code))return flash('请核对条码',true);
@@ -333,7 +333,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.restore){if(typeof ledgerEditable==='function'&&!ledgerEditable()){flash('当前是仅查看，切到「可更改」后再改。',true);return}ledgerReview=ledgerBatches()[Number(b.dataset.restore)];renderLedger()}
  if(b.id==='link-import'){
  if(typeof ledgerEditable==='function'&&!ledgerEditable()){flash('当前是仅查看，切到「可更改」后再改。',true);return}
- const d=panel('载入表格链接','<p>京东链接不做自动登录，Excel 导入是主路。仅支持允许跨站读取的 HTTPS 表格直链；导入数量直接记账面库存，差异页对比实际库存。</p><input id="remote" placeholder="粘贴京东导出文件链接"><button id="load-url">载入预览</button><p id="result"></p>');
+ const d=panel('载入表格链接','<p>京东链接不做自动登录，Excel 导入是主路。仅支持允许跨站读取的 HTTPS 表格直链；导入数量直接记账面数量，差异页对比实盘。</p><input id="remote" placeholder="粘贴京东导出文件链接"><button id="load-url">载入预览</button><p id="result"></p>');
  $('load-url').onclick=async()=>{try{const u=new URL($('remote').value);if(u.protocol!=='https:')throw Error();$('result').textContent='正在读取…';const res=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok||res.headers.get('content-type')?.includes('text/html'))throw Error();const blob=await res.blob();d.close();loadLedger(new File([blob],'链接导入.xlsx'))}catch{if(d.open)$('result').textContent='链接需要登录或禁止读取，请下载后使用导入表格。'}}
  }
 });

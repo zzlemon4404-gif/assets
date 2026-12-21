@@ -208,4 +208,38 @@ const Stock = (() => {
   return {zones,products,categories,initial,withInventoryExample,count,quantity,commit,totals,coverage,match,deferCode,locations,unassigned,recordUnassigned,roundCount,recordRoundScan,allocate,transferBatch,undoEntries,expectedAt,currentExpected,addHold,applyHold,closeHold};
 })();
 
+/* ===== 统一分类树（六页共用一份）=====
+   一级品类=账面品类（导入去重生成，如服务项/服装/配件/球拍/鞋/羽毛球线）；
+   二级分类=导入细分（店内末级/系统末级品类）优先，没有时按品名关键词分到该一级下，分不出归「未细分」不乱猜。
+   表格品类列显示「一级/二级」。 */
+function categoryLevels(cat){
+  const t=String(cat||'').trim();if(!t)return [];
+  const parts=t.split(/\s*(?:>|／|\/|-)\s*/).filter(Boolean);if(parts.length>1)return parts;
+  const known={'男装':['服装','男装'],'女装':['服装','女装'],'童装':['服装','童装'],'男裤':['服装','男装','男裤'],'女裤':['服装','女装','女裤'],'女裙':['服装','女装','女裙'],'女裤女裙':['服装','女装','女裤女裙'],'紧身衣':['服装','紧身衣'],'童鞋':['鞋','童鞋'],'男鞋':['鞋','男鞋'],'女鞋':['鞋','女鞋'],'尤尼克斯鞋':['鞋','尤尼克斯鞋'],'包类':['配件','包类'],'大盘线':['羽毛球线','大盘线']};
+  if(known[t])return known[t];
+  if(/鞋$/.test(t)&&t!=='鞋')return ['鞋',t];
+  return [t];
+}
+function topCategory(cat){return categoryLevels(cat)[0]||'未填品类';}
+const subCategoryRules={
+  '鞋':[[/羽毛球鞋|羽鞋/,'羽毛球鞋'],[/跑鞋|跑步鞋/,'跑鞋'],[/篮球鞋/,'篮球鞋'],[/训练鞋/,'训练鞋'],[/拖鞋/,'拖鞋'],[/凉鞋/,'凉鞋'],[/童鞋/,'童鞋'],[/男鞋/,'男鞋'],[/女鞋/,'女鞋']],
+  '服装':[[/袜/,'袜'],[/裤/,'裤'],[/裙/,'裙'],[/外套|夹克|卫衣|羽绒/,'外套'],[/上衣|T恤|短袖|长袖|背心|球服|紧身衣/,'上衣'],[/男装/,'男装'],[/女装/,'女装'],[/童装/,'童装']],
+  '配件':[[/手胶|握把/,'手胶'],[/球包|拍包|背包|手提包|包/,'球包'],[/护腕|护膝|护踝|护肘|头带|发带|腕带/,'护具'],[/毛巾/,'毛巾'],[/水壶|水杯/,'水壶'],[/鞋垫|鞋带/,'鞋垫鞋带'],[/减震器|护线管/,'减震器'],[/羽毛球|球筒|训练球/,'羽毛球']],
+  '球拍':[[/羽毛球拍|羽拍/,'羽毛球拍'],[/网球拍/,'网球拍'],[/拍框|空拍/,'拍框']],
+  '羽毛球线':[[/大盘线|大盘/,'大盘线'],[/线管|单线/,'单线']],
+  '服务项':[[/穿线|拉线/,'穿线'],[/维修|修理/,'维修'],[/贴膜/,'贴膜']]
+};
+function subCategoryOf(cat,name){
+  const levels=categoryLevels(cat);
+  if(levels.length>1)return levels[levels.length-1];
+  const top=levels[0];if(!top)return '未细分';
+  const rules=subCategoryRules[top]||[];
+  for(const [re,sub] of rules)if(re.test(String(name||'')))return sub;
+  return '未细分';
+}
+function categoryPathText(cat,name){
+  const top=topCategory(cat);
+  if(top==='未填品类')return '未填品类';
+  return top+'/'+subCategoryOf(cat,name);
+}
 if(typeof module!=='undefined') module.exports=Stock;
