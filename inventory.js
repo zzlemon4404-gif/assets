@@ -230,7 +230,7 @@ function renderInventory(){
   const visibleKeys=new Set(rows.map(row=>row.key));
   for(const id of checkedStock)if(!visibleKeys.has(id))checkedStock.delete(id);
   if(!rows.some(r=>r.key===activeStockRow))activeStockRow='';
-  $('inventory').innerHTML=`<div class="screen-head"><h1 id="inventory-title" tabindex="-1">实际库存</h1><p class="page-purpose">这页干嘛：看实际库存、维护货位对应；点品名可改名保存，拖商品行到上方品类按钮就能归类。账面库存在账面库存页导入比对，差异去差异对账审核。</p><span class="muted">${stock.ledger?"本机导入":"模拟数据"}</span><button data-export>导出表格</button><button id="places">货位对应</button></div>
+  $('inventory').innerHTML=`<div class="screen-head"><h1 id="inventory-title" tabindex="-1">实际库存</h1><span class="muted">${stock.ledger?"本机导入":"模拟数据"}</span><button data-export>导出表格</button><button id="places">货位对应</button></div>
     ${inventoryKpis(rows)}
     <div class="inventory-tools">
       <div class="inventory-categories" aria-label="按品类筛选">

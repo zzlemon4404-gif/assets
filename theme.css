@@ -395,3 +395,43 @@ button.category-drop-ready{background:#e6f2ec!important;border-color:var(--green
 .scan-cat-chip b{font-weight:700;font-size:.72rem;opacity:.75}
 .scan-cat-chip:hover{background:#f1f4f6}
 .scan-cat-chip.active{background:#e6f2ec;border-color:#bfd9cd;color:#1f7a4d;font-weight:700}
+
+/* ===== 2026-12-21 深灰蓝重排（效果图方向）：低饱和、克制，强调色只给扫码焦点与状态 ===== */
+:root{color-scheme:dark;--base:#141a21;--bar:#1a212b;--panel:#1e2631;--line:#2e3947;--ink:#dbe3ec;--soft:#93a3b5;--green:#5b8db8;--dim:#232e3b;--gold:#c2a15c;--ui-green:#5b8db8;--ui-panel:#1e2631;--ui-line:#2e3947}
+body{background:var(--base);color:var(--ink)}
+button,input,select{background:#232e3b;border-color:var(--line);color:var(--ink)}
+button:hover{background:#2a3644}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #7fb0d8;outline-offset:2px}
+input::placeholder{color:#71839a}
+.primary{background:#3d6a94;border-color:#3d6a94;color:#fff}
+.primary:hover{background:#47779f;color:#fff}
+.bar{background:var(--bar);border-bottom:1px solid var(--line)}
+.mark{color:#7fb0d8}
+.bar .nav button{color:var(--ink)}
+.bar .nav button[aria-current="page"],.nav button[aria-current="page"]{background:#2b3d52;border-color:#3d5875;color:#cfe3f5}
+.bar #coins{color:#c7d3e0}
+.bar #coins span,#coins span{background:transparent;border:0;color:#c7d3e0}
+#coins b,.bar #coins b{color:#e8eef5}
+#roundProgress{color:#aebdd0}
+.sheet,.dock,.scan-protagonist{background:var(--panel);border-color:var(--line)}
+.scan-main-input{border:2px solid #4a7396;background:#161e28;color:#eef3f8}
+.scan-main-input:focus{border-color:#7fb0d8;box-shadow:0 0 0 3px rgba(127,176,216,.25)}
+.scan-summary span{background:#232e3b;border-color:var(--line);color:var(--ink);border-radius:8px}
+.scan-summary b{color:#e8eef5}
+.scan-summary .scan-recon-link{margin-left:auto;background:transparent;border-color:var(--line);color:var(--soft);font-weight:400;min-height:38px;padding:.45rem .9rem;border-radius:8px}
+.scan-table-wrap{background:#18202a;border-color:var(--line);border-radius:8px}
+.scan-table th{background:#232e3b;color:#c7d3e0}
+.scan-table td{border-bottom-color:#273242;color:var(--ink)}
+.scan-row.latest{background:#24344a}
+.scan-state.done{color:#8fc7a5}.scan-state.short{color:#d8b36a}.scan-state.over,.scan-state.unknown{color:#e08a82}
+.category-chip,.scan-cat-chip{background:#232e3b;border-color:var(--line);color:#c7d3e0}
+.scan-cat-chip.active{background:#2b3d52;color:#cfe3f5;border-color:#3d5875}
+.scan-panel-metrics,.scan-compact-editor,.scan-right,.unknown-editor{background:#1a222d;border-color:var(--line)}
+.scan-bar-track{background:#273242}
+.scan-bar-line i.counted{background:#5b8db8}.scan-bar-line i.book{background:#5a6b7d}
+table th{background:#232e3b;color:#c7d3e0}
+table td{border-bottom-color:#273242}
+.stage{background:#18202a}
+.hotspot{background:#232e3bee;border-color:var(--line);color:var(--ink)}
+.region-summary,.view-controls{background:#1e2631eb;border-color:var(--line)}
+.page-purpose{display:none}

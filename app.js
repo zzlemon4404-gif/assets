@@ -189,8 +189,8 @@ function scanRight(){
     +'</div><div class="scan-save-row"><button type="button" id="save-scan-info" class="'+(scanEditDirty?'primary':'')+'">保存信息'+(scanEditDirty?'（未保存）':'')+'</button><small class="muted">陌生码才在这里建档；账面已有商品扫出后不能改信息</small></div></div>';
 }
 function scanTalkPhoto(){
-  return '<div class="scan-talk-photo"><button type="button" id="scan-talk" class="scan-big-btn">🎙 说话</button>'
-    +'<button type="button" id="scan-photo-btn" class="scan-big-btn">📷 图片识别</button>'
+  return '<div class="scan-talk-photo"><button type="button" id="scan-talk" class="scan-big-btn">说话</button>'
+    +'<button type="button" id="scan-photo-btn" class="scan-big-btn">图片识别</button>'
     +'<input type="file" id="scan-photo" accept="image/*" hidden>'
     +'<span id="scan-tip" class="scan-tip" role="status">把标签照片拖到扫码台任意位置，松手自动识别；也可以说「李宁羽绒服 XL 蓝色 899」</span>'
     +'<img id="scan-photo-preview" alt="标签照片预览"'+(window.__scanPhotoPreview?' src="'+safe(window.__scanPhotoPreview)+'"':' hidden')+'></div>';
@@ -259,7 +259,7 @@ function scanSummaryView(){
   const rows=stock.scanRows??[];
   const unknown=(stock.pending??[]).length;
   const diffs=Store.sync(stock).items.filter(o=>o.r[0]!=='相符').length;
-  return '<div class="scan-summary"><span>已扫记录 <b>'+rows.length+'</b> 行</span><span class="'+(unknown?'scan-summary-red':'')+'">陌生码 <b>'+unknown+'</b> 款</span><span>和账面不一样 <b>'+diffs+'</b> 款</span>'+btn('去差异对账看多了少了','reconciliation','','primary')+'</div>';
+  return '<div class="scan-summary"><span>已扫记录 <b>'+rows.length+'</b> 行</span><span class="'+(unknown?'scan-summary-red':'')+'">陌生码 <b>'+unknown+'</b> 款</span><span>和账面不一样 <b>'+diffs+'</b> 款</span>'+btn('去差异对账看多了少了','reconciliation','','scan-recon-link')+'</div>';
 }
 function scanQuantityChart(row){
   const counted=row?.cumulative??null,book=row?.book??null;
@@ -295,11 +295,11 @@ function checkoutView(){
   }else if(draft){
     right+='<form class="entry scan-actions" id="qty-form"><label>手动追加<input id="scan-qty" class="quantity" inputmode="numeric" maxlength="5" value="1" required></label><button class="primary">追加</button>'+btn('完成','cancel-scan')+'</form>';
   }
-  const toolsHtml=scanTalkPhoto()+'<div class="scan-actions">'+btn(orders?'挂单（待核实 '+orders+' 条）':'挂单','holds')+'<button type="button" id="prefs">扫码设置</button><details class="demo-menu"><summary>演示</summary>'+btn('模拟扫码','simulate')+'</details></div>';
+  const toolsHtml=scanTalkPhoto()+'<div class="scan-actions">'+btn(orders?'挂单（待核实 '+orders+' 条）':'挂单','holds')+'<button type="button" id="prefs">扫码设置</button></div>';
   const toolbar='<style>#scan .scan-tools-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 8px;margin:7px 0 0;padding-top:6px;border-top:1px solid #e3e7ec}#scan .scan-tools-top .scan-talk-photo{display:contents}#scan .scan-tools-top .scan-actions{display:contents}#scan .scan-tools-top .scan-tip{flex-basis:100%;order:2;font-size:.78rem;margin:0}#scan .scan-tools-top button{min-height:32px;padding:4px 10px;font-size:.82rem;border-radius:6px}#scan .scan-tools-top img{order:3}#scan .scan-tools-top .demo-menu{font-size:.85rem;align-self:center}</style><div class="scan-tools-top" role="group" aria-label="扫码快捷工具">'+toolsHtml+'</div>';
-  return head+'<div class="scan-compact-grid"><div class="scan-compact-input">'+form+scanSummaryView()+scanQuantityChart(latest)+toolbar+'</div><aside class="scan-compact-editor" aria-label="当前商品编辑"><div class="scan-metric-heading"><strong>当前商品 / 编辑</strong></div><div class="scan-editor-inner">'+right+'</div></aside></div>'
+  return head+'<div class="scan-compact-input">'+form+scanSummaryView()+'</div>'
     +'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>本轮扫码记录</strong><small>最近扫描在最上面</small></div>'+scanRowsView()+'</section>'
-    ;
+    +'<div class="scan-compact-grid"><div class="scan-compact-input">'+scanQuantityChart(latest)+toolbar+'</div><aside class="scan-compact-editor" aria-label="当前商品编辑"><div class="scan-metric-heading"><strong>当前商品 / 编辑</strong></div><div class="scan-editor-inner">'+right+'</div></aside></div>';
 }
 function applyScanEditToProduct(p){
   const f=ensureScanEdit(),changes=[];
@@ -444,7 +444,7 @@ function operationText(r){
 }
 function renderRecords(){
   const logs=stock.logs.filter(r=>(!recordZone||r.zone===recordZone||r.source===recordZone)&&(!recordItem||r.id===recordItem));
-  $('records').innerHTML=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1><p class="page-purpose">这页干嘛：看每一轮结果和操作流水。</p>${btn('返回','records-back')}</div><div class="roundList">${stock.rounds.slice().reverse().map(r=>`<a href="./reconciliation.html?round=${r.id}">${(r.end||r.start).slice(0,10)} 盘点差异信息 · 第 ${r.id} 轮　${r.voided?'已作废':r.archived?'已归档':r.end?'已结束 · 可继续扫码':'进行中'}　${r.items.filter(o=>o.done).length} 项已审</a>`).join('')}</div><h2>操作记录</h2><div class="filters"><select id="record-zone" aria-label="按货位筛选"><option value="">全部货位</option>${shelves.map(id=>`<option value="${id}" ${recordZone===id?'selected':''}>${name(id)}</option>`).join('')}</select>${recordItem?`<span>${recordItem}</span>${btn('清除商品筛选','clear-record')}`:''}</div>`+
+  $('records').innerHTML=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1>${btn('返回','records-back')}</div><div class="roundList">${stock.rounds.slice().reverse().map(r=>`<a href="./reconciliation.html?round=${r.id}">${(r.end||r.start).slice(0,10)} 盘点差异信息 · 第 ${r.id} 轮　${r.voided?'已作废':r.archived?'已归档':r.end?'已结束 · 可继续扫码':'进行中'}　${r.items.filter(o=>o.done).length} 项已审</a>`).join('')}</div><h2>操作记录</h2><div class="filters"><select id="record-zone" aria-label="按货位筛选"><option value="">全部货位</option>${shelves.map(id=>`<option value="${id}" ${recordZone===id?'selected':''}>${name(id)}</option>`).join('')}</select>${recordItem?`<span>${recordItem}</span>${btn('清除商品筛选','clear-record')}`:''}</div>`+
     (logs.length?`<ul class="log">${logs.map(r=>`<li><div>${item(r.id)?title(item(r.id)):`<strong>${safe(r.code??'未匹配条码')}</strong>`}<small class="meta">${operations[r.mode]} · ${safe(operationText(r))}</small></div><small>${date.format(new Date(r.time))}</small>${r.zone?btn('定位到货架','locate-zone',`${r.id}|${r.zone}`):''}</li>`).join('')}</ul>`:'<p class="empty">当前范围暂无操作记录</p>')+
     `<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空','clear-all','','clear-all-btn')}</div></details>`;
 }
