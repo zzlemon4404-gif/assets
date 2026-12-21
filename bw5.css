@@ -1,0 +1,48 @@
+/* bw5 真黑白终版：最后加载，清除一切彩色残留（含 JS 动态生成的状态类与内联色）。
+   只留黑白灰。状态靠深浅/字重/边框区分，不靠颜色。 */
+html:root{
+  --green:#d4d4d4!important;--gold:#cfcfcf!important;--red:#3a3a3a!important;
+  --orange:#595959!important;--blue:#4a4a4a!important;--ui-green:#d4d4d4!important;
+  --accent:#111111!important;--danger:#262626!important;--warn:#595959!important;
+  --success:#262626!important;--info:#4a4a4a!important;
+}
+*,*::before,*::after{
+  accent-color:#111111!important;caret-color:#111111!important;
+  text-decoration-color:#737373!important;column-rule-color:#d4d4d4!important;
+}
+::selection{background:#111111!important;color:#ffffff!important}
+img,canvas,svg,video,picture{filter:grayscale(1)!important}
+a{color:inherit!important}
+/* 顶栏与表头：黑底白字，两页统一 */
+header,.bar,footer{background:#111111!important;color:#ffffff!important;border-color:#111111!important}
+header a,header span,header strong,header b,.bar a,.bar span,.bar strong,.bar b,
+footer a,footer span,footer b{color:#ffffff!important}
+nav .on,nav a.on,.bar .nav button[aria-current="page"]{
+  background:#ffffff!important;color:#111111!important;border-color:#ffffff!important}
+table th,thead th,.scan-table th,#stock-grid th,.stock-table th,.ledger-table th{
+  background:#111111!important;color:#ffffff!important;border-color:#111111!important}
+/* 一切状态类：灰阶（待定/陌生码/对比/仅查看/盘盈盘亏/警告/完成…） */
+[class*="red"],[class*="green"],[class*="gold"],[class*="orange"],[class*="blue"],
+[class*="warn"],[class*="danger"],[class*="success"],[class*="partial"],
+[class*="unknown"],[class*="stranger"],[class*="unmatched"],[class*="unseen"],
+[class*="done"],[class*="gain"],[class*="loss"],
+.flag,.badge,.live,.coin{
+  color:#333333!important;background-color:#ededed!important;border-color:#a3a3a3!important}
+.muted,.meta,.prices,.status{color:#737373!important}
+[class*="unknown"] b,[class*="stranger"] b,[class*="partial"] b,.flag b,.badge b{
+  color:#111111!important}
+.gain,.done{font-weight:700!important}
+.loss,[class*="unknown"],[class*="stranger"]{font-weight:700!important;border-width:2px!important}
+/* 按钮与选中态 */
+.primary,button[aria-pressed="true"],.filters button.active,
+.category-filters button.active,.scan-cat-chip.active,.end,#scan{
+  background:#111111!important;color:#ffffff!important;border-color:#111111!important}
+button:disabled,.is-disabled{color:#8a8a8a!important;background-color:#e5e5e5!important;border-color:#c4c4c4!important}
+:focus-visible{outline:2px solid #111111!important;outline-offset:2px!important}
+input,select,textarea{accent-color:#111111!important}
+input[type="range"],input[type="checkbox"],input[type="radio"],progress{accent-color:#111111!important}
+.track{background:#e5e5e5!important}.track i,.progress i{background:#111111!important}
+.scan-bar-fill,.amount-bar i,.bar-fill{background:#404040!important}
+[class*="drop-active"],.receiving{outline-color:#111111!important}
+.latest{box-shadow:inset 4px 0 0 #111111!important}
+.picked{background-color:#e5e5e5!important;box-shadow:inset 3px 0 #111111!important}
