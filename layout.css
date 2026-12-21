@@ -40,3 +40,42 @@ body{background:var(--paper)!important;color:var(--ink)}
 #scan .scan-distribution i{background:#404040;border-right:2px solid #fff}
 @media(max-width:1100px){#scan .scan-layout{grid-template-columns:1fr}#scan .scan-side{position:static}}
 @media(max-width:720px){#scan .scan-main-form{grid-template-columns:1fr}#scan .scan-main-btn{width:100%}.shell{padding:10px}}
+
+/* bw8 六页统一骨架：任务条(screen-head/floor-head) → 主操作/筛选 → 数据表 → 汇总。impeccable去药丸大圆角，ui-ux-pro-max密度/吸顶/数字对齐 */
+.bar{flex-wrap:wrap;gap:8px 12px;padding:8px 16px;background:var(--ink);color:#fff}
+.bar .nav{display:flex;flex-wrap:wrap;gap:4px}
+.bar .nav button{padding:7px 14px;border:1px solid transparent;border-radius:var(--radius);color:#e5e5e5;background:transparent}
+.bar .nav button[aria-current="page"]{background:#fff;color:var(--ink);font-weight:700}
+.bar .search{display:flex;gap:6px;margin-left:auto}
+.bar .search input{background:#fff;color:var(--ink);border:1px solid #fff;border-radius:var(--radius);padding:7px 10px}
+#coins,#roundProgress{color:#e5e5e5;font-variant-numeric:tabular-nums}
+.screen-head,.floor-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 16px;margin:0 0 12px}
+.screen-head h1,.floor-head h1{font-size:1.25rem;margin:0}
+.screen-head .muted{color:var(--muted)}
+button.primary,.primary{background:var(--ink)!important;color:#fff!important;border:1px solid var(--ink);border-radius:var(--radius);padding:8px 18px;font-weight:700}
+.sheet button:not(.primary),.floor-head button:not(.primary){border-radius:var(--radius)}
+.kpi-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin:0 0 12px;overflow:hidden}
+.kpi-card{padding:12px 16px;border-left:1px solid var(--line2)}
+.kpi-card:first-child{border-left:0}
+.kpi-card span{color:var(--muted);font-size:.85rem}
+.kpi-card strong{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.inventory-tools,.ledger-categories,.inventory-categories,.ledger-controls,.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.inventory-categories button,.ledger-categories button,.category-chip,.scan-cat-chip{border:1px solid var(--line);background:var(--surface);color:var(--ink2);border-radius:var(--radius);padding:6px 12px}
+.inventory-categories button[aria-pressed="true"],.ledger-categories button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
+.table-wrap,.stock-table{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:auto}
+table{font-variant-numeric:tabular-nums}
+th{background:var(--ink)!important;color:#fff!important;position:sticky;top:0;z-index:2;text-align:left;padding:10px}
+td{padding:8px 10px;border-top:1px solid var(--line2)}
+tbody tr:nth-child(even){background:#fafafa}
+.num,th.num{text-align:right}
+.status-chip,.pill,.badge{border:1px solid var(--line);background:var(--fill);color:var(--ink2);border-radius:var(--radius);padding:2px 8px;font-size:.85rem;white-space:nowrap}
+.table-barcode svg{max-width:110px;height:auto}
+.category-totals,.roundList{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-top:12px}
+.roundList{display:grid;gap:0;padding:0;overflow:hidden}
+.roundList a{padding:12px 16px;border-top:1px solid var(--line2);color:var(--ink);text-decoration:none}
+.roundList a:first-child{border-top:0}
+.roundList a:hover{background:var(--fill)}
+#floor .stage{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+#floor .status{display:flex;flex-wrap:wrap;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 16px;margin-top:12px;font-variant-numeric:tabular-nums}
+.more-settings{margin-top:12px;color:var(--muted)}
+@media(max-width:1100px){.kpi-row{grid-template-columns:repeat(2,1fr)}.bar .search{margin-left:0}}
