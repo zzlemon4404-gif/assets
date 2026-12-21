@@ -1126,3 +1126,9 @@ td.num .cell-editable{overflow:visible!important;text-overflow:clip!important}
 #ledger .ledger-table td:nth-child(9),#records .records-detail-table td:nth-child(12),#desktop .wrap td:nth-child(15){white-space:normal!important;overflow-wrap:anywhere}
 #ledger .ledger-table td:nth-child(9) .cell-editable,#records .records-detail-table td:nth-child(12) .cell-editable{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 .product-name-cell,.stock-name{max-width:none!important}
+
+/* v20 状态去大黑框：只留文字，异常红字加粗，正常灰字 */
+.scan-state,.stock-state,.flag,.badge,button.scan-state,button.flag,button.record-flag,#scan .scan-state,#scan .scan-state.hold,#desktop .flag,.shell .flag{background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important;padding:2px 0!important;min-width:0!important}
+button.scan-state[aria-pressed="true"],button.record-flag[aria-pressed="true"]{outline:0!important;text-decoration:underline;text-underline-offset:3px}
+.scan-state.unknown,.scan-state.over,.stock-state[data-state="陌生商品"],.stock-state[data-state="盘亏"],.stock-state[data-state="漏扫"],#desktop .flag.loss,#desktop .flag.warn{color:#c00000!important;font-weight:800!important}
+.scan-state.done,.stock-state[data-state="正常"]{color:#555!important;font-weight:400!important}
