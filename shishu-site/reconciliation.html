@@ -429,7 +429,9 @@ function setActualTotal(p,target){
 $('#syncStock').onclick=()=>{
  if(locked||round!==db.at(-1)||round.voided||round.archived)return;
  if(!round.end)return modal('先结束本轮','<p>先点「结束本轮盘点」保存这一轮，再同步到实际库存。</p><div class="row"><button class="push" id="cancel">知道了</button></div>');
- confirmBox('同步到实际库存？','已盘的按实盘数更新；没扫到的保持当前实际库存，不按账面覆盖；未处理服务项保持原库存；陌生商品跳过并记录原因。','确认同步',()=>{
+ const unknownPending=round.items.filter(o=>o.r[0]==='陌生商品'&&!Stock.products.some(p=>p.code===o.code)).map(o=>o.r[1]);
+ const unknownText=unknownPending.length?' 另有 '+unknownPending.length+' 款未建档陌生商品（'+unknownPending.slice(0,5).join('、')+(unknownPending.length>5?' 等':'')+'），将跳过。':'';
+ confirmBox('同步到实际库存？','已盘的按实盘数更新；没扫到的保持当前实际库存，不按账面覆盖；未处理服务项保持原库存；陌生商品跳过并记录原因。'+unknownText,'确认同步',()=>{
   const t=stamp();let n=0,keep=0,unknown=0;const unknownNames=[];work.confirmedStock??={};
   for(const o of round.items){
    const v=o.r[4];if(v==null){keep++;continue}

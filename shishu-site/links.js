@@ -7,13 +7,15 @@ function groupOf(value){
 }
 function parseImport(matrix,header,codeCol,qtyCol,name){
  const heads=matrix[header].map(h=>String(h||'').split(/[（(]/)[0].trim());
- const values={},catalog=[],seen=new Set(),errors=[];
+ const values={},catalog=[],seen=new Set(),errors=[],first=new Map();
  matrix.slice(header+1).forEach((row,i)=>{
   if(!row.some(v=>String(v??'').trim()))return;
   const val=(...names)=>names.map(h=>String(row[heads.indexOf(h)]??'').trim()).find(Boolean);
   const code=String(row[codeCol]??'').trim(),raw=String(row[qtyCol]??'').trim(),actual=Number(raw);
   const prior=Stock.match(code),title=val('商品名称','品名','商品名')||prior?.name;
-  const retail=Number(val('门店零售价','零售价','销售价')??prior?.retail),cost=Number(val('平均进货价','进货价')??prior?.cost);
+  const retailRaw=val('门店零售价','零售价','销售价'),costRaw=val('平均进货价','进货价');
+  const retail=Number(retailRaw??prior?.retail),cost=Number(costRaw??prior?.cost);
+  const priceNote=((retailRaw==null||costRaw==null)&&prior)?'（导入缺价，沿用上次价格）':'';
   const memberRaw=val('门店会员价','会员价');const memberPrice=memberRaw==null||memberRaw===''?(prior?.memberPrice??null):Number(memberRaw);
   /* 品类跟着账面库存分：店内末级品类保留为二级，一级由分类树归一；服务项 999/简码短码要原样进账 */
   const storeCategory=val('店内末级品类');
@@ -23,15 +25,16 @@ function parseImport(matrix,header,codeCol,qtyCol,name){
   /* 旧 8 列工作簿把 A护线管 整类写成“服务项”；按品名把配件从服务项里拆出来 */
   if(category==='服务项'&&/护管|护线管/.test(title||'')&&!/手工|换钉|穿线|维修|贴膜/.test(title||''))category='配件/护线管';
   const service=topCategory(category)==='服务项';
-  const error=!/^[a-zA-Z0-9._-]{2,40}$/.test(code)||/^9{3,}$/.test(code)?'条码不全或占位码':seen.has(code)?'条码重复':!raw||!Number.isSafeInteger(actual)||actual<0||actual>99999||(actual===999&&!service)?'库存缺失、超过 99999、负数或 999 占位':!title?'缺少品名':![retail,cost].every(v=>Number.isFinite(v)&&v>=0)?'请核对零售价和进货价':'';
-  if(error){errors.push('第 '+(header+i+2)+' 行 · '+code+' · '+error);return}
-  seen.add(code);
+  const thisRow=header+i+2,dup=seen.has(code)?first.get(code):null;
+  const error=!/^[a-zA-Z0-9._-]{2,40}$/.test(code)||/^9{3,}$/.test(code)?'条码不全或占位码':dup?('条码重复（首行第 '+dup.row+' 行，数量 '+dup.qty+'；本行第 '+thisRow+' 行，数量 '+actual+'）'):!raw||!Number.isSafeInteger(actual)||actual<0||actual>99999||(actual===999&&!service)?'库存缺失、超过 99999、负数或 999 占位':!title?'缺少品名':![retail,cost].every(v=>Number.isFinite(v)&&v>=0)?'请核对零售价和进货价':'';
+  if(error){errors.push('第 '+thisRow+' 行 · '+code+' · '+error);return}
+  first.set(code,{row:thisRow,qty:actual});seen.add(code);
   const id=prior?.id||'SKU-'+code;
   values[id]=actual;
   /* 毛重及后面的列不要（图片等不存），只留货号和门店会员价 */
   const source=exportHeaders.map(h=>row[heads.indexOf(h.split(/[（(]/)[0])]??'');
   const shortNote=/^[a-zA-Z0-9._-]{2,3}$/.test(code)?'（条码只有 '+code.length+' 位，扫码可能对不上，需手输核对）':'';
-  catalog.push({name:title,code,category,categoryPath:categoryLevels(category),retail,cost,memberPrice:Number.isFinite(memberPrice)&&memberPrice>=0?memberPrice:null,style:val('款号','货号')||'',ledgerNote:(val('备注')||'')+shortNote,id,expected:actual,actual,locations:prior?.locations||[defaultArea(category)],source})
+  catalog.push({name:title,code,category,categoryPath:categoryLevels(category),retail,cost,memberPrice:Number.isFinite(memberPrice)&&memberPrice>=0?memberPrice:null,style:val('款号','货号')||'',ledgerNote:(val('备注')||'')+shortNote+priceNote,id,expected:actual,actual,locations:prior?.locations||[defaultArea(category)],source})
  });
  if(!catalog.length&&!errors.length)errors.push('未找到商品');
  return {values,catalog,errors,name}
