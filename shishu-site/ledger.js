@@ -532,7 +532,7 @@ function renderLedger(){
   const q=ledgerQuery.toLowerCase();
   const searchMatches=products.filter(p=>[p.name,p.code,p.id,productCategory(p)].some(v=>String(v||'').toLowerCase().includes(q)));
   const tabs=`<div class="ledger-tabs tab-row">
-    ${[['stock','账面库存'],['compare','实际库存 / 账面库存比对'],['detail','明细'],['history','导入记录']].map(([id,label])=>{
+    ${[['stock','账面库存'],['compare','账面库存 / 扫码录入比对'],['detail','明细'],['history','导入记录']].map(([id,label])=>{
       return `<button data-action="ledger-view" data-id="${id}" aria-pressed="${id===ledgerView}">${label}</button>`;
     }).join('')}
     ${ledgerQuery&&ledgerView!=='history'?btn(`搜索 ${ledgerQuery} · 清除`,'ledger-clear','','quiet'):''}</div>
@@ -555,13 +555,13 @@ function renderLedger(){
   if(ledgerReview){
     const a=ledgerReview.catalog;
     const skipped=(ledgerReview.errors||[]).length;
-    const actQty=a.reduce((n,p)=>n+(p.actual??p.expected),0),actRetail=a.reduce((n,p)=>n+(p.actual??p.expected)*p.retail,0),actCost=a.reduce((n,p)=>n+(p.actual??p.expected)*(p.cost||0),0),bookQty=a.reduce((n,p)=>n+p.expected,0);
-    preview='<section class="ledger-review"><h2>导入预览 · '+safe(ledgerReview.name)+'</h2><p>'+a.length+' 款　账面数量 '+actQty+' 件　零售金额 '+Store.cash(actRetail)+'　进货金额 '+Store.cash(actCost)+'　导入数量记为账面数量，差异页与本轮实盘对比；已有商品实盘保留，新商品实盘暂按导入数。'+(skipped?'异常 '+skipped+' 行跳过，其余照常导入。':'')+'</p>'+
+    const bookQty=a.reduce((n,p)=>n+p.expected,0),bookRetail=a.reduce((n,p)=>n+p.expected*p.retail,0),bookCost=a.reduce((n,p)=>n+p.expected*(p.cost||0),0);
+    preview='<section class="ledger-review"><h2>导入预览 · '+safe(ledgerReview.name)+'</h2><p>'+a.length+' 款　账面数量 '+bookQty+' 件　零售金额 '+Store.cash(bookRetail)+'　进货金额 '+Store.cash(bookCost)+'　导入数量记为账面数量，差异页与本轮实盘对比；已有商品实际库存保留，新商品实际库存按导入数。'+(skipped?'异常 '+skipped+' 行跳过，其余照常导入。':'')+'</p>'+
     (skipped?'<details class="import-errors"><summary>异常 '+skipped+' 行，已跳过（点开看明细）</summary>'+ledgerReview.errors.map(e=>'<p>跳过 · '+safe(e)+'</p>').join('')+'</details>':'')+
     '<div class="actions">'+(a.length?'<button type="button" class="primary" data-action="ledger-confirm" '+(editable?'':'disabled title="仅查看不能导入，切到可更改"')+'>'+(skipped?'跳过异常行，确认导入其余':'确认导入')+'</button>':'')+btn('取消','ledger-cancel')+'</div>'+
     '<div class="table-wrap"><table><thead><tr><th>序号</th><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th>账面数量</th><th>零售价</th><th>进货价</th><th>备注</th></tr></thead><tbody>'+a.map((p,i)=>'<tr><td>'+(i+1)+'</td><td><figure class="table-barcode">'+barcodeFigure(p.code)+'</figure></td><td>'+safe(p.style||'—')+'</td><td>'+safe(p.name)+'</td><td>'+safe(categoryPathText(p.category,p.name))+'</td><td>'+p.expected+'</td><td>'+Store.cash(p.retail)+'</td><td>'+Store.cash(p.cost)+'</td><td>'+safe(p.ledgerNote||'—')+'</td></tr>').join('')+'</tbody></table></div></section>';
   }
-  heading=heading.replace('<span class="row-stats" id="ledger-row-stats"></span>',`<span class="row-stats">共 <b>${matches.length}</b> 款 · 账面 <b>${matches.reduce((n,p)=>n+(p.expected??0),0)}</b> 件 · 实盘 <b>${matches.reduce((n,p)=>n+(ledgerRoundActual(p)??0),0)}</b> 件</span>`);
+  heading=heading.replace('<span class="row-stats" id="ledger-row-stats"></span>',ledgerReview?'<span class="row-stats">导入预览中</span>':`<span class="row-stats">共 <b>${matches.length}</b> 款 · 账面 <b>${matches.reduce((n,p)=>n+(p.expected??0),0)}</b> 件 · 实盘 <b>${matches.reduce((n,p)=>n+(ledgerRoundActual(p)??0),0)}</b> 件</span>`);
   $('ledger').innerHTML=heading+
     (ledgerNotice?`<p role="status" class="callout ledger-notice">${safe(ledgerNotice)}</p>`:'')+
     (preview||tabs+body)+moreSettings(`${editable?btn('＋ 自定义品类','ledger-cat-add')+btn('管理品类','ledger-cat-manage'):''}${btn('导出账面库存(8列)','ledger-export-book8')}${btn('原库存记录','ledger-original')}<button id="link-import" class="quiet" ${editable?'':'disabled title="仅查看不能导入，切到可更改"'}>粘贴链接导入</button><button type="button" data-action="ledger-summary" ${editable?'':'disabled title="仅查看不能生成总结，切到可更改"'}>生成总结</button>`);

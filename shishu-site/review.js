@@ -1,15 +1,16 @@
 'use strict';
 
 function roundItem(p){
-  const t=totals(stock,p);
   const places=locations(stock,p).map(id=>({id,n:count(stock,p.id,id)}));
   const pending=unassigned(stock,p.id);
   if(pending)places.push({id:null,n:pending});
   const unverified=stock.holds.some(h=>h.id===p.id&&h.status==='pending');
-  const diff=unverified?null:t.diff;
-  const status=t.amount===null?'未盘':diff===null?'差异待定':diff===0?'一致':'有差异';
-  return {id:p.id,label:p.name,code:p.code,baseline:p.expected,expected:currentExpected(stock,p),
-    actual:t.amount,places,diff,status,unverified};
+  /* 这一栏是“扫码录入/账面”比对，不是实际库存管理比对：实盘只取本轮扫码数。 */
+  const expected=currentExpected(stock,p),scan=Stock.roundCount(stock,p.id);
+  const diff=unverified?null:(scan==null||expected==null?null:scan-expected);
+  const status=scan==null?'未盘':diff===null?'差异待定':diff===0?'一致':'有差异';
+  return {id:p.id,label:p.name,code:p.code,baseline:p.expected,expected,
+    actual:scan,places,diff,status,unverified};
 }
 
 function differenceText(r){
@@ -39,7 +40,7 @@ function roundComparison(matches){
   rows.sort((a,b)=>Math.abs(b.diff??0)-Math.abs(a.diff??0));
   const max=Math.max(1,...rows.filter(r=>r.diff!==null&&r.diff!==0).map(r=>Math.max(r.expected,r.actual)));
   return `<div class="review-tools"><span>本轮冻结 · ${safe(stock.ledger?.name||"模拟数据")}</span>${ledgerFilterRow()}</div>
-    <div class="compare-head"><h2>账面库存</h2><h2>实际库存</h2></div>
+    <div class="compare-head"><h2>账面库存</h2><h2>扫码录入</h2></div>
     <div class="review-grid">${rows.map(r=>`<button class="pair" data-action="ledger-product" data-id="${r.id}">
     <span class="half"><span class="pair-name">${safe(r.label)}<small class="digits">${safe(r.code)}</small>${priceTag(item(r.id),r.expected)}</span><strong>${r.expected} 件</strong>${amountBar(r,false,max)}</span>
     <span class="half"><span class="pair-name">${safe(r.label)}<small>${r.code}</small></span><strong>${amountText(r)}<small class="${differenceStyle(r)}">${differenceText(r)===amountText(r)?'':differenceText(r)}</small></strong>${amountBar(r,true,max)}</span>
@@ -59,26 +60,26 @@ function showProductReview(id,tab='difference'){
   const logs=stock.logs.filter(log=>log.id===id);
   const done=r.places.filter(s=>s.id&&s.n!==null).length, assigned=r.places.filter(s=>s.id).length;
   const placeRows=r.places.map(s=>`<div class="detail-line"><span>${name(s.id)}</span><b>${number(s.n)}</b></div>`).join('');
-  const reason=r.unverified?'还有未核实的挂单':r.status==='差异待定'?'货位尚未全部盘完，或仍有未放置的商品':'';
+  const reason=r.unverified?'还有未核实的挂单':r.actual==null?'本轮还没扫到':'';
   const max=Math.max(1,r.expected,r.actual??0)*1.04;
   const delta=differenceText(r);
   const movement=r.expected-r.baseline;
   const diffView=`<div class="detail-line">账面库存 <b>${r.expected} 件</b></div>${amountBar(r,false,max)}
-     <div class="detail-line">实际库存 <b>${amountText(r)}</b></div>${amountBar(r,true,max)}
+     <div class="detail-line">扫码录入 <b>${amountText(r)}</b></div>${amountBar(r,true,max)}
      <strong class="${differenceStyle(r)}">${delta}</strong> ${safe(reason)}`;
   const placeView=r.places.map(s=>`<div class="detail-line"><span>${name(s.id)} · ${number(s.n)}</span>${s.id?btn('查看货位','ledger-zone',id+'|'+s.id):''}</div>`).join('');
   const historyView=logs.length?`<ul class="review-events">${logs.map(eventLine).join('')}</ul>`:'本轮尚无该商品的操作记录。';
   const fraction=r.diff!==null&&r.expected>0?'差异 '+(Math.abs(r.diff)*100/r.expected).toFixed(1).replace(/\.0$/,'')+'%':delta;
   const maxPlace=Math.max(1,...r.places.map(s=>s.n??0));
   const data=[
-    ['difference','差异对比',`<b class="${differenceStyle(r)}">${delta}</b><small>账面 ${r.expected} · 实际 ${amountText(r)}</small><small>${fraction}</small>${amountBar(r,true,max)}`],
-    ['zones','货位分布',`<b>${done} / ${assigned} 已盘</b>${r.places.slice(0,3).map(s=>`<small class="mini-place">${name(s.id)} <i style="width:${Math.round(38*(s.n??0)/maxPlace)}%"></i><b>${number(s.n)}</b></small>`).join('')}`],
+    ['difference','差异对比',`<b class="${differenceStyle(r)}">${delta}</b><small>账面 ${r.expected} · 扫码 ${amountText(r)}</small><small>${fraction}</small>${amountBar(r,true,max)}`],
+    ['zones','实际库存货位',`<b>${done} / ${assigned} 已盘</b>${r.places.slice(0,3).map(s=>`<small class="mini-place">${name(s.id)} <i style="width:${Math.round(38*(s.n??0)/maxPlace)}%"></i><b>${number(s.n)}</b></small>`).join('')}`],
     ['events','变动记录',`<b>本轮 ${logs.length} 笔</b>${logs.slice(0,3).map(l=>`<small>${date.format(new Date(l.time))} · ${safe(operations[l.mode]??'变动')} · ${safe(operationText(l))}</small>`).join('')}`]
   ];
   reviewDialog('差异详情',`<h2>${safe(p.name)}</h2><small>${p.id} · ${safe(p.code)}</small>${priceTag(p,r.expected)}
     <div class="dual"><section><h3>账面库存</h3><strong>${r.expected} 件</strong><small>对比基准</small>
     <div class="detail-line">开盘导入（模拟）<b>${r.baseline} 件</b></div><div class="detail-line">本轮已核变动<b>${signed(movement)} 件</b></div></section>
-    <section><h3>实际库存</h3><strong>${amountText(r)}</strong><small>${done} / ${assigned} 个货位已盘</small>${placeRows}</section></div>
+    <section><h3>扫码录入</h3><strong>${amountText(r)}</strong><small>本轮扫码件数</small></section></div>
     <section class="review-content" aria-live="polite"><h3>${data.find(v=>v[0]===tab)[1]}</h3>${tab==='difference'?diffView:tab==='zones'?placeView:historyView}</section>
     ${logs.length?`<div class="recent-event">最近变动　${date.format(new Date(logs[0].time))} · ${safe(operationText(logs[0]))}</div>`:''}
     <div class="review-cards">${data.map(([k,label,body])=>`<button data-action="ledger-card" data-id="${id}|${k}" aria-pressed="${tab===k}"><strong>${label}</strong>${body}</button>`).join('')}</div>`);

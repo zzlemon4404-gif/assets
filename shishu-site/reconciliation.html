@@ -259,7 +259,7 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 <footer><details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><small><span class="live">扫码自动更新</span> · <span id="sourceLabel">模拟数据</span></small><button type="button" id="scope"></button><button type="button" id="events">操作流水</button><button type="button" id="history">本轮与历史</button><button type="button" id="scan">扫码录入（F2）</button><button type="button" id="importGo">导入 Excel 表格</button><button type="button" data-export>导出差异 Excel (.xlsx)</button><small>导入在账面库存页完成；危险区：清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。</small><button type="button" id="void">作废重开</button><button id="clearAll" type="button">全部清空，回到模拟初始数据</button></div></details><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><span class="push muted"></span><button class="sync-stock" id="syncStock" type="button" hidden>同步到实际库存</button><button class="end">结束本轮盘点</button></footer></div>
 <section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=10"></script><script src="stock.js?v=10"></script><script src="shared.js?v=11"></script><script>
 const columnOrder=[0,1,16,15,2,3,4,5,6,8,9,10,11,12,13,14];
-const columnWidths=[60,164,100,68,68,60,72,72,88,72,88,148,96,112,84,304,88];
+const columnWidths=[60,164,100,68,68,60,72,72,132,130,132,104,96,72,84,200,78];
 const columnNames='类型 条码 品类 账面数量 实盘 差异 零售价 门店会员价 差异金额 进货价 差异成本 处理提示 异常标注 备注 操作 品名 款号'.split(' ');
 document.querySelector('#cols').innerHTML=columnOrder.map(i=>'<col style="width:'+columnWidths[i]+'px">').join('');
 document.querySelector('#head').innerHTML=columnOrder.map(i=>'<th class="'+(i===11?'hint':'')+'">'+columnNames[i]+'</th>').join('');
@@ -292,7 +292,7 @@ function sync(){
  $('.end').textContent=locked?'返回最新一轮':round.end?'已结束 · 继续扫码':'结束本轮盘点';
  const syncBtn=$('#syncStock');syncBtn.hidden=!(round===db.at(-1)&&round.end&&!round.voided&&!round.archived);syncBtn.textContent=round.syncedAt?'已同步 · 再点重同步':'同步到实际库存';
  const servicePending=list.filter(o=>o.r[2]==='服务项'&&o.r[0]==='未处理').reduce((v,o)=>v+(o.r[3]??0),0);
- $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在漏扫、陌生商品或未处理项':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　不锁定，随时可继续扫码':'数量相符后移出异常清单')+(servicePending?'　｜　差异不含服务项（服务项 '+servicePending+' 件未处理）':'')+(round.syncedAt?'　｜　已同步到实际库存 '+round.syncedAt:'')+'　｜　数据仅保存在本机浏览器';
+ $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在漏扫、陌生商品或未处理项':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　不锁定，随时可继续扫码':'数量相符后移出异常清单')+(servicePending?'　｜　未处理服务项不计差异（服务项 '+servicePending+' 件未处理）':'')+(round.syncedAt?'　｜　已同步到实际库存 '+round.syncedAt:'')+'　｜　数据仅保存在本机浏览器';
 }
 function encode(code){
  const ids=[104,...Array.from(code,c=>c.charCodeAt(0)-32)];
