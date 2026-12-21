@@ -1132,3 +1132,10 @@ td.num .cell-editable{overflow:visible!important;text-overflow:clip!important}
 button.scan-state[aria-pressed="true"],button.record-flag[aria-pressed="true"]{outline:0!important;text-decoration:underline;text-underline-offset:3px}
 .scan-state.unknown,.scan-state.over,.stock-state[data-state="陌生商品"],.stock-state[data-state="盘亏"],.stock-state[data-state="漏扫"],#desktop .flag.loss,#desktop .flag.warn{color:#c00000!important;font-weight:800!important}
 .scan-state.done,.stock-state[data-state="正常"]{color:#555!important;font-weight:400!important}
+
+/* v21 条码统一：每行同一白框尺寸，条码图拉满同宽同高，数字同字号居中，复制图标固定右位 */
+.table-barcode,#desktop .inline-barcode,.inline-barcode{width:148px!important;max-width:148px!important;height:46px!important;margin:0!important;padding:3px 4px!important;box-sizing:border-box!important;background:#fff!important;border:1px solid #d9d9d9!important;border-radius:5px!important;text-align:center!important;display:block!important}
+.table-barcode svg,.table-barcode .scan-barcode-svg,#desktop .inline-barcode svg,.inline-barcode svg{display:block!important;width:100%!important;height:22px!important;max-width:none!important;margin:0!important;background:#fff!important}
+.scan-code-copy,#desktop .copy-code,.inline-barcode .copy-code{position:relative!important;display:block!important;width:100%!important;height:16px!important;line-height:16px!important;text-align:center!important;white-space:nowrap!important;overflow:hidden!important;font:11px/16px ui-monospace,Consolas,monospace!important;letter-spacing:.5px!important;padding:2px 14px 0!important;margin:0!important;border:0!important;background:#fff!important;color:#111!important;cursor:pointer;box-sizing:border-box!important}
+.barcode-num{display:block!important;text-align:center!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.barcode-copy-icon{position:absolute!important;right:1px!important;top:2px!important;width:12px!important;height:16px!important;line-height:16px!important;text-align:center!important;font-size:11px!important}

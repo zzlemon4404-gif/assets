@@ -246,7 +246,7 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 .more-settings>summary{border-color:#d8d8d8!important;color:#333333!important}
 .more-settings-panel{background:#ffffff!important;border-color:#e2e2e2!important}
 .more-settings-panel small{color:#6f6f6f!important}
-</style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=8"><link rel="stylesheet" href="unify.css?v=20"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
+</style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=8"><link rel="stylesheet" href="unify.css?v=21"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
 <div id="desktop"><header><nav aria-label="页面"><a href="./index.html#floor">卖场工作台</a><a href="./index.html#inventory">实际库存</a><a href="./index.html#scan">扫码录入</a><a href="./index.html#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./index.html#records">盘点记录</a></nav></header>
 <main><div class="filter-bar"><form id="recon-search-form" class="page-search" role="search"><input id="recon-search" type="search" aria-label="搜索差异" placeholder="品名、款号或条码"><button type="submit">搜索</button></form><span class="row-stats stats">共 <b>0</b> 款 · 账面 <b>0</b> 件 · 实盘 <b>0</b> 件 · 差异 <b id="statDiff">0</b> 件 · 差异项 <b id="statDiffItems">0</b> 项</span></div>
 <div class="tab-row"><div class="filters"></div></div>
@@ -296,7 +296,7 @@ function inlineBarcode(code){
  let x=8,path='';const safeCode=/^[\x20-\x7e]{1,40}$/.test(code)?code:'';
  if(!safeCode)return '<button class="code" title="查看条形码">'+escapeText(code)+'</button>';
  for(const k of encode(safeCode)){const w=k.toLowerCase().charCodeAt(0)-96;if(k===k.toUpperCase())path+='M'+x+' 0h'+w+'v26h-'+w+'Z';x+=w}
- return '<figure class="inline-barcode"><svg viewBox="0 0 '+(x+8)+' 26" role="img" aria-label="条形码 '+escapeText(code)+'"><rect width="100%" height="100%" fill="#ffffff"/><path d="'+path+'" fill="#111111"/></svg><button type="button" class="copy-code" title="点击复制条码数字">'+escapeText(code)+' ⧉</button></figure>';
+ return '<figure class="inline-barcode"><svg preserveAspectRatio="none" viewBox="0 0 '+(x+8)+' 26" role="img" aria-label="条形码 '+escapeText(code)+'"><rect width="100%" height="100%" fill="#ffffff"/><path d="'+path+'" fill="#111111"/></svg><button type="button" class="copy-code" title="点击复制条码数字"><span class="barcode-num">'+escapeText(code)+'</span><span class="barcode-copy-icon" aria-hidden="true">⧉</span></button></figure>';
 }
 function render(){
  pop.hidden=true;
@@ -326,7 +326,7 @@ function render(){
  }).join('')||'<tr><td colspan="16" style="text-align:center;height:130px">没有符合筛选条件的异常项　<button onclick="resetAll()">清除筛选</button></td></tr>';
  document.querySelectorAll('tr[data-id]').forEach(tr=>{
  const o=round.items[tr.dataset.id],note=tr.querySelector('.note');
- note.title=o.r[9];const flagBtn=tr.querySelector('[data-flag-filter]');if(flagBtn)flagBtn.onclick=()=>{type=type===flagBtn.dataset.flagFilter?'全部':flagBtn.dataset.flagFilter;render()};const copyBtn=tr.querySelector('.copy-code');if(copyBtn)copyBtn.onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(o.code).then(()=>{copyBtn.textContent=o.code+' 已复制'}).catch(()=>{copyBtn.textContent=o.code+' 复制失败'});else copyBtn.textContent=o.code+' 请长按复制'};const bc=tr.querySelector('.inline-barcode svg')||tr.querySelector('.code');if(bc)bc.onclick=e=>preview(o,e.currentTarget);const eb=tr.querySelector('.edit-info-btn');if(eb)eb.onclick=()=>{if(window.parent!==window)parent.postMessage({shishuEdit:o.code},location.origin)};
+ note.title=o.r[9];const flagBtn=tr.querySelector('[data-flag-filter]');if(flagBtn)flagBtn.onclick=()=>{type=type===flagBtn.dataset.flagFilter?'全部':flagBtn.dataset.flagFilter;render()};const copyBtn=tr.querySelector('.copy-code');if(copyBtn)copyBtn.onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(o.code).then(()=>{copyBtn.querySelector('.barcode-num').textContent=o.code+' 已复制'}).catch(()=>{copyBtn.querySelector('.barcode-num').textContent=o.code+' 复制失败'});else copyBtn.querySelector('.barcode-num').textContent=o.code+' 请长按复制'};const bc=tr.querySelector('.inline-barcode svg')||tr.querySelector('.code');if(bc)bc.onclick=e=>preview(o,e.currentTarget);const eb=tr.querySelector('.edit-info-btn');if(eb)eb.onclick=()=>{if(window.parent!==window)parent.postMessage({shishuEdit:o.code},location.origin)};
  if(locked||o.r[0]==='相符'){note.textContent=o.r[9]||'—';return}
  note.value=o.r[9];note.oninput=()=>{note.title=o.r[9]=note.value;save()};
  const sb=tr.querySelector('.special-btn');if(sb)sb.onclick=()=>{o.r[8]=o.r[8]==='特别标注'?'':'特别标注';save();render()};
