@@ -25,12 +25,12 @@ const Store=(()=>{
   /* 示例数据隔离：真实导入后有 ledger，示例轮（模拟数据、无 source）不显示也不计入记录 */
   if(s.ledger)s.rounds=s.rounds.filter(rd=>rd.source);
   /* 旧数据修复：非当前轮次里已结束但没归档的补归档；编号重复的按时间重新编号，避免“两个第 2 轮” */
-  const currentRound=s.rounds.at(-1);
-  for(const rd of s.rounds)if(rd!==currentRound&&rd.end&&!rd.archived)rd.archived=true;
+  const currentRound=s.rounds.at(-1);let migrated=false;
+  for(const rd of s.rounds)if(rd!==currentRound&&rd.end&&!rd.archived){rd.archived=true;migrated=true;}
   const seenIds=new Set();let hasDup=false;
   for(const rd of s.rounds){if(seenIds.has(rd.id))hasDup=true;seenIds.add(rd.id);}
-  if(hasDup)s.rounds.forEach((rd,i)=>{rd.id=i+1;});
-  for(const rd of s.rounds)for(const o of rd.items||[]){const e=o.r[3],a=o.r[4];o.r[0]=e==null?'陌生商品':a===null?(topCategory(o.r[2])==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';o.r[8]=(o.r[8]&&o.r[8]!=='未标记')?'特别标注':'';o.done=''}if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));if(!r.frozenExpected)r.frozenExpected=Object.fromEntries(s.catalog.map(p=>[p.code,p.expected]));return s
+  if(hasDup){s.rounds.forEach((rd,i)=>{rd.id=i+1;});migrated=true;}
+  for(const rd of s.rounds)for(const o of rd.items||[]){const e=o.r[3],a=o.r[4];o.r[0]=e==null?'陌生商品':a===null?(topCategory(o.r[2])==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';o.r[8]=(o.r[8]&&o.r[8]!=='未标记')?'特别标注':'';o.done=''}if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));if(!r.frozenExpected)r.frozenExpected=Object.fromEntries(s.catalog.map(p=>[p.code,p.expected]));if(migrated)try{localStorage.setItem(key,JSON.stringify(s))}catch{};return s
  }
  function start(s){
   const nextId=s.rounds.reduce((m,r)=>Math.max(m,Number(r.id)||0),0)+1;
