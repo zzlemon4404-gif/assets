@@ -504,3 +504,9 @@ body>.bar{grid-template-areas:"brand brand brand brand" "nav search last progres
 #ledger .ledger-toolbar .ledger-permission{margin-left:auto!important;height:32px}
 #ledger .ledger-permission>span{font-size:12px;padding:0 6px}
 #ledger .ledger-permission button{height:32px;min-height:32px;padding:2px 10px;font-size:13px}
+
+/* 特别标注筛选：红计数，位置固定在品类行末 */
+#desktop .special-filter{margin-left:8px;border-color:#e3b3b3!important;color:#8a0000!important}
+#desktop .special-filter .special-count{background:#c00000;color:#fff;border-radius:999px;padding:0 7px;margin-left:5px;font-weight:800}
+#desktop .special-filter.active{background:#c00000!important;border-color:#c00000!important;color:#fff!important}
+#desktop .special-filter.active .special-count{background:#fff;color:#c00000}

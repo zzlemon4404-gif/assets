@@ -292,7 +292,7 @@ function encode(code){
  const ids=[104,...Array.from(code,c=>c.charCodeAt(0)-32)];
  return [...ids,ids.reduce((v,n,i)=>v+n*(i||1),0)%103,106].map(k=>patterns[k]).join('')
 }
-let type='全部',category='',catOptions=[],reconSearch='';allLines=!!round.end;
+let type='全部',category='',catOptions=[],reconSearch='',specialOnly=false;allLines=!!round.end;
 function inlineBarcode(code){
  let x=8,path='';const safeCode=/^[\x20-\x7e]{1,40}$/.test(code)?code:'';
  if(!safeCode)return '<button class="code" title="查看条形码">'+escapeText(code)+'</button>';
@@ -302,20 +302,20 @@ function inlineBarcode(code){
 function render(){
  pop.hidden=true;
  sync();const rq=reconSearch.toLowerCase();const subset=(allLines?round.items:rows).filter(o=>(!category||(o.r[2]||'未填品类')===category)&&(!rq||[o.code,o.style,o.r[1],o.r[2]].some(v=>String(v||'').toLowerCase().includes(rq)))),match=o=>type==='全部'||o.r[0]===type;
- const visible=subset.filter(match);
+ const visible=subset.filter(o=>match(o)&&(!specialOnly||o.r[8]==='特别标注'));
  $('.filters').innerHTML=['全部','盘盈','盘亏','漏扫','陌生商品'].map(t=>{
  const active=t===type;
- const count=t==='全部'?subset.length:subset.filter(o=>o.r[0]===t).length;
+ const pool=specialOnly?subset.filter(o=>o.r[8]==='特别标注'):subset;const count=t==='全部'?pool.length:pool.filter(o=>o.r[0]===t).length;
  return '<button class="'+(active?'active':'')+'" aria-pressed="'+active+'" data-filter="'+t+'">'+t+'<em>'+count+'</em></button>'
  }).join('');
  /* 品类按钮跟账面分：只出现账面实际有的品类，六页同一套按钮样式 */
- const catBase=(allLines?round.items:rows).filter(match);
+ const catBase=(allLines?round.items:rows).filter(o=>match(o)&&(!specialOnly||o.r[8]==='特别标注'));
  catOptions=['',...new Set(round.items.map(o=>o.r[2]||'未填品类'))];
  if(category&&!catOptions.includes(category))category='';
  $('.category-filters').innerHTML='<span class="cat-label">品类</span>'+catOptions.map(c=>{
  const count=c?catBase.filter(o=>(o.r[2]||'未填品类')===c).length:catBase.length;
  return '<button type="button" class="cat-btn'+(category===c?' active':'')+'" data-cat="'+escapeText(c)+'" aria-pressed="'+(category===c)+'">'+escapeText(c||'全部品类')+' <b>'+count+'</b></button>'
- }).join('');
+ }).join('')+'<button type="button" class="cat-btn special-filter'+(specialOnly?' active':'')+'" data-special-filter aria-pressed="'+specialOnly+'" title="只看特别标注，再点取消">★ 特别标注 <b class="special-count">'+subset.filter(o=>match(o)&&o.r[8]==='特别标注').length+'</b></button>';
  $('#body').innerHTML=visible.map(({i,code,style,memberPrice,r:[t,title,cat,e,a,p,c,h,m,n]})=>{
  const same=t==='相符';const color=({盘亏:'loss',盘盈:'gain',漏扫:'warn',陌生商品:'blue'})[t]||'',diff=t==='未处理'?null:(a??0)-(e??0);
  const money=v=>v==null?'—':v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -333,9 +333,9 @@ function render(){
  });
  $('footer .muted').textContent=locked?'历史记录只读':round.end?'已结束 · 可继续扫码':'差异 '+rows.length+' 项';
 }
-function resetAll(){type='全部';category='';render()}
+function resetAll(){type='全部';category='';specialOnly=false;render()}
 $('.filters').onclick=e=>{const t=e.target.closest('button')?.dataset.filter;if(!t)return;type=t===type?'全部':t;render()};
-$('.category-filters').onclick=e=>{const b=e.target.closest('button[data-cat]');if(!b)return;category=category===b.dataset.cat?'':b.dataset.cat;render()};
+$('.category-filters').onclick=e=>{if(e.target.closest('button[data-special-filter]')){specialOnly=!specialOnly;render();return}const b=e.target.closest('button[data-cat]');if(!b)return;category=category===b.dataset.cat?'':b.dataset.cat;render()};
 $('#recon-search').oninput=e=>{reconSearch=e.target.value;render()};
 function preview(o,btn){
  let x=14,path='';
