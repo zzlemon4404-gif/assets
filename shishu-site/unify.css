@@ -1248,3 +1248,7 @@ table tbody tr.scan-flash,table tbody tr.scan-flash:nth-child(even),table tbody 
 #scan .scan-row.scan-flash .table-barcode{background:#fff!important}
 #scan .scan-row.scan-flash .table-barcode *{color:#111!important}
 @keyframes scan-row-flash-strong{0%,70%{background:#111;color:#fff}100%{background:#fff;color:#111}}
+/* 顶部清空按钮：六页共用，仍走原来的两步确认 */
+body > .bar .nav button.nav-clear,#desktop > header nav button.nav-clear{flex:0 0 auto!important;min-width:58px!important;height:34px;align-self:center;margin-left:auto;padding:0 12px!important;border:1px solid #555!important;border-radius:6px!important;background:#242424!important;color:#d8d8d8!important;font-size:14px!important;font-weight:600;line-height:1;white-space:nowrap;box-shadow:none!important}
+body > .bar .nav button.nav-clear:hover,#desktop > header nav button.nav-clear:hover{background:#3a3a3a!important;color:#fff!important}
+@media (max-width:1000px){body > .bar .nav button.nav-clear,#desktop > header nav button.nav-clear{margin-left:4px;min-width:52px!important}}

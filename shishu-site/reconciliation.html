@@ -250,7 +250,7 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 .sync-stock:hover{background:#f0f0f0!important;color:#111111!important}
 .sync-stock[hidden]{display:none!important}
 </style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=8"><link rel="stylesheet" href="unify.css?v=25"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
-<div id="desktop"><header><nav aria-label="页面"><a href="./index.html#floor">卖场工作台</a><a href="./index.html#inventory">实际库存</a><a href="./index.html#scan">扫码录入</a><a href="./index.html#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./index.html#records">盘点记录</a></nav></header>
+<div id="desktop"><header><nav aria-label="页面"><a href="./index.html#floor">卖场工作台</a><a href="./index.html#inventory">实际库存</a><a href="./index.html#scan">扫码录入</a><a href="./index.html#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./index.html#records">盘点记录</a><button type="button" id="clearAllTop" class="nav-clear" title="清空全部数据，回到模拟初始数据">清空</button></nav></header>
 <main><div class="filter-bar"><form id="recon-search-form" class="page-search" role="search"><input id="recon-search" type="search" aria-label="搜索差异" placeholder="品名、款号或条码"><button type="submit">搜索</button></form><span class="row-stats stats">共 <b>0</b> 款 · 账面 <b>0</b> 件 · 实盘 <b>0</b> 件 · 差异 <b id="statDiff">0</b> 件 · 差异项 <b id="statDiffItems">0</b> 项</span></div>
 <div class="tab-row"><div class="filters"></div></div>
 <div class="category-filters cat-row cat-buttons" aria-label="按品类筛选"></div>
@@ -405,6 +405,7 @@ function events(){
 $('#events').onclick=events;
 $('#importGo').onclick=()=>goMain('ledger');
 $('#clearAll').onclick=()=>confirmBox('全部清空？','导入的库存、扫码、挂单、自定义品类和全部盘点记录都会删掉，回到模拟初始数据，不能撤销。','继续清空',()=>confirmBox('再确认一次','真的全部清空吗？清空后不能撤销。','确认全部清空',()=>{Store.clearAll();goMain('floor')}));
+$('#clearAllTop').onclick=()=>$('#clearAll').click();
 $('#void').onclick=()=>confirmBox('作废并重开？','原记录保留并标记作废。沿用冻结账面，重新从未盘开始。','作废并重开',()=>{
  round.voided=stamp();round.events.push({time:stamp(),text:'作废重开，原始记录保留'});
  Store.restart(work);save();openRound(db.at(-1))
