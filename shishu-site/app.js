@@ -296,6 +296,8 @@ function scanRowCat(row){return (categoryPathText(scanRowMeta(row).category).spl
 let scanStateFilter='';
 let scanInlineEdit=''; /* 正在行内改的扫码行 time */
 function scanRowsView(){
+  /* 全表重算：任何加减改删/改账面后，累计、还差/超、状态都按当前数实时算，不用存的旧值 */
+  for(const code of new Set((stock.scanRows??[]).map(r=>r.code))){recalibrateScanRows(code);const prod=products.find(x=>x.code===code);if(prod)for(const r of stock.scanRows)if(r.code===code&&!r.unknown)r.book=prod.expected??null;}
   const all=[...(stock.scanRows??[]),...holdScanRows()].sort((a,b)=>String(b.time).localeCompare(String(a.time)));/* 逐行显示每一次扫码，挂单按时间混在记录里，不合并同码 */
   /* 空记录也走同一骨架：页签行→品类行→黑表头，不许整块消失把版式顶乱 */
   const counts=new Map();
@@ -362,7 +364,7 @@ function recalibrateScanRows(code){
   const rows=(stock.scanRows??[]).filter(r=>r.code===code).slice().reverse();
   const prod=products.find(x=>x.code===code);
   const total=prod?(stock.ledger?(Stock.roundCount(stock,prod.id)??0):(totals(stock,prod).amount??0)):((stock.pending??[]).find(x=>x.code===code)?.qty??0);
-  let cum=total-rows.reduce((n,r)=>n+(r.qty||1),0);
+  const rowSum=rows.reduce((n,r)=>n+(r.qty||1),0);let cum=Math.max(total,rowSum)-rowSum;
   for(const r of rows){cum+=r.qty||1;r.cumulative=cum;}
 }
 function scanSummaryView(){
