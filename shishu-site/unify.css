@@ -199,3 +199,79 @@ html.embedded-reconciliation #desktop main{padding:0!important}
 #scan .scan-hero .unknown-strip button{min-height:30px!important;height:30px!important;padding:3px 14px!important}
 #scan .scan-hero .unknown-strip-note{padding-bottom:6px!important}
 #scan .scan-tools-top{margin-top:8px!important;padding-top:8px!important}
+
+/* 列宽比例 2026-12-21：条码固定宽、品名适中、品类窄、数字窄右对齐，填满不横滚，六页同规矩 */
+.shell .table-wrap,.shell .stock-table,#scan .scan-table-wrap{overflow-x:hidden!important}
+.shell .table-wrap>table,.shell .stock-table>table,#scan .scan-table{width:100%!important;min-width:0!important;table-layout:fixed!important}
+.shell td:first-child{min-width:0!important}
+.shell table td,.shell table th{overflow-wrap:anywhere}
+.shell table th.num,.shell table td.num{width:80px;text-align:right!important;white-space:nowrap}
+.table-barcode svg{max-width:146px!important}
+/* 扫码：条码172 数字72 状态120，商品·品类吃剩余 */
+#scan .scan-table th:nth-child(1){width:172px!important}
+#scan .scan-table th:nth-child(3),#scan .scan-table th:nth-child(4),#scan .scan-table th:nth-child(5){width:72px!important}
+#scan .scan-table th:nth-child(6){width:128px!important}
+/* 实际库存：勾选36 条码164 品名吃剩余，款号/品类/货位窄，数字窄 */
+#inventory #stock-grid{min-width:0!important}
+#inventory #stock-grid th:nth-child(1){width:36px!important}
+#inventory #stock-grid th:nth-child(2){width:164px!important}
+#inventory #stock-grid th:nth-child(4){width:84px!important}
+#inventory #stock-grid th:nth-child(5){width:104px!important}
+#inventory #stock-grid th:nth-child(6){width:72px!important}
+#inventory #stock-grid th:nth-child(7),#inventory #stock-grid th:nth-child(8){width:70px!important}
+#inventory #stock-grid th:nth-child(9){width:56px!important}
+#inventory #stock-grid th:nth-child(10),#inventory #stock-grid th:nth-child(11){width:74px!important}
+#inventory #stock-grid th:nth-child(12),#inventory #stock-grid th:nth-child(14){width:78px!important}
+#inventory #stock-grid th:nth-child(13){width:92px!important}
+#inventory #stock-grid th:nth-child(15){width:100px!important}
+#inventory #stock-grid th:nth-child(16){width:92px!important}
+/* 账面：条码172，其余按比例分，品名22% 品类16% 数字窄 */
+.ledger-table th:nth-child(1){width:172px!important}
+.ledger-table th:nth-child(2){width:calc((100% - 172px)*.22)!important}
+.ledger-table th:nth-child(3){width:calc((100% - 172px)*.09)!important}
+.ledger-table th:nth-child(4){width:calc((100% - 172px)*.16)!important}
+.ledger-table th:nth-child(5),.ledger-table th:nth-child(6),.ledger-table th:nth-child(8){width:calc((100% - 172px)*.09)!important}
+.ledger-table th:nth-child(7){width:calc((100% - 172px)*.10)!important}
+.ledger-table th:nth-child(9){width:calc((100% - 172px)*.10)!important}
+.ledger-table th:nth-child(10){width:calc((100% - 172px)*.07)!important}
+/* 记录：条码172 商品24% 时间/货位固定，详情吃剩余 */
+#records .records-table th:nth-child(1){width:172px!important}
+#records .records-table th:nth-child(2){width:24%!important}
+#records .records-table th:nth-child(3){width:152px!important}
+#records .records-table th:nth-child(4){width:118px!important}
+#records .records-table th:nth-child(6){width:160px!important}
+/* 工作台区域弹窗表同规矩 */
+#area-grid th:nth-child(1){width:40px!important}
+#area-grid th:nth-child(2){width:172px!important}
+#area-grid th:nth-child(n+4){width:104px!important}
+/* 差异对账：一屏填满不横滚。条码164固定，其余按比例：品名18.5% 类型5% 品类6% 账面/实盘5.5% 差异4.5% 零售/进货6% 差异金额/成本7% 处理7% 标记7% 备注8.5% 状态6.5% */
+#desktop{width:100%!important;min-width:0!important}
+#desktop .wrap{overflow-x:hidden!important;overflow-y:auto!important}
+#desktop .wrap table{width:100%!important;min-width:0!important;table-layout:fixed!important}
+#desktop .wrap:not(.show-finance) table{min-width:0!important}
+#desktop .wrap col:nth-child(1){width:164px!important}
+#desktop .wrap col:nth-child(2){width:calc((100% - 164px)*.185)!important}
+#desktop .wrap col:nth-child(3){width:calc((100% - 164px)*.05)!important}
+#desktop .wrap col:nth-child(4){width:calc((100% - 164px)*.06)!important}
+#desktop .wrap col:nth-child(5),#desktop .wrap col:nth-child(6){width:calc((100% - 164px)*.055)!important}
+#desktop .wrap col:nth-child(7){width:calc((100% - 164px)*.045)!important}
+#desktop .wrap col:nth-child(8),#desktop .wrap col:nth-child(10){width:calc((100% - 164px)*.06)!important}
+#desktop .wrap col:nth-child(9),#desktop .wrap col:nth-child(11){width:calc((100% - 164px)*.07)!important}
+#desktop .wrap col:nth-child(12),#desktop .wrap col:nth-child(13){width:calc((100% - 164px)*.07)!important}
+#desktop .wrap col:nth-child(14){width:calc((100% - 164px)*.085)!important}
+#desktop .wrap col:nth-child(15){width:calc((100% - 164px)*.065)!important}
+/* 差异不显示金额列时重新分比例，不留空：品名22% 类型7% 品类8% 账面/实盘8% 差异7% 处理10% 标记9% 备注12% 状态9% */
+#desktop .wrap:not(.show-finance) col:nth-child(2){width:calc((100% - 164px)*.22)!important}
+#desktop .wrap:not(.show-finance) col:nth-child(3){width:calc((100% - 164px)*.07)!important}
+#desktop .wrap:not(.show-finance) col:nth-child(4){width:calc((100% - 164px)*.08)!important}
+#desktop .wrap:not(.show-finance) col:nth-child(5),#desktop .wrap:not(.show-finance) col:nth-child(6){width:calc((100% - 164px)*.08)!important}
+#desktop .wrap:not(.show-finance) col:nth-child(7){width:calc((100% - 164px)*.07)!important}
+#desktop .wrap:not(.show-finance) col:nth-child(12){width:calc((100% - 164px)*.10)!important}
+#desktop .wrap:not(.show-finance) col:nth-child(13){width:calc((100% - 164px)*.09)!important}
+#desktop .wrap:not(.show-finance) col:nth-child(14){width:calc((100% - 164px)*.12)!important}
+#desktop .wrap:not(.show-finance) col:nth-child(15){width:calc((100% - 164px)*.09)!important}
+#desktop .wrap td{padding:8px 7px!important;overflow-wrap:anywhere}
+#desktop .wrap th{padding:6px 7px!important;white-space:normal!important;line-height:1.25}
+#desktop .wrap td:nth-child(n+5):nth-child(-n+11),#desktop .wrap th:nth-child(n+5):nth-child(-n+11){text-align:right!important;white-space:nowrap}
+#desktop .inline-barcode{width:142px!important;margin:0!important}
+#desktop .wrap .note,#desktop .wrap .select{width:100%!important;min-width:0!important}
