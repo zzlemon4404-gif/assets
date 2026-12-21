@@ -16,7 +16,7 @@ async function writeTable(items,archive){
  const kept=o.source?.length>exportHeaders.length?[0,1,2,3,4,5,6,7,8,11,12].map(k=>o.source[k]??''):o.source??[];
  const line=Array.from({length:exportHeaders.length},(_,k)=>kept[k]??'');if(archive)line.unshift(kind);
  const off=archive?1:0;/* 差异导出首列多了「类型」，后面所有列整体右移一位 */
- line[off]||='标品';line[off+1]=o.code;line[off+2]=title;line[off+3]=qty??'';/* 差异导出库存列为本轮实盘，未盘留空；常规导出为实际库存。 */line[off+4]=price??'';line[off+5]=cost??'';line[off+8]=cat||line[off+8];/* 款号没有就留空，不用内部 SKU ID 顶替，避免被当成真实款号 */if(o.memberPrice!=null)line[off+10]=o.memberPrice;
+ line[off]||='标品';line[off+1]=o.code;line[off+2]=title;line[off+3]=qty??'';/* 差异导出库存列为本轮实盘，未盘留空；常规导出为实际库存。 */line[off+4]=price??'';line[off+5]=cost??'';/* 店内末级品类导出原始二级，不把“服务项/A护线管”这种内部路径写进京东列 */line[off+8]=(String(cat||'').includes('/')?String(cat).split('/').slice(1).join('/'):cat)||line[off+8];/* 款号没有就留空，不用内部 SKU ID 顶替，避免被当成真实款号 */if(o.memberPrice!=null)line[off+10]=o.memberPrice;
  /* 未盘或服务项未处理时差异待定；缺零售价/进货价时金额待定，不冒充 0.00 */
  /* 未盘或服务项未处理时差异待定；陌生商品账面无但实盘数量已知，差异按实盘数 */
  const diff=(kind==='未处理'||qty==null)?null:qty-(exp??0);
