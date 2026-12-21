@@ -73,11 +73,12 @@ function inventoryBucket(row){
   if(row.pending>0)return 'pending';
   return shelves.find(id=>locations(stock,row.p).includes(id))||'pending';
 }
+/* 状态只剩五类：正常/盘盈/盘亏/漏扫/陌生商品 */
 function inventoryState(row){
-  if(row.status==='陌生商品')return '陌生商品';
-  if(row.status==='未处理')return '未处理';
-  if(row.at===null)return '待盘';
-  return row.diff===0?'已盘':'待核';
+  if(row.status==='陌生商品'||row.expected==null)return '陌生商品';
+  if(row.at===null)return '漏扫';
+  const diff=row.diff??(row.at-row.expected);
+  return diff>0?'盘盈':diff<0?'盘亏':'正常';
 }
 
 function stockRows(rows=inventoryRowsAt()){
@@ -197,7 +198,7 @@ function focusRenameName(id){
   el?.focus({preventScroll:true});
 }
 function startRenameProduct(id){
-  if(page==='ledger'&&!requireLedgerEdit())return;
+  if(page==='ledger')ensureEditableForEdit();
   if(!item(id))return;
   renamingProduct=id;
   rerenderRenamePage();
@@ -211,7 +212,6 @@ function cancelRenameProduct(id){
 function saveRenameProduct(form){
   const id=form.dataset.renameProduct,p=item(id);
   if(!p)return;
-  if(page==='ledger'&&!requireLedgerEdit())return;
   const value=String(new FormData(form).get('name')??'').trim();
   if(!value){flash('品名不能为空。',true);focus('rename-input-'+id,true);return;}
   if(value===p.name){cancelRenameProduct(id);flash('品名没变');return;}
@@ -241,7 +241,7 @@ function inventoryRow(r,index,first){
     <td class="stock-desktop" title="${safe(categoryPathText(r.category,r.name))}">${safe(categoryPathText(r.category,r.name))}</td><td class="stock-desktop" title="${safe(r.place)}">${safe(r.place)}</td>
     <td class="num stock-desktop">${num(r.expected)}</td><td class="num stock-desktop">${actual}</td>
     <td class="num stock-desktop">${diff}</td><td class="stock-desktop stock-state-cell"><button type="button" class="stock-state" data-state="${state}" data-action="stock-state-filter" data-id="${state}" title="只看${state}">${state}</button></td>
-    <td class="stock-row-actions"><button type="button" class="stock-text-action" data-action="stock-view" aria-expanded="${open}">${open?'收起':'查看'}</button>${r.p?btn('修改','stock-edit',r.key,'stock-text-action'):''}</td>
+    <td class="stock-row-actions"><button type="button" class="stock-text-action" data-action="stock-view" aria-expanded="${open}">${open?'收起':'查看'}</button>${btn('改信息','product-edit',r.p?r.key:r.code,'stock-text-action')}</td>
     <td class="num stock-extra">${Store.cash(r.p?frozenPrice(r.p).retail:null)}</td><td class="num stock-extra">${Store.cash(r.p?.memberPrice??null)}</td><td class="num stock-extra">${Store.cash(r.p?frozenPrice(r.p).cost:null)}</td><td class="num stock-extra">${r.p&&r.at!=null?Store.cash((frozenPrice(r.p).retail||0)*r.at):'—'}</td><td class="stock-compare stock-extra">${chart}</td>
     </tr>${open?inventoryHistory(r):''}`;
 }
@@ -250,7 +250,7 @@ function inventoryCounts(rows){
   const counts={total:rows.length,done:0,pending:0,review:0};
   for(const row of rows){
     const state=inventoryState(row);
-    counts[state==='已盘'?'done':state==='待盘'?'pending':'review']++;
+    counts[state==='正常'?'done':state==='漏扫'?'pending':'review']++;
   }
   return counts;
 }
@@ -259,8 +259,7 @@ function inventorySidebar(rows,cats){
   const summary=inventoryCounts(rows);
   const stranger=rows.filter(row=>inventoryState(row)==='陌生商品').length;
   const servicePending=rows.filter(row=>inventoryState(row)==='未处理').length;
-  const totalsByState=[['商品款数',summary.total],['已盘款数',summary.done],['待盘款数',summary.pending],['待核款数',summary.review-stranger-servicePending]];
-  if(servicePending)totalsByState.push(['服务项未处理',servicePending]);
+  const totalsByState=[['商品款数',summary.total],['正常款数',summary.done],['漏扫款数',summary.pending],['差异款数',summary.review]];
   if(stranger)totalsByState.push(['陌生商品款数',stranger]);
   const categories=new Map();
   for(const row of rows){const cat=topCategory(row.category);categories.set(cat,(categories.get(cat)||0)+1);}
@@ -277,7 +276,7 @@ function inventorySidebar(rows,cats){
     </section>
     <section class="stock-panel">
       <div class="stock-panel-head"><h2>货位对应</h2><button type="button" id="places">管理</button></div>
-      <div class="stock-side-scroll"><table class="stock-mini-grid"><thead><tr><th>货位</th><th>款数</th><th>已盘</th><th>待盘</th><th>待核</th></tr></thead><tbody>${places}</tbody></table></div>
+      <div class="stock-side-scroll"><table class="stock-mini-grid"><thead><tr><th>货位</th><th>款数</th><th>正常</th><th>漏扫</th><th>差异</th></tr></thead><tbody>${places}</tbody></table></div>
     </section>
     <section class="stock-panel">
       <div class="stock-panel-head"><h2>自定义品类</h2>${btn('新增','stock-add-category')}</div>
@@ -336,7 +335,7 @@ function renderInventory(){
     <div class="filter-bar stock-filter-bar">
       <form id="inventory-search" class="page-search" role="search"><input id="inventory-search-text" type="search" aria-label="搜索实际库存" value="${safe(query)}" placeholder="品名、款号或条码"><button type="submit">搜索</button></form>
       <label class="filter-select" for="stock-location">货位<select id="stock-location">${opt('',currentPlace,'全部货位')}${[...shelves,'island'].map(zone=>opt(zone,currentPlace,name(zone))).join('')}${opt('pending',currentPlace,'未放置区域')}${opt('assigned',currentPlace,'已放置')}</select></label>
-      <label class="filter-select" for="status-filter">盘点状态<select id="status-filter">${opt('',statusFilter,'全部状态')}${['已盘','待盘','待核','未处理','陌生商品'].map(state=>opt(state,statusFilter)).join('')}</select></label>
+      <label class="filter-select" for="status-filter">盘点状态<select id="status-filter">${opt('',statusFilter,'全部状态')}${['正常','盘盈','盘亏','漏扫','陌生商品'].map(state=>opt(state,statusFilter)).join('')}</select></label>
       ${window.__sideHidden?'<button type="button" class="side-reopen" data-action="side-open">显示汇总栏</button>':''}
     </div>
     <div class="tab-row skel-placeholder" id="selection-tools">${inventoryActionBar()||'<span class="cat-label">批量</span><span class="skel-note">勾选商品后，这里出现移动货位、批量改品类</span>'}</div>

@@ -180,55 +180,141 @@ function setLedgerActual(p,target){
   }
   stock.logs.unshift({id:p.id,zone:null,before,after:target,mode:'edit',time:new Date().toISOString()});
 }
-function showLedgerEditProduct(id){
-  if(!requireLedgerEdit())return;
-  const p=item(id);if(!p)return;
+/* 六页统一改信息：账面已有商品也能改，保存后六页同步、刷新不丢。
+   仅查看时点改信息自动切到可更改并直接打开，不许点了没反应。 */
+function ensureEditableForEdit(){
+  if(ledgerEditable())return;
+  ledgerPermission='edit';
+  if(page==='ledger')renderLedger();
+  flash('已自动切到可更改，改完点保存');
+}
+function productEditSubOptions(top,current){
+  const subs=top?[...new Set([...subCategoriesOf(top),current].filter(Boolean))]:['未细分'];
+  if(!subs.includes('未细分'))subs.push('未细分');
+  return subs.map(x=>opt(x,current)).join('');
+}
+function showProductEdit(id){
+  ensureEditableForEdit();
+  const p=item(id)||products.find(x=>x.code===id);
+  if(!p){ /* 陌生商品：改 pending 信息 */
+    const u=(stock.pending??[]).find(x=>x.code===id);
+    if(u)return showPendingEdit(u);
+    flash('没找到这个商品，刷新后再试',true);return;
+  }
   const actual=totals(stock,p).amount;
-  const currentCategory=productCategory(p)||'';
-  const options=ledgerCategoryOptions(products).filter(c=>c!=='__none__');
-  openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">改账面库存信息</h1>${btn('关闭','close-detail')}</div>
-    <div class="dialog-body"><p class="muted">款号 ${safe(p.id)} · 条码 ${safe(p.code)}（款号和条码不改）</p>
+  const cat=productCategory(p)||'';
+  const top=topCategory(cat)==='未填品类'?'':topCategory(cat);
+  const sub=subCategoryOf(cat,p.name);
+  const tops=[...new Set([...topCategories(),top].filter(Boolean))];
+  openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">改信息</h1>${btn('关闭','close-detail')}</div>
+    <div class="dialog-body"><p class="muted">条码 ${safe(p.code)}（条码是身份，不改）</p>
     <form id="ledger-edit-form" class="ledger-edit-form">
+      <label>款号<input name="style" maxlength="40" value="${safe(p.style||'')}" placeholder="可不填"></label>
       <label class="wide">品名<input name="name" maxlength="80" value="${safe(p.name)}" required></label>
-      <label>品类<select name="category"><option value="" ${currentCategory?'':'selected'}>未填品类</option>${options.map(c=>opt(c,currentCategory)).join('')}</select></label>
-      <label>实盘数量（件）<input name="actual" inputmode="numeric" maxlength="5" value="${actual??''}" required></label>
-      <label>零售价<input name="retail" inputmode="decimal" value="${p.retail??''}" required></label>
-      <label>门店会员价（可不填）<input name="memberPrice" inputmode="decimal" value="${p.memberPrice??''}"></label>
-      <label>进货价（可不填）<input name="cost" inputmode="decimal" value="${p.cost??''}"></label>
-      <div class="actions wide"><button type="submit" class="primary">保存更改</button>${btn('取消','close-detail')}</div>
+      <label>品类（一级）<select name="category" id="edit-cat-top"><option value="" ${top?'':'selected'}>未填品类</option>${tops.map(c=>opt(c,top)).join('')}</select></label>
+      <label>二级分类<select name="subcategory" id="edit-cat-sub">${productEditSubOptions(top,sub)}</select></label>
+      <label>账面数量（件）<input name="expected" inputmode="numeric" maxlength="6" value="${p.expected??''}" placeholder="账面没有就空着"></label>
+      <label>实盘数量（件）<input name="actual" inputmode="numeric" maxlength="6" value="${actual??''}" placeholder="还没盘就空着"></label>
+      <label>零售价<input name="retail" inputmode="decimal" value="${p.retail??''}"></label>
+      <label>进货价<input name="cost" inputmode="decimal" value="${p.cost??''}"></label>
+      <label class="wide">备注<input name="note" maxlength="120" value="${safe(p.ledgerNote||stock.productNotes?.[p.id]||'')}"></label>
+      <div class="actions wide"><button type="submit" class="primary">保存</button>${btn('取消','close-detail')}</div>
     </form>
-    <p class="muted">价格改的是商品资料；本轮冻结价不变，差异金额仍按冻结价算。原库存记录里仍是刚导入的信息。</p>
     <p id="ledger-edit-error" class="warn" role="alert"></p></div>`);
-  $('ledger-edit-form').addEventListener('submit',e=>{e.preventDefault();saveLedgerEditProduct(e.target,id);});
+  $('edit-cat-top').addEventListener('change',e=>{
+    const t=e.target.value;
+    $('edit-cat-sub').innerHTML=productEditSubOptions(t,subCategoryOf(t,$('ledger-edit-form').elements.name.value));
+  });
+  $('ledger-edit-form').addEventListener('submit',e=>{e.preventDefault();saveProductEdit(e.target,p.id);});
   focus('detail-title');
 }
-function saveLedgerEditProduct(form,id){
-  if(!requireLedgerEdit())return;
+function showPendingEdit(u){
+  openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">改信息 · 陌生商品</h1>${btn('关闭','close-detail')}</div>
+    <div class="dialog-body"><p class="muted">条码 ${safe(u.code)}（条码是身份，不改）</p>
+    <form id="ledger-edit-form" class="ledger-edit-form">
+      <label>款号<input name="style" maxlength="40" value="${safe(u.style||'')}" placeholder="可不填"></label>
+      <label class="wide">品名<input name="name" maxlength="80" value="${safe(u.name||'')}" required></label>
+      <label>品类（一级）<select name="category" id="edit-cat-top"><option value="">未填品类</option>${topCategories().map(c=>opt(c,topCategory(u.category)==='未填品类'?'':topCategory(u.category))).join('')}</select></label>
+      <label>二级分类<select name="subcategory" id="edit-cat-sub">${productEditSubOptions(topCategory(u.category)==='未填品类'?'':topCategory(u.category),subCategoryOf(u.category,u.name))}</select></label>
+      <label>实盘数量（件）<input name="actual" inputmode="numeric" maxlength="6" value="${u.qty??''}"></label>
+      <label>零售价<input name="retail" inputmode="decimal" value="${u.retail??''}"></label>
+      <label>进货价<input name="cost" inputmode="decimal" value="${u.cost??''}"></label>
+      <label class="wide">备注<input name="note" maxlength="120" value="${safe(u.note||'')}"></label>
+      <div class="actions wide"><button type="submit" class="primary">保存</button>${btn('取消','close-detail')}</div>
+    </form>
+    <p id="ledger-edit-error" class="warn" role="alert"></p></div>`);
+  $('edit-cat-top').addEventListener('change',e=>{
+    $('edit-cat-sub').innerHTML=productEditSubOptions(e.target.value,subCategoryOf(e.target.value,$('ledger-edit-form').elements.name.value));
+  });
+  $('ledger-edit-form').addEventListener('submit',e=>{
+    e.preventDefault();
+    const f=new FormData(e.target);
+    const nameValue=String(f.get('name')??'').trim();
+    if(!nameValue){$('ledger-edit-error').textContent='品名不能为空。';return;}
+    const top=String(f.get('category')??'').trim(),sub=String(f.get('subcategory')??'').trim();
+    u.style=String(f.get('style')??'').trim();u.name=nameValue;
+    u.category=top?(sub&&sub!=='未细分'?top+'/'+sub:top):'';
+    const qty=Stock.quantity(String(f.get('actual')??''));
+    if(qty!==null)u.qty=qty;
+    u.retail=String(f.get('retail')).trim()===''?null:Number(f.get('retail'));
+    u.cost=String(f.get('cost')).trim()===''?null:Number(f.get('cost'));
+    u.note=String(f.get('note')??'').trim();
+    for(const row of stock.scanRows??[])if(row.code===u.code){row.name=nameValue;row.category=u.category;}
+    save();detail.close();refreshAfterProductEdit();flash('已保存，六页同步');
+  });
+  focus('detail-title');
+}
+function refreshAfterProductEdit(){
+  lastInventoryRenderKey='';
+  if(page==='ledger')renderLedger();
+  else if(page==='inventory')renderInventory();
+  else if(page==='scan')renderScanner();
+  else if(page==='records')renderRecords();
+  else if(page==='reconciliation'){const fr=$('reconcile-frame');fr.src=fr.src;}
+  else if(page==='floor'&&detailZone)renderDetails();
+  renderFloor();
+}
+function saveProductEdit(form,id){
   const p=item(id);if(!p)return;
   const fields=new FormData(form);
   const nameValue=String(fields.get('name')??'').trim();
-  const category=String(fields.get('category')??'').trim();
-  const actual=Stock.quantity(String(fields.get('actual')??''));
-  const retail=Number(fields.get('retail'));
+  const top=String(fields.get('category')??'').trim();
+  const sub=String(fields.get('subcategory')??'').trim();
+  const category=top?(sub&&sub!=='未细分'?top+'/'+sub:top):'';
+  const expectedRaw=String(fields.get('expected')??'').trim();
+  const expected=expectedRaw===''?null:Stock.quantity(expectedRaw);
+  const actualRaw=String(fields.get('actual')??'').trim();
+  const actual=actualRaw===''?null:Stock.quantity(actualRaw);
+  const retailRaw=String(fields.get('retail')??'').trim();
+  const retail=retailRaw===''?null:Number(retailRaw);
   const costRaw=String(fields.get('cost')??'').trim();
   const cost=costRaw===''?null:Number(costRaw);
-  const memberRaw=String(fields.get('memberPrice')??'').trim();
-  const memberPrice=memberRaw===''?null:Number(memberRaw);
+  const note=String(fields.get('note')??'').trim();
   const error=message=>{$('ledger-edit-error').textContent=message;};
   if(!nameValue)return error('品名不能为空。');
-  if(category&&!stockCategories().includes(category))return error('请选择账面已有的品类。');
-  if(actual===null)return error('实盘数量请输入 0 到 99999 的整数。');
-  if(!Number.isFinite(retail)||retail<0)return error('请核对零售价。');
+  if(expectedRaw!==''&&expected===null)return error('账面数量请输入 0 到 999999 的整数，账面没有就空着。');
+  if(actualRaw!==''&&actual===null)return error('实盘数量请输入 0 到 999999 的整数，还没盘就空着。');
+  if(retail!==null&&(!Number.isFinite(retail)||retail<0))return error('请核对零售价。');
   if(cost!==null&&(!Number.isFinite(cost)||cost<0))return error('请核对进货价。');
-  if(memberPrice!==null&&(!Number.isFinite(memberPrice)||memberPrice<0))return error('请核对门店会员价。');
-  const before={name:p.name,category:productCategory(p),actual:totals(stock,p).amount,retail:p.retail,cost:p.cost};
-  p.name=nameValue;p.scanName=nameValue;p.retail=retail;p.cost=cost;p.memberPrice=memberPrice;p.categoryPath=categoryLevels(category);
+  const before={name:p.name,category:productCategory(p),expected:p.expected,actual:totals(stock,p).amount,retail:p.retail};
+  p.style=String(fields.get('style')??'').trim();
+  p.name=nameValue;p.scanName=nameValue;p.retail=retail;p.cost=cost;
+  p.expected=expected;p.ledgerNote=note;
+  p.categoryPath=categoryLevels(category);
   (stock.productCategories??={})[p.id]=category;
-  setLedgerActual(p,actual);
-  stock.logs.unshift({id:p.id,zone:null,mode:'note',from:'账面库存改信息前：'+before.name+' · '+before.category+' · '+(before.actual??'未盘')+' 件 · 零售 '+before.retail,
-    to:'改后：'+nameValue+' · '+category+' · '+actual+' 件 · 零售 '+retail,time:new Date().toISOString()});
-  save();detail.close();renderLedger();flash('账面库存信息已保存');
+  (stock.productNotes??={})[p.id]=note;
+  if(stock.ledger?.values)stock.ledger.values[p.id]=expected;
+  const catRow=stock.catalog?.find(o=>o.id===p.id);
+  if(catRow&&catRow!==p)Object.assign(catRow,{style:p.style,name:nameValue,scanName:nameValue,retail,cost,expected,ledgerNote:note,category});
+  const frozen=stock.rounds?.at(-1)?.frozenPrices;
+  if(frozen)frozen[p.code]={retail,cost};
+  if(actual!==null)setLedgerActual(p,actual);
+  for(const row of stock.scanRows??[])if(row.code===p.code){row.name=nameValue;row.category=category;row.book=expected;}
+  stock.logs.unshift({id:p.id,zone:null,mode:'note',from:'改信息前：'+before.name+' · '+(before.category||'未填品类')+' · 账面 '+(before.expected??'无')+' · 实盘 '+(before.actual??'未盘')+' · 零售 '+before.retail,
+    to:'改后：'+nameValue+' · '+(category||'未填品类')+' · 账面 '+(expected??'无')+' · 实盘 '+(actual??before.actual??'未盘')+' · 零售 '+retail,time:new Date().toISOString()});
+  save();detail.close();refreshAfterProductEdit();flash('已保存，六页同步');
 }
+const showLedgerEditProduct=showProductEdit;
 
 function ledgerBatches(){
   const values=Object.fromEntries(products.map(p=>[p.id,p.expected]));
@@ -315,7 +401,7 @@ function ledgerImportedStock(matches){
     <td class="num">${actual===null?'—':num(actual)}</td>
     <td class="num">${Store.cash(retail)}</td><td class="num">${Store.cash(cost)}</td>
     <td>${safe(p.ledgerNote||stock.productNotes?.[p.id]||'—')}</td>
-    <td>${ledgerEditable()?btn('改信息','ledger-edit-product',p.id,'quiet small-btn'):''}</td></tr>`).join('')||
+    <td>${btn('改信息','ledger-edit-product',p.id,'quiet small-btn')}</td></tr>`).join('')||
     `<tr><td colspan="10" class="empty">当前筛选下没有商品</td></tr>`}</tbody></table></div>`;
 }
 

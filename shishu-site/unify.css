@@ -22,10 +22,10 @@ button:disabled,.is-disabled{color:#555!important;background:#e9e9e9!important;b
 .ledger-categories button b,.filters button em{opacity:1!important;font-style:normal;margin-left:5px}
 /* 状态徽章：深浅拉开 + 可点 */
 .stock-state,.scan-state,.flag{display:inline-block;min-width:52px;text-align:center;padding:3px 8px;border-radius:var(--radius)!important;font-size:12px;font-weight:700;border:1px solid #999}
-.stock-state[data-state="已盘"],.scan-state.done{background:#f0f0f0!important;color:#555!important;border-color:#ccc}
-.stock-state[data-state="待盘"]{background:#fff!important;color:var(--ink)!important;border-color:#888}
-.stock-state[data-state="待核"]{background:#555!important;color:#fff!important;border-color:#555}
-.stock-state[data-state="未匹配"]{background:#000!important;color:#fff!important;border-color:#000}
+.stock-state[data-state="正常"],.scan-state.done{background:#f0f0f0!important;color:#555!important;border-color:#ccc}
+.stock-state[data-state="漏扫"]{background:#fff!important;color:var(--ink)!important;border-color:#888}
+.stock-state[data-state="盘亏"]{color:#c00000!important}
+.stock-state[data-state="陌生商品"]{background:#000!important;color:#fff!important;border-color:#000}
 button.stock-state{cursor:pointer;min-height:26px}
 button.stock-state:hover{outline:2px solid var(--ink);outline-offset:1px}
 /* 扫码页：填满高度、层级、数字对齐、单边框 */
@@ -331,7 +331,7 @@ html.embedded-reconciliation #desktop main{padding:0!important}
 #desktop .stats{gap:22px!important}
 #desktop .wrap:not(.show-finance) :is(col,th,td):nth-child(n+12){display:table-cell!important}
 
-/* 扫码录入 Excel 逻辑：条码/累计次数/品名/状态；正常素色、超账面绿行红字、未匹配红字 */
+/* 扫码录入 Excel 逻辑：条码/累计次数/品名/状态；正常素色、超账面红字、陌生商品红字 */
 #scan .scan-table th:nth-child(1){width:172px!important}
 #scan .scan-table th:nth-child(2){width:96px!important;text-align:right}
 #scan .scan-table th:nth-child(4){width:170px!important}
@@ -900,3 +900,23 @@ html.embedded-reconciliation #desktop main{padding:0!important}
 .sub-cat-row{margin-top:6px}
 .sub-cat-break{flex-basis:100%;height:0}
 #desktop .category-filters .sub-cat-break{flex-basis:100%}
+
+/* 差异数字不带底色印子：负数红字加粗，正数黑字加粗，全站同类高亮底清掉 */
+#desktop b.loss,#desktop b.gain,#desktop b.warn,#desktop b.blue,.shell b.loss,.shell b.gain,.shell b.warn,.shell b.blue{background:transparent!important;border:0!important;padding:0!important}
+#desktop .neg,#desktop .stats b.neg,.shell .neg{color:#c00000!important;font-weight:800!important;background:transparent!important}
+#desktop b.gain,.shell b.gain{color:#111!important;font-weight:800!important}
+#desktop .flag,.shell .flag{background:transparent!important;border:0!important;padding:2px 0!important;font-weight:700}
+#desktop tr.special-row td{background:transparent!important}
+#desktop .special-on,.shell .special-on{color:#c00000!important;font-weight:700;background:transparent!important}
+#scan .scan-row.over td{background:transparent!important}
+#scan .scan-row.over .scan-state{color:#c00000!important;font-weight:800!important}
+.stock-state{background:transparent!important;border:0!important;padding:2px 0!important;font-weight:700;color:#111!important}
+.stock-state[data-state="盘亏"],.stock-state[data-state="漏扫"]{color:#c00000!important}
+.stock-state[data-state="正常"]{color:#555!important}
+#barcode-zoom .zoom-close{border:2px solid #111!important;border-radius:50%;box-shadow:0 2px 10px rgba(0,0,0,.35);font-weight:700;line-height:1}
+#barcode-zoom .zoom-hint{position:absolute;bottom:26px;left:0;right:0;text-align:center;color:#eee;font-size:14px}
+.edit-info-btn{border:1px solid #bbb!important;background:#fff!important;color:#111!important;border-radius:6px;padding:5px 10px;white-space:nowrap;cursor:pointer}
+.edit-info-btn:hover{border-color:#111!important}
+#inventory #stock-grid .stock-row-actions{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;min-width:104px}
+#inventory #stock-grid th:last-child{min-width:104px}
+.stock-state[data-state="陌生商品"]{background:transparent!important;color:#111!important}

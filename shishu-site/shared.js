@@ -21,7 +21,7 @@ const Store=(()=>{
   }
   Stock.withInventoryExample(s);bind(s);
   s.originalLedger??=s.ledgerHistory?.find(b=>b.catalog)?structuredClone({name:s.ledgerHistory.find(b=>b.catalog).name,time:s.ledgerHistory.find(b=>b.catalog).time,catalog:s.ledgerHistory.find(b=>b.catalog).catalog,values:s.ledgerHistory.find(b=>b.catalog).values}):undefined;
-  s.scanRows??=[];s.rounds??=[];for(const rd of s.rounds)for(const o of rd.items||[]){const e=o.r[3],a=o.r[4];o.r[0]=e==null?'陌生商品':a===null?(o.r[2]==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';o.r[8]=(o.r[8]&&o.r[8]!=='未标记'&&o.r[8]!=='待核')?'特别标注':'';o.done=''}if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(r.end&&!r.voided&&!r.archived){r.end='';r.events??=[];r.events.push({time:now(),text:'已自动解除锁定，可继续扫码'})}if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s
+  s.scanRows??=[];s.rounds??=[];for(const rd of s.rounds)for(const o of rd.items||[]){const e=o.r[3],a=o.r[4];o.r[0]=e==null?'陌生商品':a===null?(o.r[2]==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';o.r[8]=(o.r[8]&&o.r[8]!=='未标记')?'特别标注':'';o.done=''}if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(r.end&&!r.voided&&!r.archived){r.end='';r.events??=[];r.events.push({time:now(),text:'已自动解除锁定，可继续扫码'})}if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s
  }
  function start(s){
   s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结账面 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
@@ -63,7 +63,7 @@ const Store=(()=>{
   const delta=s.logs.slice(0,s.logs.length-r.offset).reverse();
   for(const e of delta){
    if(['scan','append','recount','unmatched'].includes(e.mode))r.scans++;
-   const action=({scan:'扫码',append:'追加',recount:'重录',edit:'修改',unmatched:'陌生商品',service:'服务项处理',undo:'撤销',transfer:'移动',note:'备注',allocate:'分配',rename:'改品名'})[e.mode]||e.mode;
+   const action=({scan:'扫码',append:'追加',recount:'重录',edit:'改信息',unmatched:'陌生商品',service:'服务项处理',undo:'撤销',transfer:'移动',note:'备注',allocate:'分配',rename:'改品名'})[e.mode]||e.mode;
    r.events.push({time:now(),text:action+' '+(e.code||e.id||'')+' '+(e.qty??e.after??'')})
   }
   r.offset=s.logs.length;return r

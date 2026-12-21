@@ -59,7 +59,7 @@ function showProductReview(id,tab='difference'){
   const logs=stock.logs.filter(log=>log.id===id);
   const done=r.places.filter(s=>s.id&&s.n!==null).length, assigned=r.places.filter(s=>s.id).length;
   const placeRows=r.places.map(s=>`<div class="detail-line"><span>${name(s.id)}</span><b>${number(s.n)}</b></div>`).join('');
-  const reason=r.unverified?'还有待核实的挂单':r.status==='差异待定'?'货位尚未全部盘完，或仍有未放置的商品':'';
+  const reason=r.unverified?'还有未核实的挂单':r.status==='差异待定'?'货位尚未全部盘完，或仍有未放置的商品':'';
   const max=Math.max(1,r.expected,r.actual??0)*1.04;
   const delta=differenceText(r);
   const movement=r.expected-r.baseline;
@@ -104,7 +104,7 @@ function summaryRows(snap){
     <p>${snap.areas.map(a=>safe(a.label)+' · '+safe(a.status)).join('　')}</p>
     <h3>已确认差异 · ${diff.length} 款</h3><ul class="review-events">${list(diff)}</ul>
     <h3>仍需跟进 · ${incomplete.length} 款</h3><ul class="review-events">${list(incomplete)}</ul>
-    ${snap.unresolved?.length?`<p>陌生商品条码 · ${snap.unresolved.length} 条，待核对</p>`:''}`;
+    ${snap.unresolved?.length?`<p>陌生商品条码 · ${snap.unresolved.length} 条，未核对</p>`:''}`;
 }
 function monthlyReport(month){
   const snapshots=archiveList().filter(entry=>archivePeriod(entry.time)===month);

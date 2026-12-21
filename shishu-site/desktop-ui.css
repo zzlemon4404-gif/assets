@@ -261,7 +261,7 @@ body > .bar #roundProgress progress { width: 80px; }
 #inventory .stock-row-actions button + button { margin-left: 4px; }
 #inventory .stock-state { display: inline-block; min-width: 47px; padding: 1px 5px; border: 1px solid #d1d1d1; border-radius: 3px; font-size: 12px; font-weight: 650; color: #222; background: #e7e7e7; }
 #inventory .stock-state[data-state="待盘"] { background: #fff; border-color: #a8a8a8; }
-#inventory .stock-state:is([data-state="待核"],[data-state="未匹配"]) { background: #505050; border-color: #505050; color: #fff; }
+#inventory .stock-state:is([data-state="盘亏"]) { background: #505050; border-color: #505050; color: #fff; }
 #inventory .stock-detail-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
 #inventory .stock-detail-meta .table-barcode { max-width: 170px; }
 #inventory .stock-pager { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; font-size: 13px; }
