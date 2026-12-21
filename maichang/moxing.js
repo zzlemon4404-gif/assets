@@ -106,7 +106,7 @@ function createFixtures(refresh){
   box(g,x,y+h*.76,z,w-.008,.04,d-.008,iron,.008)
   for(let i=0;i<2;i++){
    let u=x+(i-.5)*w*.5
-   box(g,u,y+h-.052,z,w*.5-.009,.104,d,mat(0x17181c,.95),.041)
+   box(g,u,y+h-.052,z,w*.5-.009,.104,d,mat(0x43434a,.95),.041)
    box(g,u,y+h-.069,z,w*.5-.005,.006,d+.003,mat(0x33343a),.003)
   }
  }
@@ -128,7 +128,7 @@ function createFixtures(refresh){
   box(g,-.31,.963,.088,.328,.02,.243,iron,.005)
   box(g,-.31,1.061,-.067,.329,.208,.016,iron,.007).rotation.x=-.32
   box(g,-.31,1.061,-.058,.312,.182,.006,black).rotation.x=-.32
-  const seat=group(g,.88,0,.18);seat.rotation.y=-Math.PI/2
+  const seat=group(g,.22,0,.54)
   cyl(seat,0,.24,0,.031,.43,iron)
   for(let i=0;i<5;i++){
    const leg=group(seat);leg.rotation.y=i*Math.PI*.4
@@ -137,7 +137,6 @@ function createFixtures(refresh){
   }
   box(seat,0,.467,0,.455,.089,.452,black,.044)
   box(seat,0,.716,.202,.447,.438,.071,black,.035).rotation.x=.12
-  box(seat,.02,.78,.255,.40,.62,.07,mat(0x27324a,.9),.03).rotation.x=.12
  }
  function stringer(g){
   box(g,0,.045,0,.7,.082,.41,iron,.035)
@@ -157,12 +156,12 @@ function createFixtures(refresh){
   box(g,-.311,1.103,.148,.143,.005,.074,iron)
  }
  function dressing(g){
-  const fabric=mat(0x45484f,.96)
+  const fabric=mat(0x6f727d,.94)
   for(const i of [-1,1])box(g,.54*i,1.14,0,.042,2.28,1.205,white,.008)
   box(g,0,1.14,-.576,1.09,2.28,.048,white)
   box(g,0,2.2,.495,1.16,.152,.22,snow,.006)
   box(g,0,.014,0,1.08,.028,1.18,mat(0xb2aaa2))
-  stool(g,0,.028,-.18,.86,.46,.48)
+  stool(g,-.078,.028,-.29,.79,.41,.448)
   cyl(g,0,2.083,.483,.014,1.076,chrome).rotation.z=Math.PI/2
   const drape=new T.PlaneGeometry(.98,2.02,96,19),p=drape.attributes.position
   for(let i=0;i<p.count;i++){
@@ -174,15 +173,14 @@ function createFixtures(refresh){
   for(let i=0;i<17;i++)cyl(g,-.46+i*.0575,2.064,.454,.006,.06,chrome)
  }
  function turnstile(g){
-  const glass=new T.MeshStandardMaterial({color:0x97cce6,metalness:.26,roughness:.12,transparent:true,opacity:.45,side:T.DoubleSide})
-  const glow=new T.MeshBasicMaterial({color:new T.Color(.25,.75,2.6)})
+  const glass=new T.MeshStandardMaterial({color:0x97cce6,metalness:.26,roughness:.12,transparent:true,opacity:.32,side:T.DoubleSide})
+  const glow=new T.MeshBasicMaterial({color:0x83c6ff})
   for(let i=0;i<4;i++){
    const x=(i-1.5)*.805
    box(g,x,.507,0,.121,1.01,1.241,chrome,.05)
    box(g,x,1.025,0,.123,.042,1.24,black,.02)
    box(g,x,1.045,.325,.088,.012,.157,mat(0x348f96),.005)
-   stripe(g,x,.72,.624,.075,.42,glow)
-   stripe(g,x,.72,-.624,.075,.42,glow)
+   stripe(g,x,.824,.624,.063,.017,glow)
    if(i<3){
     box(g,x+.391,.503,0,.66,.755,.013,glass)
     box(g,x+.072,.525,0,.012,.779,.02,glow)

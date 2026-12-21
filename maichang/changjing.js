@@ -65,21 +65,21 @@ function createShowroom(){
  for(let i of [.54,.85,1.9,2.19])box(grounds,i,.008,1.05,.012,.002,1.17,cold)
  for(let i of [.48,1,1.62])box(grounds,1.37,.008,i,1.66,.002,.014,cold)
  // Open mall storefront: only low backdrop panels behind wall racks, no enclosing walls on aisle/lobby sides.
- box(rear,3.18,1.73,-.081,6.51,3.46,.143,cold,.009)
- box(left,-.075,1.73,3.29,.14,3.46,6.707,cold,.009)
+ box(rear,3.18,1.08,-.081,6.51,2.16,.143,cold,.009)
+ box(left,-.075,1.08,3.29,.14,2.16,6.707,cold,.009)
  // Light boxes use only the actual photographed sign artwork, never a shelf facade.
  function fascia(g,across){
   const strip=group(g)
   if(!across){strip.rotation.y=Math.PI/2;strip.position.z=6.56}
   const length=across?5.29:6.56
-  box(strip,length/2,3.34,.06,length,.20,.134,porcelain,.01)
-  box(strip,length/2,3.20,.153,length,.09,.358,porcelain,.009)
-  box(strip,length/2,3.14,.3,length,.012,.03,led)
+  box(strip,length/2,2.30,.06,length,.17,.134,porcelain,.01)
+  box(strip,length/2,2.178,.153,length,.086,.358,porcelain,.009)
+  box(strip,length/2,2.133,.3,length,.008,.025,led)
   const signs=across?3:4
   for(let i=0;i<signs;i++){
    const x=(i+.5)*length/signs
    const w=length/signs-.22
-   box(strip,x,2.78,.028,w,.68,.064,metal,.009)
+   box(strip,x,2.02,.028,w,.40,.064,metal,.009)
    const map=a.photo(i%2?'upper':'case').clone()
    const source=a.photo(i%2?'upper':'case')
    map.repeat.set(...(i%2?[.61,.535]:[.187,.273]));map.offset.set(...(i%2?[.22,.388]:[.38,.627]))
@@ -89,7 +89,7 @@ function createShowroom(){
     setTimeout(()=>clearInterval(timer),12000)
    }
    const poster=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.22,roughness:.38})
-   const plate=mesh(strip,new T.PlaneGeometry(w-.016,.66),poster);plate.position.set(x,2.78,.061)
+   const plate=mesh(strip,new T.PlaneGeometry(w-.016,.384),poster);plate.position.set(x,2.02,.061)
   }
  }
  fascia(rear,true);fascia(left,false)
@@ -100,20 +100,6 @@ function createShowroom(){
  }
  for(let i=0;i<7;i++)box(ceiling,4.48,3.401,.53+i*1.05,9.32,.008,.009,metal)
  
- // Oval No.1 blue-white ceiling light disc + downlight ring: always visible, even top-down.
- const ring=group(world,4.35,3.44,3.55)
- const discPaint=document.createElement('canvas');discPaint.width=1024;discPaint.height=512
- const dc=discPaint.getContext('2d')
- dc.fillStyle='#f4f8ff';dc.fillRect(0,0,1024,512)
- dc.fillStyle='#1c5fd6';dc.beginPath();dc.ellipse(512,256,470,215,0,0,Math.PI*2);dc.fill()
- dc.fillStyle='#ffffff';dc.beginPath();dc.ellipse(512,256,395,168,0,0,Math.PI*2);dc.fill()
- dc.fillStyle='#174ea6';dc.font='900 190px Arial,sans-serif';dc.textAlign='center';dc.textBaseline='middle';dc.fillText('No.1',512,262)
- const discTex=new T.CanvasTexture(discPaint);discTex.colorSpace=T.SRGBColorSpace
- const disc=mesh(ring,new T.CircleGeometry(1,72),new T.MeshBasicMaterial({map:discTex,side:T.DoubleSide}))
- disc.rotation.x=-Math.PI/2;disc.scale.set(2.75,1.45,1);disc.castShadow=false
- const rim=mesh(ring,new T.TorusGeometry(1,.035,12,96),new T.MeshBasicMaterial({color:new T.Color(.35,.65,2.2)}))
- rim.rotation.x=Math.PI/2;rim.scale.set(2.75,1.45,1);rim.castShadow=false
- for(let i=0;i<16;i++){const t=i/16*Math.PI*2;cyl(ring,Math.cos(t)*3.05,-.03,Math.sin(t)*1.72,.075,.035,led,20)}
  for(const g of [grounds,left,rear,ceiling])a.batch(g)
  ceiling.visible=false;ceiling.traverse(o=>o.castShadow=false)
  const stock=new Map(),models=new Map()
