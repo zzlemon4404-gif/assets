@@ -149,6 +149,9 @@ async function scanPhotoUrl(url){
 }
 function storeSku(){
   const code=missing,f=ensureScanEdit();
+  if($('unknown-name'))f.name=$('unknown-name').value;
+  if($('unknown-retail'))f.retail=$('unknown-retail').value;
+  if($('unknown-cost'))f.cost=$('unknown-cost').value;
   if(!/^[a-zA-Z0-9._-]{1,40}$/.test(code))return flash('请核对条码',true);
   const n=Stock.quantity($('missing-qty')?.value);
   const retail=Number(f.retail),cost=f.cost===''?null:Number(f.cost);

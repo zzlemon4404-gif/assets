@@ -32,7 +32,7 @@ paintBalance();if(!stock.revision)Store.write(stock);
 const shelves=Object.keys(zones).filter(id=>id!=='checkout');
 const pendingItems=()=>products.filter(p=>unassigned(stock,p.id)>0);
 let page='floor',zone=null,draft=null,missing='',inventoryTab='all',query='',recordZone='',recordItem='',scannerOpen=false;
-let recordSearch='',recordDate='';
+let recordSearch='',recordDate='',recordModeFilter='';
 let detailZone=null,selectedItem='',edit='',timer,backFromDialog=null;
 const detail=$('detail');
 function save(){paintBalance();Store.write(stock)}
@@ -179,7 +179,7 @@ function renderFloor(){
     const last=stock.logs.find(r=>r.zone===zone||r.source===zone);
     const checked=p.filter(x=>count(stock,x.id,zone)!==null).length;
     const remaining=p.length-checked;
-    summary.innerHTML=`<h2>${name(zone)}</h2><p class="muted">已盘 ${checked} / ${p.length} 款${remaining?` · 待盘 ${remaining} 款`:''}</p><small>${last?`最近操作 ${date.format(new Date(last.time))}`:'本轮暂无操作记录'}</small>${btn('库存详情','detail',zone)}`;
+    summary.innerHTML=`<button type="button" class="side-close" data-action="region-close" aria-label="关闭区域概况">×</button><h2>${name(zone)}</h2><p class="muted">已盘 ${checked} / ${p.length} 款${remaining?` · 待盘 ${remaining} 款`:''}</p><small>${last?`最近操作 ${date.format(new Date(last.time))}`:'本轮暂无操作记录'}</small>${btn('库存详情','detail',zone)}`;
   }
 }
 
@@ -229,10 +229,11 @@ function scanRight(){
     +'</div><div class="scan-save-row"><button type="button" id="save-scan-info" class="'+(scanEditDirty?'primary':'')+'">保存信息'+(scanEditDirty?'（未保存）':'')+'</button><small class="muted">陌生码才在这里建档；账面已有商品扫出后不能改信息</small></div></div>';
 }
 function scanTalkPhoto(){
-  return '<div class="scan-talk-photo"><button type="button" id="scan-talk" class="scan-big-btn">说话</button>'
-    +'<button type="button" id="scan-photo-btn" class="scan-big-btn">图片识别</button>'
+  return '<div class="scan-talk-photo"><button type="button" id="scan-talk" class="scan-big-btn">🎙 语音说话</button>'
+    +'<button type="button" id="scan-photo-btn" class="scan-big-btn">🖼 图片识别 / 上传</button>'
     +'<input type="file" id="scan-photo" accept="image/*" hidden>'
-    +'<span id="scan-tip" class="scan-tip" role="status">把标签照片拖到扫码台任意位置，松手自动识别；也可以说「李宁羽绒服 XL 蓝色 899」</span>'
+    +'<span class="scan-paste-zone" tabindex="0" title="点这里后按 Ctrl+V 粘贴图片">📋 粘贴图片：点这里按 Ctrl+V，或把照片拖进来</span>'
+    +'<span id="scan-tip" class="scan-tip" role="status">语音、图片就在扫码框边上；也可以说「李宁羽绒服 XL 蓝色 899」</span>'
     +'<img id="scan-photo-preview" alt="标签照片预览"'+(window.__scanPhotoPreview?' src="'+safe(window.__scanPhotoPreview)+'"':' hidden')+'></div>';
 }
 
@@ -245,6 +246,7 @@ function scanRowStatus(row){
 }
 function recordScanRow(row){
   stock.scanRows??=[];
+  stock.scanRows=stock.scanRows.filter(r=>r.code!==row.code);/* 同码合并一行，只留最新累计 */
   stock.scanRows.unshift({time:new Date().toISOString(),...row});
   if(stock.scanRows.length>5000)stock.scanRows.length=5000;
 }
@@ -264,22 +266,26 @@ function scanCategorySummary(){
 function unknownEditor(){
   const u=(stock.pending??[]).find(x=>x.code===missing);if(!u)return '';
   const cats=stockCategories();const autoCat=u.category||autoCategoryByName(u.name)||'';
-  return '<form class="unknown-editor" id="unknown-meta-form"><div class="unknown-editor-head"><strong>陌生码 '+safe(missing)+'</strong><span>已记一行，不用停扫；改名字后按名字自动分品类，也可自己改品类；填备注保存后仍是未匹配，差异页能看到。</span></div>'
-    +'<figure class="unknown-barcode">'+barcodeFigure(missing)+'</figure>'
-    +'<label>名字<input id="unknown-name" maxlength="80" autocomplete="off" placeholder="例如：黑色大袜子" value="'+safe(u.name||'')+'"></label>'
+  const f=ensureScanEdit();
+  return '<form class="unknown-editor unknown-strip" id="unknown-meta-form"><strong>陌生码 '+safe(missing)+'</strong><span class="unknown-strip-note">已记一行，不用停扫</span>'
+    +'<label>名字<input id="unknown-name" maxlength="80" autocomplete="off" placeholder="例如：黑色大袜子" value="'+safe(u.name||f.name||'')+'"></label>'
     +'<label>品类<select id="unknown-category"><option value="">未分类</option>'+cats.map(c=>opt(c,autoCat)).join('')+'</select></label>'
-    +'<label class="unknown-note">备注<input id="unknown-note" maxlength="120" autocomplete="off" placeholder="例如：在鞋区货架上发现" value="'+safe(u.note||'')+'"></label>'
-    +'<button class="primary">保存名字和备注</button></form>';
+    +'<label>零售价<input id="unknown-retail" inputmode="decimal" autocomplete="off" placeholder="元" value="'+safe(f.retail??'')+'"></label>'
+    +'<label>进货价<input id="unknown-cost" inputmode="decimal" autocomplete="off" placeholder="可不填" value="'+safe(f.cost??'')+'"></label>'
+    +'<label class="unknown-note">备注<input id="unknown-note" maxlength="120" autocomplete="off" placeholder="备注" value="'+safe(u.note||'')+'"></label>'
+    +'<label>累计数量<input id="missing-qty" class="quantity" inputmode="numeric" value="'+(u.qty||1)+'" required></label>'
+    +'<button type="submit">保存名字和备注</button><button type="button" class="primary" id="store-sku">建档并计入</button></form>';
 }
 let scanCatFilter='';
 function scanRowCat(row){return (categoryPathText(scanRowMeta(row).category).split(/\s*[\/＞]\s*/)[0])||'未分类';}
+let scanStateFilter='';
 function scanRowsView(){
-  const all=stock.scanRows??[];
+  const seenCodes=new Set();const all=(stock.scanRows??[]).filter(r=>!seenCodes.has(r.code)&&seenCodes.add(r.code));
   if(!all.length)return '<div class="scan-empty">还没扫。把光标放在上面大框里，扫码枪扫一件，这里就多一行。</div>';
   const counts=new Map();
   for(const row of all){const c=scanRowCat(row);counts.set(c,(counts.get(c)||0)+1);}
   if(scanCatFilter&&!counts.has(scanCatFilter))scanCatFilter='';
-  const rows=scanCatFilter?all.filter(row=>scanRowCat(row)===scanCatFilter):all;
+  const rows=all.filter(row=>(!scanCatFilter||scanRowCat(row)===scanCatFilter)&&(!scanStateFilter||scanRowStatus(row).cls===scanStateFilter));
   const latest=all[0];
   const chip=(name,label,n)=>'<button type="button" class="scan-cat-chip'+(scanCatFilter===name?' active':'')+'" data-action="scan-cat" data-id="'+safe(name)+'" aria-pressed="'+String(scanCatFilter===name)+'">'+safe(label)+' <b>'+n+'</b></button>';
   const chips='<div class="scan-cat-filters" role="group" aria-label="按品类筛选扫码记录"><span class="scan-cat-label">按品类看</span>'+chip('','全部',all.length)+[...counts].map(([c,n])=>chip(c,c,n)).join('')+'</div>';
@@ -289,14 +295,14 @@ function scanRowsView(){
         const st=scanRowStatus(row),m=scanRowMeta(row);
         const remain=row.unknown||row.book==null?'—':row.cumulative<row.book?(row.book-row.cumulative):row.cumulative>row.book?('多 '+(row.cumulative-row.book)):'0';
         const edit=row.unknown?btn('备注 / 改名','edit-unknown',row.code,'small-btn'):'';
-        return '<tr class="scan-row '+st.cls+(row===latest?' latest':'')+'"><td class="scan-row-code">'+safe(row.code)+'<small>'+safe(String(row.time||'').slice(11,19))+'</small></td><td><strong class="scan-row-name">'+safe(m.name||'待识别商品')+'</strong><span class="category-chip">'+safe(categoryPathText(m.category))+'</span>'+(m.note?'<small class="scan-row-note">备注：'+safe(m.note)+'</small>':'')+'</td><td class="num"><strong>'+row.cumulative+'</strong></td><td class="num">'+(row.book??'—')+'</td><td class="num">'+remain+'</td><td><span class="scan-state '+st.cls+'">'+st.label+'</span>'+edit+'</td></tr>';
+        return '<tr class="scan-row '+st.cls+(row===latest?' latest':'')+'"><td class="scan-row-code"><figure class="table-barcode">'+barcodeFigure(row.code)+'</figure><small>'+safe(String(row.time||'').slice(11,19))+'</small></td><td><span class="scan-row-name">'+safe(m.name||'待识别商品')+'</span><button type="button" class="category-chip" data-action="scan-cat" data-id="'+safe(scanRowCat(row))+'" title="只看这个品类">'+safe(categoryPathText(m.category))+'</button>'+(m.note?'<small class="scan-row-note">备注：'+safe(m.note)+'</small>':'')+'</td><td class="num"><strong>'+row.cumulative+'</strong></td><td class="num">'+(row.book??'—')+'</td><td class="num">'+remain+'</td><td><button type="button" class="scan-state '+st.cls+'" data-action="scan-state" data-id="'+st.cls+'" aria-pressed="'+String(scanStateFilter===st.cls)+'" title="点徽章只看这类，再点取消">'+st.label+'</button>'+edit+'</td></tr>';
       }).join('')
       +'</tbody></table></div>'
     : '<div class="scan-empty">这个品类暂时没有扫码记录</div>';
   return chips+body;
 }
 function scanSummaryView(){
-  const rows=stock.scanRows??[];
+  const rows=[...new Map((stock.scanRows??[]).map(r=>[r.code,r])).values()];
   const unknown=(stock.pending??[]).length;
   const diffs=Store.sync(stock).items.filter(o=>o.r[0]!=='相符').length;
   return '<div class="scan-summary"><span>已扫记录 <b>'+rows.length+'</b> 行</span><span class="'+(unknown?'scan-summary-red':'')+'">陌生码 <b>'+unknown+'</b> 款</span><span>和账面不一样 <b>'+diffs+'</b> 款</span>'+btn('去差异对账看多了少了','reconciliation','','scan-recon-link')+'</div>';
@@ -329,18 +335,18 @@ function checkoutView(){
     :'<div class="scan-right-empty"><strong>等待扫码</strong><p>已知商品信息会显示在这里；陌生码可在这里补品名、品类和备注。</p></div>';
   let right=status;
   if(missing){
-    const qty=stock.pending.find(u=>u.code===missing)?.qty||1;
-    right+=scanRight()+'<form class="entry scan-actions" id="unmatched-form"><label>累计数量<input id="missing-qty" class="quantity" inputmode="numeric" value="'+qty+'" required></label>'
-      +'<button type="button" class="primary" id="store-sku">建档并计入</button><button>保存数量</button></form>';
+    right+='<p class="muted">陌生码只在上方小条里填一次，不重复建档；继续扫下一件也可以。</p>';
   }else if(draft){
     right+='<form class="entry scan-actions" id="qty-form"><label>手动追加<input id="scan-qty" class="quantity" inputmode="numeric" maxlength="5" value="1" required></label><button class="primary">追加</button>'+btn('完成','cancel-scan')+'</form>';
   }
   const toolsHtml=scanTalkPhoto()+'<div class="scan-actions">'+btn(orders?'挂单（待核实 '+orders+' 条）':'挂单','holds')+'<button type="button" id="prefs">扫码设置</button></div>';
   const toolbar='<style>#scan .scan-tools-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 8px;margin:7px 0 0;padding-top:6px;border-top:1px solid #e7e7e7}#scan .scan-tools-top .scan-talk-photo{display:contents}#scan .scan-tools-top .scan-actions{display:contents}#scan .scan-tools-top .scan-tip{flex-basis:100%;order:2;font-size:.78rem;margin:0}#scan .scan-tools-top button{min-height:32px;padding:4px 10px;font-size:.82rem;border-radius:6px}#scan .scan-tools-top img{order:3}#scan .scan-tools-top .demo-menu{font-size:.85rem;align-self:center}</style><div class="scan-tools-top" role="group" aria-label="扫码快捷工具">'+toolsHtml+'</div>';
-  const rows=stock.scanRows??[],unknown=(stock.pending??[]).length;
+  const rows=[...new Map((stock.scanRows??[]).map(r=>[r.code,r])).values()],unknown=(stock.pending??[]).length;
   const taskbar='<div class="scan-taskbar"><span class="scan-task-label">当前任务</span><strong>本轮盘点</strong><span class="scan-task-state">进行中</span><span>已扫 <b>'+rows.length+'</b> 行</span><span>陌生码 <b>'+unknown+'</b> 款</span><span class="scan-task-note">扫一件记一行 · 最近在最上面</span></div>';
-  const summary='<aside class="scan-side" aria-label="盘点汇总"><div class="scan-side-head">盘点汇总</div>'+scanSummaryView()+scanQuantityChart(latest)+scanCategoryChart()+'</aside>';
-  return head+taskbar+'<div class="scan-layout"><div class="scan-main-col"><div class="scan-compact-input scan-hero">'+form+'</div>'
+  const sideHidden=!!window.__scanSideHidden;
+  const summary=sideHidden?'':'<aside class="scan-side" aria-label="盘点汇总"><div class="scan-side-head">盘点汇总<button type="button" class="side-close" data-action="scan-side-close" aria-label="关闭右侧汇总栏">×</button></div>'+scanSummaryView()+scanQuantityChart(latest)+scanCategoryChart()+'</aside>';
+  const taskbar2=taskbar.replace('</div>',(sideHidden?'<button type="button" data-action="scan-side-open">显示汇总栏</button>':'')+'</div>');
+  return head+taskbar2+'<div class="scan-layout'+(sideHidden?' side-hidden':'')+'"><div class="scan-main-col"><div class="scan-compact-input scan-hero">'+form+toolbar+'</div>'
     +(missing?unknownEditor():'')+'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>扫码记录</strong><small>共 '+rows.length+' 行 · 最近扫描在最上面</small></div>'+scanRowsView()+'</section>'
     +'<aside class="scan-compact-editor" aria-label="当前商品编辑"><div class="scan-metric-heading"><strong>当前商品 / 编辑</strong></div><div class="scan-editor-inner">'+right+'</div></aside></div>'+summary+'</div>';
 }
@@ -493,9 +499,12 @@ function renderRecords(){
     const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.time));
     return (!recordZone||r.zone===recordZone||r.source===recordZone)&&(!recordItem||r.id===recordItem)&&(!term||text.includes(term))&&(!recordDate||day===recordDate);
   });
-  $('records').innerHTML=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1>${btn('返回','records-back')}</div><div class="roundList">${stock.rounds.slice().reverse().map(r=>`<a href="./reconciliation.html?round=${r.id}">${(r.end||r.start).slice(0,10)} 盘点差异信息 · 第 ${r.id} 轮　${r.voided?'已作废':r.archived?'已归档':r.end?'已结束 · 可继续扫码':'进行中'}　${r.items.filter(o=>o.done).length} 项已审</a>`).join('')}</div><h2>操作记录</h2><div class="filters"><select id="record-zone" aria-label="按货位筛选"><option value="">全部货位</option>${shelves.map(id=>`<option value="${id}" ${recordZone===id?'selected':''}>${name(id)}</option>`).join('')}</select>${recordItem?`<span>${recordItem}</span>${btn('清除商品筛选','clear-record')}`:''}</div>`+
-    `<form id="records-search-form" class="records-search" role="search"><label for="records-search-text">商品或条码</label><input id="records-search-text" type="search" value="${safe(recordSearch)}" placeholder="名称、款号或条码"><label for="records-date">日期</label><input id="records-date" type="date" value="${safe(recordDate)}"><button type="submit">查询</button>${btn('清除条件','records-clear-filters')}</form>`+
-    (logs.length?`<div class="table-wrap records-table"><table><thead><tr><th>时间</th><th>商品</th><th>操作类型</th><th>操作详情</th><th>货位</th></tr></thead><tbody>${logs.map(r=>`<tr><td>${date.format(new Date(r.time))}</td><td>${item(r.id)?title(item(r.id)):`<strong>${safe(r.code??'未匹配条码')}</strong>`}</td><td>${safe(operations[r.mode]||r.mode)}</td><td>${safe(operationText(r))}</td><td>${r.zone?btn('定位到货架','locate-zone',`${r.id}|${r.zone}`):'—'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">当前范围暂无操作记录</p>')+
+  const mergedLogs=[];const logSeen=new Map();
+  for(const r of logs){const mergeable=['scan','append','unmatched','recount'].includes(r.mode);const k=mergeable?(r.code||r.id||'')+'|'+r.mode:'';if(k&&logSeen.has(k)){logSeen.get(k)._merged=(logSeen.get(k)._merged||1)+1;continue}const c={...r};if(k)logSeen.set(k,c);mergedLogs.push(c)}
+  const visibleLogs=recordModeFilter?mergedLogs.filter(r=>r.mode===recordModeFilter):mergedLogs;
+  $('records').innerHTML=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1>${btn('返回','records-back')}</div><div class="roundList">${stock.rounds.slice().reverse().map(r=>`<a href="./reconciliation.html?round=${r.id}">${(r.end||r.start).slice(0,10)} 盘点差异信息 · 第 ${r.id} 轮　${r.voided?'已作废':r.archived?'已归档':r.end?'已结束 · 可继续扫码':'进行中'}　${r.items.filter(o=>o.done).length} 项已审</a>`).join('')}</div><h2>操作记录</h2>`+
+    `<form id="records-search-form" class="records-search records-toolbar" role="search"><select id="record-zone" aria-label="按货位筛选"><option value="">全部货位</option>${shelves.map(id=>`<option value="${id}" ${recordZone===id?'selected':''}>${name(id)}</option>`).join('')}</select>${recordItem?`<span>${recordItem}</span>${btn('清除商品筛选','clear-record')}`:''}<label for="records-search-text">商品或条码</label><input id="records-search-text" type="search" value="${safe(recordSearch)}" placeholder="名称、款号或条码"><label for="records-date">日期</label><input id="records-date" type="date" value="${safe(recordDate)}"><button type="submit">查询</button>${btn('清除条件','records-clear-filters')}</form>`+
+    (visibleLogs.length?`<div class="table-wrap records-table"><table><thead><tr><th>时间</th><th>商品</th><th>操作类型</th><th>操作详情</th><th>货位</th></tr></thead><tbody>${visibleLogs.map(r=>`<tr><td>${date.format(new Date(r.time))}</td><td>${item(r.id)?title(item(r.id)):`<span>${safe(r.code??'未匹配条码')}</span>`}<figure class="table-barcode">${barcodeFigure(r.code||item(r.id)?.code||'')}</figure></td><td><button type="button" class="flag record-flag" data-action="record-mode" data-id="${safe(r.mode)}" aria-pressed="${recordModeFilter===r.mode}" title="只看这类操作，再点取消">${safe(operations[r.mode]||r.mode)}${r._merged?' ×'+r._merged:''}</button></td><td>${safe(operationText(r))}</td><td>${r.zone?btn('定位到货架','locate-zone',`${r.id}|${r.zone}`):'—'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">当前范围暂无操作记录</p>')+
     `<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空','clear-all','','clear-all-btn')}</div></details>`;
 }
 
@@ -625,7 +634,7 @@ document.addEventListener('click',e=>{
     show('inventory');focus('inventory-title');return;
   }
   if(action==='records-back'){show(previousPage);return;}
-  if(action==='records-clear-filters'){recordSearch='';recordDate='';recordZone='';recordItem='';renderRecords();focus('records-search-text');return;}
+  if(action==='records-clear-filters'){recordSearch='';recordDate='';recordZone='';recordItem='';recordModeFilter='';renderRecords();focus('records-search-text');return;}
   if(action==='clear-all'){
     if(!window.confirm('全部清空？导入的库存、扫码、挂单、审核、自定义品类和全部盘点记录都会删掉，回到模拟初始数据。'))return;
     if(!window.confirm('再确认一次：真的全部清空吗？清空后不能撤销。'))return;
@@ -639,7 +648,12 @@ document.addEventListener('click',e=>{
   if(action==='overview'){overview();return;}
   if(action==='zoom-out'||action==='zoom-in'){camera.zoom(action==='zoom-out'?-.2:.2);return;}
   if(action==='simulate'){beginScan(products[0].code);return;}
-  if(action==='scan-cat'){scanCatFilter=id;renderScanner();return;}
+  if(action==='scan-cat'){scanCatFilter=scanCatFilter===id?'':id;renderScanner();return;}
+  if(action==='scan-state'){scanStateFilter=scanStateFilter===id?'':id;renderScanner();return;}
+  if(action==='scan-side-close'){window.__scanSideHidden=true;renderScanner();return;}
+  if(action==='scan-side-open'){window.__scanSideHidden=false;renderScanner();return;}
+  if(action==='region-close'){zone=null;renderFloor();return;}
+  if(action==='record-mode'){recordModeFilter=recordModeFilter===id?'':id;renderRecords();return;}
   if(action==='edit-unknown'){missing=id;draft=null;renderScanner();focus('unknown-name');return;}
   if(action==='cancel-scan'){cancelScan();return;}
   if(action==='close-scanner'){closeScanner();return;}
@@ -695,6 +709,7 @@ document.addEventListener('input',e=>{
   if(e.target.name==='note'&&e.target.form?.dataset.noteProduct)noteDrafts.set(e.target.form.dataset.noteProduct,e.target.value);
   if(e.target.id==='scan-qty'&&draft){draft.qty=e.target.value;suggestOver();}
   if(e.target.dataset?.scanField){ensureScanEdit()[e.target.dataset.scanField]=e.target.value;markScanDirty();if(e.target.dataset.scanField==='category'){const chip=$('scan-category-chip');if(chip)chip.textContent='归类：'+(e.target.value||'未分类');}}
+  if(['unknown-name','unknown-retail','unknown-cost'].includes(e.target.id)){const f=ensureScanEdit();if(e.target.id==='unknown-name')f.name=e.target.value;if(e.target.id==='unknown-retail')f.retail=e.target.value;if(e.target.id==='unknown-cost')f.cost=e.target.value;}
   if(e.target.id==='unknown-name'){const sel=$('unknown-category'),guess=autoCategoryByName(e.target.value);if(sel&&guess&&(!sel.value||sel.dataset.auto==='1')){sel.value=guess;sel.dataset.auto='1';}}
   if(e.target.id==='barcode'){const fig=$('scan-barcode-fig');if(fig)fig.innerHTML=barcodeFigure(e.target.value);}
   if(e.target.id==='hold-search'){

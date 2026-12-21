@@ -322,8 +322,7 @@ function renderLedger(){
   const batches=ledgerBatches();
   const latest=batches[0];
   const editable=ledgerEditable();
-  const heading=`<div class="screen-head ledger-head">${btn('原库存记录','ledger-original','','quiet')}
-    <h1 id="ledger-title" tabindex="-1">账面库存</h1>
+  const heading=`<div class="screen-head ledger-head"><h1 id="ledger-title" tabindex="-1">账面库存</h1>${btn('原库存记录','ledger-original','','quiet')}
     
     <span class="muted">${stock.ledger?"本机导入":"模拟盘点"}</span>
     <div class="ledger-permission" role="group" aria-label="账面库存权限"><span>权限</span>
@@ -331,7 +330,7 @@ function renderLedger(){
       <button type="button" data-action="ledger-permission" data-id="edit" aria-pressed="${editable}">可更改</button></div>
     <label class="file-label primary-import ${editable?'':'is-disabled'}" ${editable?'':'aria-disabled="true" title="仅查看不能导入，切到可更改"'}>导入 Excel 表格<input id="ledger-file" type="file" accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values" ${editable?'':'disabled'}></label>
     <button id="link-import" class="quiet small-btn" ${editable?'':'disabled title="仅查看不能导入，切到可更改"'}>粘贴链接</button>
-    <button data-export>导出表格</button>
+    <button data-export>导出 Excel (.xlsx)</button>
     <button type="button" data-action="ledger-summary" ${editable?'':'disabled title="仅查看不能生成总结，切到可更改"'}>生成总结</button></div>`;
   const q=ledgerQuery.toLowerCase();
   const searchMatches=products.filter(p=>[p.name,p.code,p.id,productCategory(p)].some(v=>String(v||'').toLowerCase().includes(q)));

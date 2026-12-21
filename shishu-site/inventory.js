@@ -221,7 +221,7 @@ function inventoryRow(r,index,first){
     <td class="stock-name" title="${safe(r.name)}">${r.p?productNameEditor(r.p):safe(r.name)}<div class="stock-mobile-data"><span>${r.p?safe(r.key)+' · ':''}${safe(r.code)}</span>
       <span>${safe(r.place)} · 账面库存 ${num(r.expected)} · ${r.partial?'已录':'实际库存'} ${r.at===null?'未盘':num(r.at)} · 差异 ${diff}</span>
       </div></td>
-    <td class="code stock-desktop" title="${safe(r.p?.style||r.key)}">${r.p?safe(r.p.style||r.key):'—'}</td><td class="code stock-desktop"><button type="button" class="stock-copy" data-copy-code="${safe(r.code)}" title="复制条码 ${safe(r.code)}">${safe(r.code)}</button></td>
+    <td class="code stock-desktop" title="${safe(r.p?.style||r.key)}">${r.p?safe(r.p.style||r.key):'—'}</td><td class="code stock-desktop barcode-cell"><figure class="table-barcode">${barcodeFigure(r.code)}</figure></td>
     <td class="stock-desktop" title="${safe(categoryPathText(r.category))}">${safe(r.category||'—')}</td><td class="stock-desktop" title="${safe(r.place)}">${safe(r.place)}</td>
     <td class="num stock-desktop">${num(r.expected)}</td><td class="num stock-desktop">${actual}</td>
     <td class="num stock-desktop">${diff}</td><td class="stock-desktop stock-state-cell"><button type="button" class="stock-state" data-state="${state}" data-action="stock-state-filter" data-id="${state}" title="只看${state}">${state}</button></td>
@@ -311,7 +311,7 @@ function renderInventory(){
         <label for="stock-sort">排序</label><select id="stock-sort">${opt('',sortMode,'默认顺序')}${opt('large',sortMode,'差异最大优先')}${opt('small',sortMode,'差异最小优先')}${opt('category',sortMode,'按品类')}</select>
         ${renderCategoryTotals(rows)}
       </div></details>
-      ${window.__sideHidden?'<button type="button" class="side-reopen" data-action="side-open">显示汇总栏</button>':''}<button type="button" class="stock-export" data-export><span aria-hidden="true">↓</span> 导出表格</button>
+      ${window.__sideHidden?'<button type="button" class="side-reopen" data-action="side-open">显示汇总栏</button>':''}<button type="button" class="stock-export" data-export><span aria-hidden="true">↓</span> 导出 Excel (.xlsx)</button>
     </div>
     <div class="stock-filter-bar">
       <form id="inventory-search" class="inventory-search" role="search"><input id="inventory-search-text" type="search" aria-label="搜索商品" value="${safe(query)}" placeholder="搜索商品名称、编码或条码"><button type="submit">搜索</button></form>
