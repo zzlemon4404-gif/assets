@@ -323,12 +323,14 @@ function cellEdit(id,field,display,value){
 }
 function applyCellEdit(id,field,raw){
   const value=String(raw??'').trim();
-  if(field==='cumulative'){
-    const row=(stock.scanRows??[]).find(r=>r.time===id);if(!row||row.hold)return '这行不能改数量';
-    const n=Stock.quantity(value);if(n===null)return '累计次数请输入整数';
-    const delta=n-(row.cumulative||0);
-    if((row.qty||1)+delta<0)return '数量不能小于 0';
-    row.qty=(row.qty||1)+delta;adjustScanRow(row,delta);recalibrateScanRows(row.code);
+  if(field==='rowqty'){
+    const rows=stock.scanRows??[],idx=rows.findIndex(r=>r.time===id);if(idx<0)return '这行不能改数量';
+    const row=rows[idx];
+    const n=Stock.quantity(value);if(n===null)return '本次数量请输入整数';
+    const delta=n-(row.qty||1);
+    adjustScanRow(row,delta);
+    if(n===0)rows.splice(idx,1);else row.qty=n;
+    recalibrateScanRows(row.code);
     return '';
   }
   const p=item(id)||products.find(x=>x.code===id);
@@ -386,7 +388,7 @@ function startCellEdit(el){
   }else if(field==='location'){
     editor=`<select class="cell-editor" aria-label="货位">${[...shelves,'island'].map(z=>opt(z,value,name(z))).join('')}${opt('pending',value,'未放置区域')}</select>`;
   }else{
-    const numeric=['expected','actual','cumulative'].includes(field),decimal=['retail','cost','memberPrice'].includes(field);
+    const numeric=['expected','actual','rowqty'].includes(field),decimal=['retail','cost','memberPrice'].includes(field);
     editor=`<input class="cell-editor" value="${safe(value)}" ${numeric?'inputmode="numeric"':decimal?'inputmode="decimal"':''} aria-label="点改保存，Esc 取消">`;
   }
   el.innerHTML=editor;

@@ -315,7 +315,7 @@ function scanRowsView(){
     +stateBtn('normal','正常',stateCounts.normal)+stateBtn('over','超账面',stateCounts.over)+stateBtn('unknown','陌生商品',stateCounts.unknown)+stateBtn('hold','挂单',stateCounts.hold)+'</div>';
   const chips=tabs+'<div class="cat-row scan-cat-filters cat-buttons" role="group" aria-label="按品类筛选扫码记录"><span class="cat-label">品类</span>'+chip('','全部品类',all.length)+catButtons.map(c=>chip(c,c,counts.get(c)||0)).join('')+'</div>';
   const body=rows.length
-    ? '<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>序号</th><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th class="num">账面数量</th><th class="num">累计次数</th><th>状态</th><th>时间</th><th>操作</th></tr></thead><tbody>'
+    ? '<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>序号</th><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th class="num">账面数量</th><th class="num">本次数量</th><th>状态</th><th>时间</th><th>操作</th></tr></thead><tbody>'
       +rows.map((row,rowIdx)=>{
         const st=scanRowStatus(row),m=scanRowMeta(row);
         const editable=!row.hold; /* 都能改：陌生行内改，账面已有开统一改信息弹窗 */
@@ -334,17 +334,17 @@ function scanRowsView(){
           ? '<select id="inline-category" aria-label="品类"><option value="">未填品类</option>'+stockCategories().map(c=>opt(c,u?.category||prod?.category||'')).join('')+'</select>'
           : (editable?cellEdit(row.code,'category',safe(categoryPathText(m.category,m.name)),topCategory(m.category)):safe(categoryPathText(m.category,m.name)));
         const qtyCell=row.hold
-          ? '<strong>'+row.cumulative+'</strong><small class="hold-row-qty">挂单件数</small>'
-          : '<span class="scan-qty-step"><button type="button" data-action="scan-qty-minus" data-id="'+safe(row.time)+'" aria-label="这一行少一件">−</button>'+cellEdit(row.time,'cumulative','<strong>'+row.cumulative+'</strong>',row.cumulative)+'<button type="button" data-action="scan-qty-plus" data-id="'+safe(row.time)+'" aria-label="这一行多一件">＋</button></span>';
+          ? '<strong>'+row.qty+'</strong><small class="hold-row-qty">挂单件数</small>'
+          : '<span class="scan-qty-step"><button type="button" data-action="scan-qty-minus" data-id="'+safe(row.time)+'" aria-label="这一行少一件">−</button>'+cellEdit(row.time,'rowqty','<strong>'+(row.qty||1)+'</strong>',row.qty||1)+'<button type="button" data-action="scan-qty-plus" data-id="'+safe(row.time)+'" aria-label="这一行多一件">＋</button></span>';
         const ops=row.hold
           ? (row.status==='pending'?btn('核实挂单','holds','','small-btn hold-row-btn'):btn('查看挂单','holds','','small-btn'))
           : editing
             ? btn('保存','scan-inline-save',row.time,'small-btn primary')+btn('取消','scan-inline-cancel','','small-btn')
             : (editable?btn('改信息',row.unknown?'scan-inline-open':'product-edit',row.unknown?row.time:row.code,'small-btn'):'')+btn('删除','scan-row-delete',row.time,'small-btn scan-row-del');
-        return '<tr class="scan-row '+st.cls+(row===latest?' latest':'')+'"><td class="scan-row-idx">'+(rowIdx+1)+'</td><td class="scan-row-code"><figure class="table-barcode">'+barcodeFigure(row.code)+'</figure></td><td class="code">'+(editable?cellEdit(row.code,'style',safe(prod?.style||u?.style||'—'),prod?.style||u?.style||''):safe(prod?.style||u?.style||'—'))+'</td><td>'+nameCell+'</td><td>'+catCell+'</td><td class="num">'+(editable&&prod?cellEdit(row.code,'expected',row.book??'—',row.book??''):(row.book??'—'))+'</td><td class="num">'+qtyCell+'</td><td><button type="button" class="scan-state '+st.cls+'" data-action="scan-state" data-id="'+st.cls+'" aria-pressed="'+String(scanStateFilter===st.cls)+'" title="点状态只看这类，再点取消">'+st.label+'</button></td><td class="scan-row-time">'+safe(String(row.time||'').slice(11,19))+'</td><td class="scan-row-ops">'+ops+'</td></tr>';
+        return '<tr class="scan-row '+st.cls+(row===latest?' latest':'')+'"><td class="scan-row-idx">'+(rowIdx+1)+'</td><td class="scan-row-code"><figure class="table-barcode">'+barcodeFigure(row.code)+'</figure></td><td class="code">'+(editable?cellEdit(row.code,'style',safe(prod?.style||u?.style||'—'),prod?.style||u?.style||''):safe(prod?.style||u?.style||'—'))+'</td><td>'+nameCell+'</td><td>'+catCell+'</td><td class="num">'+(editable&&prod?cellEdit(row.code,'expected',row.book??'—',row.book??''):(row.book??'—'))+'</td><td class="num">'+qtyCell+'</td><td><button type="button" class="scan-state '+st.cls+'" data-action="scan-state" data-id="'+st.cls+'" aria-pressed="'+String(scanStateFilter===st.cls)+'" title="点状态只看这类，再点取消">'+st.label+'</button>'+(row.hold?'':'<small class="scan-cum-small">'+(()=>{const cum=row.cumulative||row.qty||1;if(row.book==null)return '累计 '+cum+' / 账面 —';const d=row.book-cum;return '累计 '+cum+' / 账面 '+row.book+(d>0?'，还差 '+d:d<0?'，超 '+(-d):'，已扫齐');})()+'</small>')+'</td><td class="scan-row-time">'+safe(String(row.time||'').slice(11,19))+'</td><td class="scan-row-ops">'+ops+'</td></tr>';
       }).join('')
       +'</tbody></table></div>'
-    : '<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>序号</th><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th class="num">账面数量</th><th class="num">累计次数</th><th>状态</th><th>时间</th><th>操作</th></tr></thead><tbody><tr><td colspan="10" class="empty">'+(all.length?'这个筛选下暂时没有扫码记录':'还没扫。扫码枪扫一件，这里就多一行；挂的单也会显示在这里。')+'</td></tr></tbody></table></div>';
+    : '<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>序号</th><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th class="num">账面数量</th><th class="num">本次数量</th><th>状态</th><th>时间</th><th>操作</th></tr></thead><tbody><tr><td colspan="10" class="empty">'+(all.length?'这个筛选下暂时没有扫码记录':'还没扫。扫码枪扫一件，这里就多一行；挂的单也会显示在这里。')+'</td></tr></tbody></table></div>';
   return chips+body;
 }
 
@@ -358,8 +358,11 @@ function adjustScanRow(row,delta){
   stock.unassigned[prod.id]=v;return true;
 }
 function recalibrateScanRows(code){
-  /* 同码各行累计按时间顺序重算，改删后状态自动校准 */
-  const rows=(stock.scanRows??[]).filter(r=>r.code===code).slice().reverse();let cum=0;
+  /* 同码各行累计按时间顺序重算，改删后状态自动校准；累计=本轮实盘总数（含扫码前已录），不只算扫码行 */
+  const rows=(stock.scanRows??[]).filter(r=>r.code===code).slice().reverse();
+  const prod=products.find(x=>x.code===code);
+  const total=prod?(stock.ledger?(Stock.roundCount(stock,prod.id)??0):(totals(stock,prod).amount??0)):((stock.pending??[]).find(x=>x.code===code)?.qty??0);
+  let cum=total-rows.reduce((n,r)=>n+(r.qty||1),0);
   for(const r of rows){cum+=r.qty||1;r.cumulative=cum;}
 }
 function scanSummaryView(){

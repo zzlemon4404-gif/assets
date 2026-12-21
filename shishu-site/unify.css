@@ -1011,3 +1011,5 @@ td.num .cell-editable{overflow:visible!important;text-overflow:clip!important}
 .stock-row-note,.scan-row-note{display:inline!important;margin-left:8px!important}
 #desktop .wrap td:nth-child(4){text-align:left!important}
 #scan .row-stats{display:inline!important}
+#scan .scan-cum-small{display:block;font-size:12px;color:#595959;white-space:nowrap;margin-top:2px}
+#scan .scan-table th:nth-child(8){width:152px!important}
