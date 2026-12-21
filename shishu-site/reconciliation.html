@@ -276,12 +276,12 @@ const log=text=>{round.events.push({time:stamp(),text});save()};
 const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function sync(){
  locked=!!round.end&&(round!==db.at(-1)||round.archived||round.voided);$('#sourceLabel').textContent=round.source?'本机导入':'模拟数据';
- const list=round.items,known=list.filter(o=>o.r[3]!=null),seen=known.filter(o=>o.r[4]!=null);
+ const list=round.items,known=list.filter(o=>o.r[3]!=null),seen=known.filter(o=>o.r[4]!=null),unknownCount=list.length-known.length;
  rows=list.filter(o=>!['相符','未处理'].includes(o.r[0]));
  const sum=(a,f)=>a.reduce((v,o)=>v+f(o.r),0),pending=list.some(o=>['漏扫','陌生商品','未处理'].includes(o.r[0]));
  document.querySelector('#head').children[6].textContent='实盘';
- const stats=document.querySelectorAll('.stats b');const bookQty=sum(known,r=>r[3]??0),actualQty=sum(list,r=>r[4]??0);
- [list.length,bookQty,actualQty].forEach((v,i)=>stats[i].textContent=v);
+ const stats=document.querySelectorAll('.stats b');const bookQty=sum(known,r=>r[3]??0),actualQty=sum(known,r=>r[4]??0);
+ [known.length,bookQty,actualQty].forEach((v,i)=>stats[i].textContent=v);
  /* 未盘项（实盘=null）不能按 0 算进盘亏：只汇总已确认项，另报未盘数 */
  const countedRows=rows.filter(o=>o.r[4]!=null),uncountedRows=rows.length-countedRows.length;
  const diffQty=countedRows.reduce((v,o)=>v+((o.r[4]??0)-(o.r[3]??0)),0);const sd=$('#statDiff');sd.textContent=(diffQty>0?'+':'')+diffQty+(uncountedRows?'（另 '+uncountedRows+' 项未盘·待定）':'');sd.classList.toggle('neg',diffQty<0);
@@ -294,7 +294,7 @@ function sync(){
  $('.end').textContent=locked?'返回最新一轮':round.end?'已结束 · 继续扫码':'结束本轮盘点';
  const syncBtn=$('#syncStock');syncBtn.hidden=!(round===db.at(-1)&&round.end&&!round.voided&&!round.archived);syncBtn.textContent=round.syncedAt?'已同步 · 再点重同步':'同步到实际库存';
  const servicePending=list.filter(o=>topCategory(o.r[2])==='服务项'&&o.r[0]==='未处理').reduce((v,o)=>v+(o.r[3]??0),0);
- $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在漏扫、陌生商品或未处理项':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　不锁定，随时可继续扫码':'数量相符后移出异常清单')+(servicePending?'　｜　未处理服务项不计差异（服务项 '+servicePending+' 件未处理）':'')+(round.syncedAt?'　｜　已同步到实际库存 '+round.syncedAt:'')+'　｜　数据仅保存在本机浏览器';
+ $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在漏扫、陌生商品或未处理项':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　不锁定，随时可继续扫码':'数量相符后移出异常清单')+(servicePending?'　｜　未处理服务项不计差异（服务项 '+servicePending+' 件未处理）':'')+(unknownCount?'　｜　陌生商品 '+unknownCount+' 款单列，不计入实盘':'')+(round.syncedAt?'　｜　已同步到实际库存 '+round.syncedAt:'')+'　｜　数据仅保存在本机浏览器';
 }
 function encode(code){
  const ids=[104,...Array.from(code,c=>c.charCodeAt(0)-32)];

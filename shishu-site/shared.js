@@ -30,7 +30,7 @@ const Store=(()=>{
   const seenIds=new Set();let hasDup=false;
   for(const rd of s.rounds){if(seenIds.has(rd.id))hasDup=true;seenIds.add(rd.id);}
   if(hasDup){s.rounds.forEach((rd,i)=>{rd.id=i+1;});migrated=true;}
-  for(const rd of s.rounds)for(const o of rd.items||[]){const e=o.r[3],a=o.r[4];o.r[0]=e==null?'陌生商品':a===null?(topCategory(o.r[2])==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';o.r[8]=(o.r[8]&&o.r[8]!=='未标记')?'特别标注':'';o.done=''}if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));if(!r.frozenExpected)r.frozenExpected=Object.fromEntries(s.catalog.map(p=>[p.code,p.expected]));if(migrated)try{localStorage.setItem(key,JSON.stringify(s))}catch{};return s
+  for(const rd of s.rounds)for(const o of rd.items||[]){const e=o.r[3],a=o.r[4];o.r[0]=e==null?'陌生商品':a===null?(topCategory(o.r[2])==='服务项'?'未处理':e===0?'相符':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';o.r[8]=(o.r[8]&&o.r[8]!=='未标记')?'特别标注':'';o.done=''}if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));if(!r.frozenExpected)r.frozenExpected=Object.fromEntries(s.catalog.map(p=>[p.code,p.expected]));if(migrated)try{localStorage.setItem(key,JSON.stringify(s))}catch{};return s
  }
  function start(s){
   const nextId=s.rounds.reduce((m,r)=>Math.max(m,Number(r.id)||0),0)+1;
@@ -87,7 +87,7 @@ const Store=(()=>{
    /* 实盘统一为本轮扫码数（round.scanCounts）；示例数据也不再拿实际库存冒充实盘 */
    const a=isService&&!serviceDone?null:Stock.roundCount(s,p.id);
    /* 差异类型只按账面 vs 实盘，和 Excel 一致：账面没有=陌生商品，没扫到=漏扫，多=盘盈，少=盘亏；服务项没处理=未处理，不算漏扫 */
-   const kind=e==null?'陌生商品':a===null?(isService?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';
+   const kind=e==null?'陌生商品':a===null?(isService?'未处理':e===0?'相符':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';
    const hint=({相符:'数量一致',盘亏:'扫到但少于账面，回架核对',盘盈:'实物多于账面，查是否漏录入',漏扫:'一次没扫到，需补扫',陌生商品:'账面无此商品，补信息后核对',未处理:'服务项未处理，点扫码页「服务项处理」填实盘数量'})[kind];
    const frozen=r.frozenPrices?.[p.code];return {code:p.code,id:p.id,style:p.style||'',source:p.source,ledgerNote:p.ledgerNote||'',r:[kind,p.name,cat,e,a,frozen?frozen.retail:p.retail,frozen?frozen.cost:p.cost,hint],memberPrice:p.memberPrice??null}
   });
