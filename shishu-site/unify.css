@@ -1233,3 +1233,9 @@ button.scan-state[aria-pressed="true"],button.record-flag[aria-pressed="true"]{o
 /* 状态无黑框再钉死，条码拉满再钉死 */
 button.scan-state,.scan-state,.stock-state,.flag{appearance:none!important;-webkit-appearance:none!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important}
 .table-barcode svg,#desktop .inline-barcode svg{width:100%!important}
+
+/* v23 录入闪烁 + 取消隔行变色：全站表格全白只留分隔线，最新行录入时闪约0.6秒 */
+table tbody tr,table tbody tr:nth-child(even),table tbody tr:nth-child(odd){background:#fff!important}
+@keyframes scan-row-flash{0%{background:#111}35%{background:#cfcfcf}100%{background:#fff}}
+#scan .scan-row.scan-flash td{animation:scan-row-flash .6s ease-out}
+#scan .scan-row.latest td{background:#fff!important}

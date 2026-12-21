@@ -257,9 +257,11 @@ function scanRowStatus(row){
   if(row.cumulative>row.book)return {label:'超账面',cls:'over'};
   return {label:'正常',cls:'normal'};
 }
+let scanFlashTime='';/* 刚录入的行 time，渲染时闪一下确认扫进去了，闪完即清 */
 function recordScanRow(row){
   stock.scanRows??=[];
-  stock.scanRows.unshift({time:new Date().toISOString(),...row});/* 逐扫一行，同码重复扫也逐行记，累计次数递增 */
+  const t=new Date().toISOString();scanFlashTime=t;
+  stock.scanRows.unshift({time:t,...row});/* 逐扫一行，同码重复扫也逐行记，累计次数递增 */
   if(stock.scanRows.length>5000)stock.scanRows.length=5000;
 }
 function scanRowMeta(row){
@@ -343,10 +345,11 @@ function scanRowsView(){
           : editing
             ? btn('保存','scan-inline-save',row.time,'small-btn primary')+btn('取消','scan-inline-cancel','','small-btn')
             : (editable?btn('改信息',row.unknown?'scan-inline-open':'product-edit',row.unknown?row.time:row.code,'small-btn'):'')+btn('删除','scan-row-delete',row.time,'small-btn scan-row-del');
-        return '<tr class="scan-row '+st.cls+(row===latest?' latest':'')+'"><td class="scan-row-idx">'+(rowIdx+1)+'</td><td class="scan-row-code"><figure class="table-barcode">'+barcodeFigure(row.code)+'</figure></td><td class="code">'+(editable?cellEdit(row.code,'style',safe(prod?.style||u?.style||'—'),prod?.style||u?.style||''):safe(prod?.style||u?.style||'—'))+'</td><td>'+nameCell+'</td><td>'+catCell+'</td><td class="num">'+(editable&&prod?cellEdit(row.code,'expected',row.book??'—',row.book??''):(row.book??'—'))+'</td><td class="num">'+qtyCell+'</td><td><button type="button" class="scan-state '+st.cls+'" data-action="scan-state" data-id="'+st.cls+'" aria-pressed="'+String(scanStateFilter===st.cls)+'" title="点状态只看这类，再点取消">'+st.label+'</button>'+(row.hold?'':'<small class="scan-cum-small">'+(()=>{const cum=row.cumulative||row.qty||1;if(row.book==null)return '累计 '+cum+' / 账面 —';const d=row.book-cum;return '累计 '+cum+' / 账面 '+row.book+(d>0?'，还差 '+d:d<0?'，超 '+(-d):'，已扫齐');})()+'</small>')+'</td><td class="scan-row-time">'+safe(String(row.time||'').slice(11,19))+'</td><td class="scan-row-ops">'+ops+'</td></tr>';
+        return '<tr class="scan-row '+st.cls+(row===latest?' latest':'')+(row.time===scanFlashTime?' scan-flash':'')+'"><td class="scan-row-idx">'+(rowIdx+1)+'</td><td class="scan-row-code"><figure class="table-barcode">'+barcodeFigure(row.code)+'</figure></td><td class="code">'+(editable?cellEdit(row.code,'style',safe(prod?.style||u?.style||'—'),prod?.style||u?.style||''):safe(prod?.style||u?.style||'—'))+'</td><td>'+nameCell+'</td><td>'+catCell+'</td><td class="num">'+(editable&&prod?cellEdit(row.code,'expected',row.book??'—',row.book??''):(row.book??'—'))+'</td><td class="num">'+qtyCell+'</td><td><button type="button" class="scan-state '+st.cls+'" data-action="scan-state" data-id="'+st.cls+'" aria-pressed="'+String(scanStateFilter===st.cls)+'" title="点状态只看这类，再点取消">'+st.label+'</button>'+(row.hold?'':'<small class="scan-cum-small">'+(()=>{const cum=row.cumulative||row.qty||1;if(row.book==null)return '累计 '+cum+' / 账面 —';const d=row.book-cum;return '累计 '+cum+' / 账面 '+row.book+(d>0?'，还差 '+d:d<0?'，超 '+(-d):'，已扫齐');})()+'</small>')+'</td><td class="scan-row-time">'+safe(String(row.time||'').slice(11,19))+'</td><td class="scan-row-ops">'+ops+'</td></tr>';
       }).join('')
       +'</tbody></table></div>'
     : '<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>序号</th><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th class="num">账面数量</th><th class="num">本次数量</th><th>状态</th><th>时间</th><th>操作</th></tr></thead><tbody><tr><td colspan="10" class="empty">'+(all.length?'这个筛选下暂时没有扫码记录':'还没扫。扫码枪扫一件，这里就多一行；挂的单也会显示在这里。')+'</td></tr></tbody></table></div>';
+  scanFlashTime='';/* 只闪录入后第一次渲染，后续搜索/筛选重渲染不重复闪 */
   return chips+body;
 }
 
