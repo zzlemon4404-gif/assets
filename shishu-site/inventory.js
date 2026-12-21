@@ -55,8 +55,9 @@ function inventoryRowsAt(zone=''){
     const location=places.map(name).join('、');
     const place=pending?(assigned.length?`${location}、未放置区域`:'未放置区域'):location;
     const service=isServiceProduct(p),servicePending=service&&!serviceProcessed(p);
-    const status=p.expected==null?'陌生商品':servicePending?'未处理':at===null?'未盘':pending?'未放置':diff===null?'差异待定':diff>0?'超账面':'已盘';
-    return {key:p.id,p,name:p.name,code:p.code,category:productCategory(p)||'未填品类',expected,real:stock.confirmedStock?.[p.code]??expected,at:servicePending?null:(service&&Stock.roundCount(stock,p.id)!=null?Stock.roundCount(stock,p.id):at),diff:servicePending?null:(service&&Stock.roundCount(stock,p.id)!=null&&expected!=null?Stock.roundCount(stock,p.id)-expected:diff),status,
+    const actual=servicePending?null:(service&&Stock.roundCount(stock,p.id)!=null?Stock.roundCount(stock,p.id):at);
+    const status=p.expected==null?'陌生商品':servicePending?'未处理':actual===null?'未盘':pending?'未放置':diff===null?'差异待定':diff>0?'超账面':'已盘';
+    return {key:p.id,p,name:p.name,code:p.code,category:productCategory(p)||'未填品类',expected,real:actual,at:actual,diff:servicePending?null:(service&&Stock.roundCount(stock,p.id)!=null&&expected!=null?Stock.roundCount(stock,p.id)-expected:diff),status,
       partial:!zone&&total.coverage==='partial',pending,assigned,place,note:stock.productNotes?.[p.id]??''};
   });
   if(!zone)rows.push(...stock.pending.map(r=>({key:`unknown:${r.code}`,p:null,name:r.name||'陌生商品·待补信息',code:r.code,category:r.category||'未填品类',
