@@ -33,7 +33,7 @@ paintBalance();if(!stock.revision)Store.write(stock);
 const shelves=Object.keys(zones).filter(id=>id!=='checkout');
 const pendingItems=()=>products.filter(p=>unassigned(stock,p.id)>0);
 let page='floor',zone=null,draft=null,missing='',inventoryTab='all',query='',recordZone='',recordItem='',scannerOpen=false;
-let recordSearch='',recordDate='',recordModeFilter='';
+let recordSearch='',recordDate='',recordModeFilter='',selectedRoundId='';
 let detailZone=null,selectedItem='',edit='',timer,backFromDialog=null;
 const detail=$('detail');
 function save(){paintBalance();Store.write(stock)}
@@ -496,21 +496,43 @@ function recordZonesOf(r){
   const derived=product?(countedLocations(product).find(id=>shelves.includes(id))||(unassigned(stock,product.id)>0?'pending':locations(stock,product).find(id=>shelves.includes(id)))||'pending'):'pending';
   return [...new Set([r.zone,r.source,derived].filter(Boolean))];
 }
+function roundStats(r){
+  const items=r.items||[],known=items.filter(o=>o.r[3]!=null);
+  const diffItems=items.filter(o=>o.r[0]!=='相符');
+  const pending=items.some(o=>['漏扫','待核','未匹配'].includes(o.r[0]));
+  const profit=known.reduce((v,o)=>v+((o.r[4]??o.r[3])-o.r[3])*(o.r[5]||0),0);
+  return {items,known,diffItems,pending,profit,
+    book:known.reduce((v,o)=>v+(o.r[3]||0),0),
+    actual:items.reduce((v,o)=>v+(o.r[4]||0),0),
+    audited:diffItems.filter(o=>o.done).length};
+}
+function roundStatus(r){return r.voided?'已作废':r.archived?'已归档':(r.end||r.endedAt)?'已结束 · 可继续扫码':'进行中'}
 function renderRecords(){
-  const term=recordSearch.trim().toLowerCase();
-  const logs=stock.logs.filter(r=>{
-    const product=item(r.id);
-    const text=[r.id,r.code,product?.name,product?.code,product?.style,...recordZonesOf(r).map(name)].filter(Boolean).join(' ').toLowerCase();
-    const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.time));
-    return (!recordZone||recordZonesOf(r).includes(recordZone))&&(!recordItem||r.id===recordItem)&&(!term||text.includes(term))&&(!recordDate||day===recordDate);
-  });
-  const mergedLogs=[];const logSeen=new Map();
-  for(const r of logs){const mergeable=['scan','append','unmatched','recount'].includes(r.mode);const k=mergeable?(r.code||r.id||'')+'|'+r.mode:'';if(k&&logSeen.has(k)){logSeen.get(k)._merged=(logSeen.get(k)._merged||1)+1;continue}const c={...r};if(k)logSeen.set(k,c);mergedLogs.push(c)}
-  const visibleLogs=recordModeFilter?mergedLogs.filter(r=>r.mode===recordModeFilter):mergedLogs;
-  $('records').innerHTML=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1>${btn('返回','records-back')}</div><div class="roundList">${stock.rounds.slice().reverse().map(r=>`<a href="./reconciliation.html?round=${r.id}">${(r.end||r.start).slice(0,10)} 盘点差异信息 · 第 ${r.id} 轮　${r.voided?'已作废':r.archived?'已归档':r.end?'已结束 · 可继续扫码':'进行中'}　${r.items.filter(o=>o.done).length} 项已审</a>`).join('')}</div><h2>操作记录</h2>`+
-    `<form id="records-search-form" class="records-search records-toolbar" role="search"><select id="record-zone" aria-label="按货位筛选"><option value="">全部货位</option>${[...shelves,'island','pending'].map(id=>`<option value="${id}" ${recordZone===id?'selected':''}>${name(id)}</option>`).join('')}</select>${recordItem?`<span>${recordItem}</span>${btn('清除商品筛选','clear-record')}`:''}<label for="records-search-text">商品或条码</label><input id="records-search-text" type="search" value="${safe(recordSearch)}" placeholder="名称、款号或条码"><label for="records-date">日期</label><input id="records-date" type="date" value="${safe(recordDate)}"><button type="submit">查询</button>${btn('清除条件','records-clear-filters')}</form>`+
-    (visibleLogs.length?`<div class="table-wrap records-table"><table><thead><tr><th>条码</th><th>商品</th><th>时间</th><th>操作类型</th><th>操作详情</th><th>货位</th></tr></thead><tbody>${visibleLogs.map(r=>`<tr><td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(r.code||item(r.id)?.code||'')}</figure></td><td>${item(r.id)?title(item(r.id)):`<span>${safe(r.code??'未匹配条码')}</span>`}</td><td>${date.format(new Date(r.time))}</td><td><button type="button" class="flag record-flag" data-action="record-mode" data-id="${safe(r.mode)}" aria-pressed="${recordModeFilter===r.mode}" title="只看这类操作，再点取消">${safe(operations[r.mode]||r.mode)}${r._merged?' ×'+r._merged:''}</button></td><td>${safe(operationText(r))}</td><td>${(()=>{const z=recordZonesOf(r)[0];return shelves.includes(z)&&r.id?`${safe(name(z))} ${btn('定位到货架','locate-zone',`${r.id}|${z}`)}`:safe(name(z))})()}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">当前范围暂无操作记录</p>')+
-    `<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空，回到模拟初始数据','clear-all','','clear-all-btn')}</div></details>`;
+  Store.sync(stock);
+  const rounds=stock.rounds.slice().reverse();
+  const head=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1>${btn('返回','records-back')}</div>`;
+  const danger=`<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空，回到模拟初始数据','clear-all','','clear-all-btn')}</div></details>`;
+  const sel=rounds.find(r=>String(r.id)===String(selectedRoundId));
+  if(sel){
+    const st=roundStats(sel),day=(sel.endedAt||sel.end||sel.start||'').slice(0,10);
+    const rows=st.items.map(o=>{
+      const [kind,titleText,cat,book,actual,retail,cost,hint,mark,note]=o.r;
+      const diff=(book==null||actual==null)?null:actual-book;
+      return `<tr><td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(o.code)}</figure></td><td>${safe(titleText)}</td><td><span class="flag">${safe(kind)}</span></td><td>${safe(cat||'—')}</td><td class="num">${book??'—'}</td><td class="num">${actual??'未盘'}</td><td class="num">${diff==null?'待定':(diff>0?'+':'')+diff}</td><td class="num">${Store.cash(retail)}</td><td class="num">${diff==null||retail==null?'待定':Store.cash(diff*retail)}</td><td>${safe(mark||'未标记')}</td><td>${safe(note||'—')}</td><td>${kind==='相符'?'无需审核':o.done?'✓ 已审核':'待审核'}</td></tr>`;
+    }).join('');
+    $('records').innerHTML=head+
+      `<div class="records-toolbar">${btn('← 返回轮次列表','round-list')}<strong>${day} · 第 ${sel.id} 轮盘点详情</strong><span>${roundStatus(sel)}</span><span>开始 ${safe(sel.start||'—')}</span>${sel.endedAt||sel.end?`<span>结束 ${safe(sel.endedAt||sel.end)}</span>`:''}${btn('查看差异对账','round-reconcile',sel.id)}</div>`+
+      `<div class="round-summary"><span>商品 <b>${st.items.length}</b> 款</span><span>账面 <b>${st.book}</b> 件</span><span>实盘 <b>${st.actual}</b> 件</span><span>扫描 <b>${sel.scans||0}</b> 次</span><span>差异 <b>${st.diffItems.length}</b> 项</span><span>已审 <b>${st.audited} / ${st.diffItems.length}</b></span><span>盈亏 <b>${st.pending?'待定':Store.cash(st.profit)}</b></span></div>`+
+      (rows?`<div class="table-wrap records-detail-table"><table><thead><tr><th>条码</th><th>品名</th><th>类型</th><th>品类</th><th class="num">账面</th><th class="num">实盘</th><th class="num">差异</th><th class="num">零售价</th><th class="num">差异金额</th><th>标记</th><th>备注</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">这一轮还没有盘点数据</p>')+danger;
+    return;
+  }
+  const rows=rounds.map(r=>{
+    const st=roundStats(r),day=(r.endedAt||r.end||r.start||'').slice(0,10);
+    return `<tr class="round-row" data-round-open="${r.id}" title="点开看当次详情"><td><strong>${day}</strong></td><td>第 ${r.id} 轮</td><td>${roundStatus(r)}</td><td class="num">${r.scans||0}</td><td class="num">${st.book}</td><td class="num">${st.actual}</td><td class="num">${st.diffItems.length}</td><td class="num">${st.audited} / ${st.diffItems.length}</td><td class="num">${st.pending?'待定':Store.cash(st.profit)}</td><td>${btn('查看详情','round-open',r.id)}</td></tr>`;
+  }).join('');
+  $('records').innerHTML=head+
+    `<p class="records-hint">每次盘点结束生成一条记录，点开看当次详情。</p>`+
+    (rows?`<div class="table-wrap round-list-table"><table><thead><tr><th>日期</th><th>轮次</th><th>状态</th><th class="num">扫描次数</th><th class="num">账面件数</th><th class="num">实盘件数</th><th class="num">差异项</th><th class="num">已审</th><th class="num">盈亏</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">还没有盘点记录，盘点结束后这里会出现一条。</p>')+danger;
 }
 
 // Only the submitted filter survives leaving the search field.
@@ -613,6 +635,7 @@ document.addEventListener('submit',e=>{
 
 document.addEventListener('click',e=>{
   if(!e.target.closest('#checkout-menu'))closeCheckoutMenu();
+  const roundRow=e.target.closest('#records .round-row');if(roundRow&&!e.target.closest('button')){selectedRoundId=roundRow.dataset.roundOpen;renderRecords();return;}
   const roundLink=e.target.closest('#records .roundList a');
   if(roundLink){
     e.preventDefault();
@@ -654,7 +677,10 @@ document.addEventListener('click',e=>{
     stockZone='';query='';inventoryTab='pending';categoryFilter='';statusFilter='';checkedStock.clear();
     show('inventory');focus('inventory-title');return;
   }
-  if(action==='records-back'){show(previousPage);return;}
+  if(action==='records-back'){if(selectedRoundId){selectedRoundId='';renderRecords();}else show(previousPage);return;}
+  if(action==='round-open'){selectedRoundId=id;renderRecords();return;}
+  if(action==='round-list'){selectedRoundId='';renderRecords();return;}
+  if(action==='round-reconcile'){reconciliationRound=id;show('reconciliation');return;}
   if(action==='records-clear-filters'){recordSearch='';recordDate='';recordZone='';recordItem='';recordModeFilter='';renderRecords();focus('records-search-text');return;}
   if(action==='clear-all'){
     openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">全部清空？</h1>${btn('取消','close-detail')}</div><div class="dialog-body"><p>导入的库存、扫码、挂单、审核、自定义品类和全部盘点记录都会删掉，回到模拟初始数据，不能撤销。</p><div class="actions">${btn('继续清空','clear-all-step2','','clear-all-btn')}${btn('取消','close-detail')}</div></div>`);
@@ -669,7 +695,7 @@ document.addEventListener('click',e=>{
   }
   if(action==='ledger'){if(leaveDraft())show('ledger');return;}
   if(action==='reconciliation'){if(leaveDraft())show('reconciliation');return;}
-  if(action==='records'){if(leaveDraft()){recordZone='';recordItem='';show('records');}return;}
+  if(action==='records'){if(leaveDraft()){selectedRoundId='';show('records');}return;}
   if(action==='zone'){pickZone(id,e);return;}
   if(action==='detail'){openDetails(id);return;}
   if(action==='overview'){overview();return;}
@@ -729,7 +755,7 @@ document.addEventListener('click',e=>{
   if(action==='edit'){edit=id;renderDetails();focus('edit-qty',true);return;}
   if(action==='cancel-edit'){edit='';renderDetails();return;}
   if(action==='filter-zone'){detail.close();stockZone=id;query='';inventoryTab='all';categoryFilter='';statusFilter='';inventoryPage=1;checkedStock.clear();show('inventory');return;}
-  if(action==='area-records'||action==='product-records'){if(detail.open)detail.close();recordZone=action==='area-records'?id:'';recordItem=action==='product-records'?id:'';show('records');return;}
+  if(action==='area-records'||action==='product-records'){if(detail.open)detail.close();selectedRoundId=String(stock.rounds.at(-1)?.id||'');show('records');return;}
   if(action==='clear-record'){recordItem='';renderRecords();}
 });
 document.addEventListener('input',e=>{

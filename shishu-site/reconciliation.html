@@ -246,7 +246,7 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 .more-settings>summary{border-color:#d8d8d8!important;color:#333333!important}
 .more-settings-panel{background:#ffffff!important;border-color:#e2e2e2!important}
 .more-settings-panel small{color:#6f6f6f!important}
-</style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=6"><link rel="stylesheet" href="unify.css?v=7"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
+</style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=6"><link rel="stylesheet" href="unify.css?v=8"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
 <div id="desktop"><header><strong><i>◈</i>拾数盘点</strong><nav aria-label="页面"><a href="./index.html#floor">卖场工作台</a><a href="./index.html#scan">扫码录入</a><a href="./index.html#inventory">实际库存</a><a href="./index.html#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./index.html#records">盘点记录</a></nav><div class="push gold money-text"><span>零售总货值 <b id="moneyRetail">—</b></span><span>进货总价 <b id="moneyCost">—</b></span><span>盈亏 <b id="moneyProfit">待定</b></span></div></header>
 <main><div class="row"><h1>差异对账</h1><span class="live">扫码自动更新</span><div class="push muted"><span id="sourceLabel">模拟数据</span>　<button data-export>导出差异 Excel (.xlsx)</button><button id="scope"></button> <button id="events">操作流水</button> <button id="history">本轮与历史</button> <button id="scan">扫码录入（F2）</button></div></div>
 <div class="row stats"><span>扫描次数<b>0</b></span><span title="含未匹配商品；未盘商品不计入"><span id="recordedLabel">已录件数</span><b>0</b></span><span title="仅统计有账面数量的商品">账面库存件数<b>0</b></span><span class="push">已录包含未匹配商品，未盘不计入　·　差异金额按零售价</span></div>
@@ -392,7 +392,7 @@ $('.end').onclick=()=>{
  if(round.end)return goMain('scan');
  const n=rows.filter(o=>!o.done).length;
  if(n)return confirmBox('还有 '+n+' 项待审核','请先完成审核，已填的备注会保留。','查看待审核',()=>{type='全部';state='待审核';category='';allLines=false;render()});
- confirmBox('结束本轮盘点？',($('#moneyProfit').textContent==='待定'?'本轮盈亏仍为待定。':'')+'确认后保存完整表，不锁定，之后随时能继续扫码。','确认结束',()=>{round.end=stamp();log('结束盘点 · 保存完整快照（不锁定）');openRound(round)})
+ confirmBox('结束本轮盘点？',($('#moneyProfit').textContent==='待定'?'本轮盈亏仍为待定。':'')+'确认后保存完整表，不锁定，之后随时能继续扫码。','确认结束',()=>{round.end=stamp();round.endedAt=round.end;log('结束盘点 · 保存完整快照（不锁定）');openRound(round)})
 };
 const chosen=db.find(r=>String(r.id)===new URLSearchParams(location.search).get('round'));if(chosen)openRound(chosen);else render();
 </script></html>

@@ -20,7 +20,7 @@ const Store=(()=>{
  }
  function restart(s,ledger){
   const priorActual=s.ledger?s.counts:null, priorUnassigned=s.ledger?s.unassigned:null;
-  const r=s.rounds.at(-1);if(!r.end){r.end=now();r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
+  const r=s.rounds.at(-1);if(!r.end){r.end=now();r.endedAt=r.endedAt||r.end;r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
   if(ledger){s.catalog=structuredClone(ledger.catalog);s.ledger={name:ledger.name,time:ledger.time,values:ledger.values};s.originalLedger=structuredClone({name:ledger.name,time:ledger.time,catalog:ledger.catalog,values:ledger.values});s.ledgerHistory=[ledger,...(s.ledgerHistory||[])];bind(s)}
   s.scanRows=[];s.counts={};s.unassigned={};
   if(ledger)for(const p of s.catalog){
