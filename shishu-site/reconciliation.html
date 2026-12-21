@@ -258,7 +258,7 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 <section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=bw7"></script><script src="stock.js?v=bw7"></script><script src="shared.js?v=6"></script><script>
 const columnOrder=[0,1,15,2,3,4,5,6,8,9,10,11,12,13];
 const columnWidths=[58,164,68,64,64,54,74,86,86,74,86,100,86,108,94,210];
-const columnNames='类型 条码 品类 账面 实盘 差异 零售价 门店会员价 差异金额 进货价 差异成本 处理提示 标记 备注 状态 品名'.split(' ');
+const columnNames='类型 条码 品类 账面 实盘 差异 零售价 门店会员价 差异金额 进货价 差异成本 处理提示 异常标注 备注 状态 品名'.split(' ');
 document.querySelector('#cols').innerHTML=columnOrder.map(i=>'<col style="width:'+columnWidths[i]+'px">').join('');
 document.querySelector('#head').innerHTML=columnOrder.map(i=>'<th class="'+(i===11?'hint':'')+'">'+columnNames[i]+'</th>').join('');
 document.querySelector('#show-finance').addEventListener('change',e=>document.querySelector('.wrap').classList.toggle('show-finance',e.target.checked));
@@ -298,7 +298,6 @@ function encode(code){
  return [...ids,ids.reduce((v,n,i)=>v+n*(i||1),0)%103,106].map(k=>patterns[k]).join('')
 }
 let type='全部',category='',catOptions=[];allLines=!!round.end;
-const options=(list,val)=>list.map(t=>'<option '+(t===val?'selected':'')+'>'+escapeText(t)+'</option>').join('');
 function inlineBarcode(code){
  let x=8,path='';const safeCode=/^[\x20-\x7e]{1,40}$/.test(code)?code:'';
  if(!safeCode)return '<button class="code" title="查看条形码">'+escapeText(code)+'</button>';
@@ -326,15 +325,15 @@ function render(){
  const same=t==='相符';const color=({盘亏:'loss',盘盈:'gain',漏扫:'warn',未匹配:'blue'})[t]||'',diff=color||same?a-e:null;
  const money=v=>v==null?'—':v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
  const change=v=>!same&&!['gain','loss'].includes(color)?'待定':'<b class="'+color+(diff<0?' neg':'')+'">'+(diff>0?'+':'')+(v==null?diff:money(diff*v))+'</b>';
- const cells=['<button type="button" class="flag '+color+'" data-flag-filter="'+t+'" title="只看'+t+'">'+t+'</button>',inlineBarcode(code),escapeText(cat),e??'—',a??'未盘',change(),money(p),money(memberPrice??null),change(p),money(c),change(c),h,same?'—':locked?(m==='待核'?'未标记':m||'未标记'):'<select aria-label="标记" class="select">'+options(['未标记','疑似卖出','少货','已核对'],m==='待核'?'未标记':m||'未标记')+'</select>',locked||same?'<div class="note" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></div>':'<input class="note" aria-label="备注" placeholder="填写备注">','',escapeText(title)];
- return '<tr data-id="'+i+'">'+columnOrder.map(k=>'<td class="'+(k===11?'hint':'')+'">'+cells[k]+'</td>').join('')+'</tr>'
+ const cells=['<button type="button" class="flag '+color+'" data-flag-filter="'+t+'" title="只看'+t+'">'+t+'</button>',inlineBarcode(code),escapeText(cat),e??'—',a??'未盘',change(),money(p),money(memberPrice??null),change(p),money(c),change(c),h,same?'—':locked?(m==='特别标注'?'<span class="special-on">★ 特别标注</span>':'—'):'<button type="button" class="special-btn'+(m==='特别标注'?' on':'')+'" aria-pressed="'+(m==='特别标注')+'" title="点一下特别标注，再点取消">'+(m==='特别标注'?'★ 已标注':'☆ 特别标注')+'</button>',locked||same?'<div class="note" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></div>':'<input class="note" aria-label="备注" placeholder="直接备注">','',escapeText(title)];
+ return '<tr data-id="'+i+'"'+(m==='特别标注'?' class="special-row"':'')+'>'+columnOrder.map(k=>'<td class="'+(k===11?'hint':'')+'">'+cells[k]+'</td>').join('')+'</tr>'
  }).join('')||'<tr><td colspan="14" style="text-align:center;height:130px">没有符合筛选条件的异常项　<button onclick="resetAll()">清除筛选</button></td></tr>';
  document.querySelectorAll('tr[data-id]').forEach(tr=>{
  const o=round.items[tr.dataset.id],note=tr.querySelector('.note');
  note.title=o.r[9];const flagBtn=tr.querySelector('[data-flag-filter]');if(flagBtn)flagBtn.onclick=()=>{type=type===flagBtn.dataset.flagFilter?'全部':flagBtn.dataset.flagFilter;render()};const copyBtn=tr.querySelector('.copy-code');if(copyBtn)copyBtn.onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(o.code).then(()=>{copyBtn.textContent=o.code+' 已复制'}).catch(()=>{copyBtn.textContent=o.code+' 复制失败'});else copyBtn.textContent=o.code+' 请长按复制'};const bc=tr.querySelector('.inline-barcode svg')||tr.querySelector('.code');if(bc)bc.onclick=e=>preview(o,e.currentTarget);
  if(locked||o.r[0]==='相符'){note.textContent=o.r[9]||'—';return}
  note.value=o.r[9];note.oninput=()=>{note.title=o.r[9]=note.value;save()};
- tr.querySelector('select').onchange=e=>{o.r[8]=e.target.value;save()};
+ const sb=tr.querySelector('.special-btn');if(sb)sb.onclick=()=>{o.r[8]=o.r[8]==='特别标注'?'':'特别标注';save();render()};
  note.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')note.blur()};
  });
  $('footer .muted').textContent=locked?'历史记录只读':round.end?'已结束 · 可继续扫码':'差异 '+rows.length+' 项';

@@ -529,12 +529,12 @@ function renderRecords(){
     const rows=st.items.map(o=>{
       const [kind,titleText,cat,book,actual,retail,cost,hint,mark,note]=o.r;
       const diff=(book==null||actual==null)?null:actual-book;
-      return `<tr><td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(o.code)}</figure></td><td>${safe(titleText)}</td><td><span class="flag">${safe(kind)}</span></td><td>${safe(cat||'—')}</td><td class="num">${book??'—'}</td><td class="num">${actual??'未盘'}</td><td class="num">${diff==null?'待定':(diff>0?'+':'')+diff}</td><td class="num">${Store.cash(retail)}</td><td class="num">${diff==null||retail==null?'待定':Store.cash(diff*retail)}</td><td>${safe(mark==='待核'?'未标记':mark||'未标记')}</td><td>${safe(note||'—')}</td></tr>`;
+      return `<tr><td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(o.code)}</figure></td><td>${safe(titleText)}</td><td><span class="flag">${safe(kind)}</span></td><td>${safe(cat||'—')}</td><td class="num">${book??'—'}</td><td class="num">${actual??'未盘'}</td><td class="num">${diff==null?'待定':(diff>0?'+':'')+diff}</td><td class="num">${Store.cash(retail)}</td><td class="num">${diff==null||retail==null?'待定':Store.cash(diff*retail)}</td><td>${mark==='特别标注'?'<span class="special-on">★ 特别标注</span>':'—'}</td><td>${safe(note||'—')}</td></tr>`;
     }).join('');
     $('records').innerHTML=head+
       `<div class="records-toolbar">${btn('← 返回轮次列表','round-list')}<strong>${day} · 第 ${sel.id} 轮盘点详情</strong><span>${roundStatus(sel)}</span><span>开始 ${safe(sel.start||'—')}</span>${sel.endedAt||sel.end?`<span>结束 ${safe(sel.endedAt||sel.end)}</span>`:''}${btn('查看差异对账','round-reconcile',sel.id)}</div>`+
       `<div class="round-summary"><span>商品 <b>${st.items.length}</b> 款</span><span>账面 <b>${st.book}</b> 件</span><span>实盘 <b>${st.actual}</b> 件</span><span>扫描 <b>${sel.scans||0}</b> 次</span><span>差异 <b>${st.diffItems.length}</b> 项</span><span>盈亏 <b>${st.pending?'待定':Store.cash(st.profit)}</b></span></div>`+
-      (rows?`<div class="table-wrap records-detail-table"><table><thead><tr><th>条码</th><th>品名</th><th>类型</th><th>品类</th><th class="num">账面</th><th class="num">实盘</th><th class="num">差异</th><th class="num">零售价</th><th class="num">差异金额</th><th>标记</th><th>备注</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">这一轮还没有盘点数据</p>')+danger;
+      (rows?`<div class="table-wrap records-detail-table"><table><thead><tr><th>条码</th><th>品名</th><th>类型</th><th>品类</th><th class="num">账面</th><th class="num">实盘</th><th class="num">差异</th><th class="num">零售价</th><th class="num">差异金额</th><th>异常标注</th><th>备注</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">这一轮还没有盘点数据</p>')+danger;
     return;
   }
   const rows=rounds.map(r=>{

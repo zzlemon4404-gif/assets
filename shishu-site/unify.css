@@ -340,3 +340,11 @@ html.embedded-reconciliation #desktop main{padding:0!important}
 #scan .scan-state{background:transparent!important;border:0!important;color:#333!important;font-weight:400;padding:2px 4px}
 #scan .scan-state.over,#scan .scan-state.unknown{color:#c00000!important;font-weight:700}
 #scan .scan-row.latest td:first-child{box-shadow:inset 3px 0 0 #111}
+
+/* 差异页异常特别标注：点按钮标红整行，后面直接备注 */
+#desktop .special-btn{border:1px solid #d8d8d8!important;background:#fff!important;color:#555!important;border-radius:6px;padding:5px 9px;font-size:13px;white-space:nowrap;cursor:pointer}
+#desktop .special-btn:hover{border-color:#c00000!important;color:#c00000!important;background:#fff5f5!important}
+#desktop .special-btn.on{background:#c00000!important;border-color:#c00000!important;color:#fff!important;font-weight:700}
+#desktop tr.special-row td{background:#fdecec!important}
+#desktop tr.special-row td:first-child{box-shadow:inset 3px 0 0 #c00000}
+.special-on{color:#c00000;font-weight:700;white-space:nowrap}
