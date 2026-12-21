@@ -547,3 +547,98 @@ body>.bar{grid-template-areas:"brand brand brand brand" "nav search last progres
 .page-search button{width:64px!important;flex:0 0 64px!important;white-space:nowrap!important;word-break:keep-all!important}
 .page-search input{flex:0 0 300px!important}
 @media(max-width:700px){.page-search input{flex:1 1 auto!important;width:auto!important}}
+
+/* 列宽比例统一系统（六页共用，覆盖此前各页自定比例）：
+   勾选44 条码180 款号120 品名400封顶 品类90 货位110 数字90 状态90 操作110 备注吃剩余。
+   同一列六页同宽同位置，换页列线对齐；表宽不够横向滚，不许压缩品名。 */
+.shell table,.shell .table-wrap>table,#desktop .wrap table{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important}
+.shell .table-wrap,.shell .scan-table-wrap,#desktop .wrap{overflow-x:auto!important}
+.shell table td,#desktop .wrap td{height:64px!important;padding:6px 10px!important;font-size:13px!important;line-height:1.35!important;vertical-align:middle!important;overflow:hidden;text-overflow:ellipsis}
+.shell table th,#desktop .wrap th{padding:0 10px!important;font-size:13px!important}
+.shell table td.num,#desktop .wrap td.num,.shell table th.num{text-align:right!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 条码图缩小，行高收紧到64 */
+.table-barcode{width:156px!important;max-width:156px!important;margin:0!important;padding:3px 4px!important}
+.table-barcode svg,.table-barcode .scan-barcode-svg,#desktop .inline-barcode svg{height:24px!important;width:100%!important;max-width:148px!important}
+#desktop .inline-barcode{width:156px!important;margin:0!important;padding:3px 4px!important}
+.barcode-cell{width:180px!important}
+/* 品名封顶400，超长省略号，悬停看全名（title已补）；改名输入框不受省略影响 */
+.product-name-cell,.stock-name{min-width:0!important;max-width:400px!important}
+.product-name-cell .product-link,.stock-name .product-link,.scan-row-name{display:block!important;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.rename-form{display:flex;gap:6px;align-items:center}
+.rename-form input{min-width:0;flex:1}
+/* 实际库存：勾选44 条码180 款号120 品名400 品类90 货位110 账面90 实际90 差异90 状态90 操作110 */
+#inventory #stock-grid{min-width:1414px!important}
+#inventory .stock-table.show-money #stock-grid{min-width:1874px!important}
+#inventory #stock-grid th:nth-child(1){width:44px!important}
+#inventory #stock-grid th:nth-child(2){width:180px!important}
+#inventory #stock-grid th:nth-child(3){width:120px!important;min-width:0!important}
+#inventory #stock-grid th:nth-child(4){width:400px!important}
+#inventory #stock-grid th:nth-child(5){width:90px!important}
+#inventory #stock-grid th:nth-child(6){width:110px!important}
+#inventory #stock-grid th:nth-child(7),#inventory #stock-grid th:nth-child(8),#inventory #stock-grid th:nth-child(9){width:90px!important}
+#inventory #stock-grid th:nth-child(10){width:90px!important}
+#inventory #stock-grid th:nth-child(11){width:110px!important}
+#inventory #stock-grid th:nth-child(12),#inventory #stock-grid th:nth-child(13),#inventory #stock-grid th:nth-child(14),#inventory #stock-grid th:nth-child(15){width:90px!important}
+#inventory #stock-grid th:nth-child(16){width:110px!important}
+/* 账面库存：条码180 款号120 品名400 品类90 账面90 零售90 进货90 备注吃剩余 操作110 */
+.ledger-table table{min-width:1270px!important}
+.ledger-table th:nth-child(1){width:180px!important}
+.ledger-table th:nth-child(2){width:120px!important}
+.ledger-table th:nth-child(3){width:400px!important}
+.ledger-table th:nth-child(4){width:90px!important}
+.ledger-table th:nth-child(5),.ledger-table th:nth-child(6),.ledger-table th:nth-child(7){width:90px!important}
+.ledger-table th:nth-child(8){width:auto!important;min-width:140px}
+.ledger-table th:nth-child(9){width:110px!important}
+.ledger-original-table table{min-width:1160px!important}
+/* 账面比对/明细表：条码180 品名400 数字90 */
+.ledger-compare-table table{min-width:940px!important}
+.ledger-compare-table th:nth-child(1){width:180px!important}
+.ledger-compare-table th:nth-child(2){width:400px!important}
+.ledger-compare-table th:nth-child(n+3){width:90px!important}
+/* 扫码记录：条码180 品名400 品类90 累计90 账面90 状态90 操作110 */
+#scan .scan-table{min-width:1050px!important}
+#scan .scan-table th:nth-child(1){width:180px!important}
+#scan .scan-table th:nth-child(2){width:400px!important}
+#scan .scan-table th:nth-child(3){width:90px!important}
+#scan .scan-table th:nth-child(4),#scan .scan-table th:nth-child(5){width:90px!important;text-align:right}
+#scan .scan-table th:nth-child(6){width:90px!important}
+#scan .scan-table th:nth-child(7){width:110px!important}
+/* 货位区表格：勾选44 条码180 品名400 数字90 */
+#area-grid{min-width:894px!important}
+#area-grid th:nth-child(1){width:44px!important}
+#area-grid th:nth-child(2){width:180px!important}
+#area-grid th:nth-child(3){width:400px!important}
+#area-grid th:nth-child(n+4){width:90px!important}
+/* 盘点记录详情：条码180 款号120 品名400 类型90 品类90 数字90x5 异常标注110 备注吃剩余 */
+#records .records-detail-table table{min-width:1610px!important}
+#records .records-detail-table th:nth-child(1){width:180px!important}
+#records .records-detail-table th:nth-child(2){width:120px!important}
+#records .records-detail-table th:nth-child(3){width:400px!important}
+#records .records-detail-table th:nth-child(4),#records .records-detail-table th:nth-child(5){width:90px!important}
+#records .records-detail-table th:nth-child(6),#records .records-detail-table th:nth-child(7),#records .records-detail-table th:nth-child(8),#records .records-detail-table th:nth-child(9),#records .records-detail-table th:nth-child(10){width:90px!important}
+#records .records-detail-table th:nth-child(11){width:110px!important}
+#records .records-detail-table th:nth-child(12){width:auto!important;min-width:140px}
+/* 轮次列表：日期130 轮次90 状态90 数字90 操作110 */
+#records .round-list-table table{min-width:870px!important}
+#records .round-list-table th:nth-child(1){width:130px!important}
+#records .round-list-table th:nth-child(2),#records .round-list-table th:nth-child(3){width:90px!important}
+#records .round-list-table th:nth-child(4),#records .round-list-table th:nth-child(5),#records .round-list-table th:nth-child(6),#records .round-list-table th:nth-child(7),#records .round-list-table th:nth-child(8){width:90px!important}
+#records .round-list-table th:nth-child(9){width:110px!important}
+/* 差异对账：类型90 条码180 款号120 品名400 品类90 账面/实盘/差异/零售/差异金额/进货/差异成本90 处理提示180 异常标注110 备注吃剩余 */
+#desktop .wrap table{min-width:1960px!important}
+#desktop .wrap:not(.show-finance) table{min-width:1600px!important}
+#desktop .wrap col:nth-child(1){width:90px!important}
+#desktop .wrap col:nth-child(2){width:180px!important}
+#desktop .wrap col:nth-child(3){width:120px!important}
+#desktop .wrap col:nth-child(4){width:400px!important}
+#desktop .wrap col:nth-child(5){width:90px!important}
+#desktop .wrap col:nth-child(6),#desktop .wrap col:nth-child(7),#desktop .wrap col:nth-child(8),#desktop .wrap col:nth-child(9),#desktop .wrap col:nth-child(10),#desktop .wrap col:nth-child(11),#desktop .wrap col:nth-child(12){width:90px!important}
+#desktop .wrap col:nth-child(13){width:180px!important}
+#desktop .wrap col:nth-child(14){width:110px!important}
+#desktop .wrap col:nth-child(15){width:auto!important}
+#desktop .wrap td:nth-child(6),#desktop .wrap td:nth-child(7),#desktop .wrap td:nth-child(8),#desktop .wrap td:nth-child(9),#desktop .wrap td:nth-child(10),#desktop .wrap td:nth-child(11),#desktop .wrap td:nth-child(12),
+#desktop .wrap th:nth-child(6),#desktop .wrap th:nth-child(7),#desktop .wrap th:nth-child(8),#desktop .wrap th:nth-child(9),#desktop .wrap th:nth-child(10),#desktop .wrap th:nth-child(11),#desktop .wrap th:nth-child(12){text-align:right!important;white-space:nowrap}
+#desktop .wrap td:nth-child(4){white-space:nowrap;text-overflow:ellipsis}
+#desktop .wrap:not(.show-finance) :is(col,th,td):nth-child(n+9):nth-child(-n+12){display:none!important}
+#desktop .wrap.show-finance :is(col,th,td):nth-child(n+9):nth-child(-n+12){display:table-cell!important}
+#desktop .wrap.show-finance col:nth-child(n+9):nth-child(-n+12){display:table-column!important}

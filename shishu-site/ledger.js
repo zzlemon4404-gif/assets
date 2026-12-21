@@ -50,12 +50,12 @@ function showLedgerOriginal(){
     <p class="muted">这里是刚导入时的原信息，只看不改；当前账面库存页显示更改后的信息。</p>
     ${ledgerCategoryButtons(all,ledgerOriginalCat,'ledger-original-cat',getCategory,false)}
     <p class="muted">共 ${rows.length} 款　账面库存 ${qty} 件　零售金额 ${Store.cash(amount)}</p>
-    <div class="table-wrap stock-table ledger-table"><table><thead><tr>
+    <div class="table-wrap stock-table ledger-table ledger-original-table"><table><thead><tr>
       <th>条码</th><th>款号</th><th>品名</th><th>品类</th><th class="num">账面数量</th><th class="num">零售价</th><th class="num">进货价</th><th>备注</th>
     </tr></thead><tbody>${rows.map(p=>{const actual=p.actual??p.expected;return `<tr>
       <td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
       <td class="code">${safe(p.style||'—')}</td>
-      <td class="product-name-cell"><strong>${safe(p.name)}</strong></td>
+      <td class="product-name-cell" title="${safe(p.name)}"><strong>${safe(p.name)}</strong></td>
       <td>${safe(p.category?categoryPathText(p.category):'未填品类')}</td>
       <td class="num">${actual==null?'—':num(actual)}</td>
       <td class="num">${Store.cash(p.retail)}</td><td class="num">${Store.cash(p.cost)}</td>
@@ -258,7 +258,7 @@ function ledgerFilterRow(){
 }
 
 function ledgerTable(headers,rows){
-  return `<div class="table-wrap stock-table ledger-table"><table><thead><tr><th>条码</th><th>品名</th>
+  return `<div class="table-wrap stock-table ledger-table ledger-compare-table"><table><thead><tr><th>条码</th><th>品名</th>
     ${headers.map(h=>`<th class="num">${h}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(({p,cells})=>`<tr data-ledger-sku="${p.id}" data-sku="${p.id}" data-category-drag title="拖到上方品类按钮归类">
       <td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
@@ -309,7 +309,7 @@ function ledgerImportedStock(matches){
   </tr></thead><tbody>${rows.map(({p,actual,retail,cost})=>`<tr data-ledger-sku="${p.id}" data-sku="${p.id}" data-category-drag title="拖到上方品类按钮归类">
     <td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
     <td class="code">${safe(p.style||'—')}</td>
-    <td class="product-name-cell">${productNameEditor(p)}</td>
+    <td class="product-name-cell" title="${safe(p.name)}">${productNameEditor(p)}</td>
     <td>${safe(productCategory(p)?categoryPathText(productCategory(p)):'未填品类')}</td>
     <td class="num">${actual===null?'—':num(actual)}</td>
     <td class="num">${Store.cash(retail)}</td><td class="num">${Store.cash(cost)}</td>

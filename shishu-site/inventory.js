@@ -188,7 +188,7 @@ function saveInventoryNote(form){
 
 /* 点品名改名：账面/实际库存两页共用，行内输入保存；原库存记录只看不改，不用这个 */
 function productNameEditor(p){
-  if(renamingProduct!==p.id)return `<button type="button" class="product-link rename-name" data-action="rename-product" data-id="${safe(p.id)}" title="点品名改名" aria-label="改品名：${safe(p.name)}">${safe(p.name)}<span class="rename-hint" aria-hidden="true">✎</span></button>`;
+  if(renamingProduct!==p.id)return `<button type="button" class="product-link rename-name" data-action="rename-product" data-id="${safe(p.id)}" title="${safe(p.name)}（点品名改名）" aria-label="改品名：${safe(p.name)}">${safe(p.name)}<span class="rename-hint" aria-hidden="true">✎</span></button>`;
   return `<form class="rename-form" data-rename-product="${safe(p.id)}"><input id="rename-input-${safe(p.id)}" name="name" maxlength="80" value="${safe(p.name)}" aria-label="新品名" required><button type="submit" class="primary">保存</button>${btn('取消','rename-cancel',p.id,'quiet')}</form>`;
 }
 function rerenderRenamePage(){if(page==='ledger')renderLedger();else renderInventory();}
