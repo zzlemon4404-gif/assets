@@ -26,6 +26,7 @@ function paintBalance(){
  if(progress){const n=known.filter(o=>o.r[4]!=null).length;progress.innerHTML='<progress max="'+known.length+'" value="'+n+'"></progress> 已录 '+n+' / '+known.length+' 款'}
 }
 paintBalance();if(!stock.revision)Store.write(stock);
+renderArchiveLabel();
 const shelves=Object.keys(zones).filter(id=>id!=='checkout');
 const pendingItems=()=>products.filter(p=>unassigned(stock,p.id)>0);
 let page='floor',zone=null,draft=null,missing='',inventoryTab='all',query='',recordZone='',recordItem='',scannerOpen=false;
@@ -102,6 +103,27 @@ try {
 addEventListener('pagehide',()=>{
   try {sessionStorage.setItem('shishu.inventory.view.v1',JSON.stringify({query,stockZone,inventoryTab,categoryFilter,statusFilter,inventoryPage,inventoryPageSize,scroll:page==='inventory'?scrollY:pageScroll.inventory||0}));} catch (_) {}
 });
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function renderArchiveLabel(){
+  const a=stock.archive||{};const el=$('archive-label');if(el)el.textContent=a.name?(a.name+' · '+a.date):'未建档案';
+}
+function showArchiveDialog(){
+  const a=stock.archive||{};
+  openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">新建盘点档案</h1>${btn('关闭','close-detail')}</div>
+  <div class="dialog-body"><form id="archive-form" class="ledger-edit-form">
+  <label>盘点名称<input name="name" maxlength="60" value="${safe(a.name||'')}" placeholder="例如：12月1日盘点" required></label>
+  <label>盘点日期<input name="date" type="date" value="${safe(a.date||todayStr())}"></label>
+  <div class="actions wide"><button type="submit" class="primary">新建并清空当前</button>${btn('取消','close-detail')}</div>
+  </form><p id="archive-error" class="warn" role="alert"></p></div>`);
+  $('archive-form').addEventListener('submit',e=>{
+    e.preventDefault();
+    const name=String($('archive-form').elements.name.value||'').trim();
+    const date=String($('archive-form').elements.date.value||todayStr());
+    if(!name){$('archive-error').textContent='请填写盘点名称。';return;}
+    Store.newArchive(stock,{name,date});Store.write(stock);location.reload();
+  });
+  focus('detail-title');
+}
 function show(next,fromHistory=false){
   if(next===page&&!fromHistory){if(next==='records')renderRecords();return;}
   closeCheckoutMenu();
@@ -123,6 +145,7 @@ function show(next,fromHistory=false){
     rangeAnchor='';
   }
   page=next;
+  renderArchiveLabel();
   scannerOpen=next==='scan';
   for(const id of ['floor','scan','inventory','ledger','records','reconciliation'])$(id).hidden=id!==page;
   for(const b of document.querySelectorAll('.nav button,.top-records')){
@@ -189,13 +212,14 @@ function moreSettings(extra=''){
     <button type="button" data-export>导出 Excel (.xlsx)</button>
     <button type="button" data-action="backup">备份全部数据 (.json)</button>
     <label class="file-label">恢复备份<input type="file" data-restore-file accept=".json,application/json"></label>${extra}
-    <div><strong>危险区</strong><small>清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。${editable?'':'导入前先在账面库存页把权限切到「可更改」。'}</small></div>
-    ${btn('全部清空，回到模拟初始数据','clear-all','','clear-all-btn')}</div></details>`;
+    <div><strong>危险区</strong><small>清空当前档案的导入、扫码、挂单和全部记录，不生成模拟数据，不能撤销。${editable?'':'导入前先在账面库存页把权限切到「可更改」。'}</small></div>
+    ${btn('清空当前档案数据','clear-all','','clear-all-btn')}</div></details>`;
 }
 function renderFloor(){
   for(const b of [...markers,...quick.children])b.setAttribute('aria-pressed',String(b.dataset.id===zone));
   const coverage=shelves.map(id=>Stock.coverage(stock,id));
-  $('status').innerHTML=`<strong class="accent">已盘区域 ${coverage.filter(s=>s==='已盘').length}</strong><span>部分已盘 ${coverage.filter(s=>s==='部分已盘').length}</span><span>未盘区域 ${coverage.filter(s=>s==='未盘').length}</span>${btn(`未放置区域 ${pendingItems().length} 款`,'pending-list','','quiet')}<span class="note">${stock.ledger?"本机导入 · 冻结快照":"模拟数据"}</span>`;
+  const emptyGuide=!stock.ledger&&!(stock.catalog||[]).length;
+  $('status').innerHTML=`<strong class="accent">已盘区域 ${coverage.filter(s=>s==='已盘').length}</strong><span>部分已盘 ${coverage.filter(s=>s==='部分已盘').length}</span><span>未盘区域 ${coverage.filter(s=>s==='未盘').length}</span>${btn(`未放置区域 ${pendingItems().length} 款`,'pending-list','','quiet')}<span class="note">${emptyGuide?'还没有数据：点右上角「新建盘点」，再在账面库存导入 Excel。':(stock.archive?.name?(stock.archive.name+' · '+stock.archive.date):(stock.ledger?'本机导入 · 冻结快照':'未导入'))}</span>`;
   const scanner=$('scanner');scanner.hidden=page!=='scan';
   if(page==='scan')renderScanner();
   const summary=$('region-summary');summary.hidden=!zone||zone==='checkout';
@@ -319,7 +343,7 @@ let scanStateFilter='';
 let scanInlineEdit=''; /* 正在行内改的扫码行 time */
 function scanRowsView(){
   /* 全表重算：任何加减改删/改账面后，累计、还差/超、状态都按当前数实时算，不用存的旧值 */
-  for(const code of new Set((stock.scanRows??[]).map(r=>r.code))){recalibrateScanRows(code);const prod=products.find(x=>x.code===code);if(prod)for(const r of stock.scanRows)if(r.code===code&&!r.unknown)r.book=prod.expected??null;}
+  for(const code of new Set((stock.scanRows??[]).map(r=>r.code))){recalibrateScanRows(code);const prod=products.find(x=>x.code===code);if(prod)for(const r of stock.scanRows)if(r.code===code&&!r.unknown)r.book=Stock.roundExpected(stock,prod);}
   const all=[...(stock.scanRows??[]),...holdScanRows()].sort((a,b)=>String(b.time).localeCompare(String(a.time)));/* 逐行显示每一次扫码，挂单按时间混在记录里，不合并同码 */
   /* 空记录也走同一骨架：页签行→品类行→黑表头，不许整块消失把版式顶乱 */
   const counts=new Map();
@@ -457,8 +481,8 @@ function checkoutView(){
     +'<label class="file-label">导入旧扫码表<input type="file" data-import-scan accept=".xlsx,.csv"></label>'
     +(draft&&!missing?'<form class="entry scan-actions" id="qty-form"><label>手动追加<input id="scan-qty" class="quantity" inputmode="numeric" maxlength="5" value="1" required></label><button class="primary">追加</button>'+btn('完成','cancel-scan')+'</form>':'')
     +btn('去差异对账看多了少了','reconciliation','','quiet');
-  return head+'<div class="scan-compact-input scan-hero">'+workRow+(missing?unknownEditor():'')+'</div>'
-    +'<section class="scan-compact-log" aria-label="本轮扫码记录">'+scanRowsView()+'</section>'
+  return head+'<section class="scan-compact-log" aria-label="本轮扫码记录">'+scanRowsView()+'</section>'
+    +'<div class="scan-compact-input scan-hero">'+workRow+(missing?unknownEditor():'')+'</div>'
     +moreSettings(moreExtra);
 }
 function applyScanEditToProduct(p){
@@ -730,7 +754,9 @@ function renderRecords(){
     const st=stOf(r),day=(r.endedAt||r.end||r.start||'').slice(0,10);
     return `<tr class="round-row" data-round-open="${r.id}" title="点开看当次详情"><td><strong>${day}</strong></td><td>第 ${r.id} 轮</td><td>${roundStatus(r)}</td><td class="num">${r.scans||0}</td><td class="num">${st.book}</td><td class="num">${st.actual}</td><td class="num">${st.diffItems.length}</td><td class="num">${st.pending?'待定':Store.cash(st.profit)}</td><td>${btn('查看详情','round-open',r.id)}</td></tr>`;
   }).join('');
-  $('records').innerHTML=head(`共 <b>${visible.length}</b> 轮 · 账面 <b>${visible.reduce((n,r)=>n+stOf(r).book,0)}</b> 件 · 实盘 <b>${visible.reduce((n,r)=>n+stOf(r).actual,0)}</b> 件`)+
+  const archiveCards=(stock.archives||[]).map(a=>{const rs=a.rounds||[];const b=rs.reduce((n,r)=>n+((r.items||[]).filter(o=>o.r[3]!=null).reduce((m,o)=>m+(o.r[3]||0),0)),0);const aq=rs.reduce((n,r)=>n+((r.items||[]).reduce((m,o)=>m+(o.r[4]||0),0)),0);return `<div class="archive-card"><strong>${safe(a.name||'未命名档案')}</strong><small>${safe(a.date||'')}</small><span>${rs.length} 轮 · 账面 ${b} · 实盘 ${aq}</span></div>`;}).join('');
+  const archiveSection=archiveCards?`<div class="archive-list"><div class="tab-row"><span class="cat-label">历史档案</span></div>${archiveCards}</div>`:'';
+  $('records').innerHTML=archiveSection+head(`共 <b>${visible.length}</b> 轮 · 账面 <b>${visible.reduce((n,r)=>n+stOf(r).book,0)}</b> 件 · 实盘 <b>${visible.reduce((n,r)=>n+stOf(r).actual,0)}</b> 件`)+
     skelTabs(`进行中 <b>${visible.filter(r=>roundStatus(r)==='进行中').length}</b> 轮　已结束 <b>${visible.filter(r=>roundStatus(r).startsWith('已结束')).length}</b> 轮`)+
     catRow(visible.flatMap(r=>r.items||[]))+
     (rows?`<div class="table-wrap round-list-table"><table><thead><tr><th>日期</th><th>轮次</th><th>状态</th><th class="num">扫描次数</th><th class="num">账面件数</th><th class="num">实盘件数</th><th class="num">差异项</th><th class="num">盈亏</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="table-wrap round-list-table"><table><thead><tr><th>日期</th><th>轮次</th><th>状态</th><th class="num">扫描次数</th><th class="num">账面件数</th><th class="num">实盘件数</th><th class="num">差异项</th><th class="num">盈亏</th><th>操作</th></tr></thead><tbody><tr><td colspan="9" class="empty">还没有盘点记录，盘点结束后这里会出现一条。</td></tr></tbody></table></div>')+danger;
@@ -882,6 +908,7 @@ document.addEventListener('click',e=>{
   if(action==='scan'||action==='open-scanner'){show('scan');focusScanner();return;}
   if(action==='undo-last'){feedback.hidden=true;undoLast();return;}
   if(action==='backup'){downloadBackup();return;}
+  if(action==='archive-new'){showArchiveDialog();return;}
   if(action==='inventory'){openInventory();return;}
   if(action==='pending-list'){
     if(!leaveDraft())return;
@@ -894,11 +921,11 @@ document.addEventListener('click',e=>{
   if(action==='round-reconcile'){reconciliationRound=id;show('reconciliation');return;}
   if(action==='records-clear-filters'){recordSearch='';recordDate='';recordZone='';recordItem='';recordModeFilter='';recordCatFilter='';renderRecords();focus('records-search-text');return;}
   if(action==='clear-all'){
-    openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">全部清空？</h1>${btn('取消','close-detail')}</div><div class="dialog-body"><p>导入的库存、扫码、挂单、自定义品类和全部盘点记录都会删掉，回到模拟初始数据，不能撤销。</p><div class="actions">${btn('继续清空','clear-all-step2','','clear-all-btn')}${btn('取消','close-detail')}</div></div>`);
+    openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">清空当前档案？</h1>${btn('取消','close-detail')}</div><div class="dialog-body"><p>导入的库存、扫码、挂单和全部记录都会删掉，不生成模拟数据，不能撤销。建议先到「更多 / 设置」备份全部数据。</p><div class="actions">${btn('继续清空','clear-all-step2','','clear-all-btn')}${btn('取消','close-detail')}</div></div>`);
     return;
   }
   if(action==='clear-all-step2'){
-    openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">再确认一次</h1>${btn('取消','close-detail')}</div><div class="dialog-body"><p>真的全部清空吗？清空后不能撤销，页面会回到模拟初始数据。</p><div class="actions">${btn('确认全部清空','clear-all-confirm','','clear-all-btn')}${btn('取消','close-detail')}</div></div>`);
+    openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">再确认一次</h1>${btn('取消','close-detail')}</div><div class="dialog-body"><p>真的清空当前档案吗？清空后不能撤销，页面会是空白，不会恢复任何模拟数据。</p><div class="actions">${btn('确认清空','clear-all-confirm','','clear-all-btn')}${btn('取消','close-detail')}</div></div>`);
     return;
   }
   if(action==='clear-all-confirm'){
@@ -1232,12 +1259,14 @@ addEventListener('popstate',e=>{
 addEventListener('message',e=>{
   if(e.origin!==location.origin||e.source!==$('reconcile-frame').contentWindow)return;
   if(e.data?.shishuEdit){showProductEdit(e.data.shishuEdit);return;}
+  if(e.data?.shishuNewArchive){showArchiveDialog();return;}
   if(e.data?.shishuCellEdit){const{ code,field,value }=e.data.shishuCellEdit;const err=applyCellEdit(code,field,value);if(err)flash(err,true);else{save();flash('已保存，六页同步');}const fr=$('reconcile-frame');fr.src=fr.src;return;}
   const next=e.data?.shishuNavigate;
   if(!['floor','scan','inventory','ledger','records'].includes(next))return;
   show(next);
   if(next==='scan')focusScanner();
 });
+if(page==='floor')renderFloor();
 if(page==='scan')focusScanner();
 if(new URLSearchParams(location.search).get('scan')==='1'){show('scan');focusScanner();}
 

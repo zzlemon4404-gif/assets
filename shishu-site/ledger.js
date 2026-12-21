@@ -320,6 +320,7 @@ function refreshAfterProductEdit(){
 }
 function saveProductEdit(form,id){
   const p=item(id);if(!p)return;
+  if(stock.rounds?.at(-1)?.end){const e=$('ledger-edit-error');if(e)e.textContent='本轮已结束并冻结，不能修改商品资料；请归档退出或开启下一轮。';return;}
   const fields=new FormData(form);
   const nameValue=String(fields.get('name')??'').trim();
   const top=String(fields.get('category')??'').trim();
@@ -368,6 +369,7 @@ function cellEdit(id,field,display,value){
   return `<span class="cell-editable" tabindex="0" role="button" title="点一下改" data-cell-edit data-id="${safe(id)}" data-field="${field}" data-value="${safe(value??'')}">${display}</span>`;
 }
 function applyCellEdit(id,field,raw){
+  if(stock.rounds?.at(-1)?.end)return '本轮已结束并冻结，不能修改。';
   const value=String(raw??'').trim();
   if(field==='rowqty'){
     if(stock.rounds?.at(-1)?.end)return '本轮已结束并冻结，不能改扫码行。';
@@ -416,7 +418,7 @@ function applyCellEdit(id,field,raw){
   else return '这个位置不能改';
   const catRow=p&&stock.catalog?.find(o=>o.id===p.id);
   if(catRow&&catRow!==p)Object.assign(catRow,{style:p.style,name:p.name,scanName:p.scanName,retail:p.retail,cost:p.cost,memberPrice:p.memberPrice,expected:p.expected,ledgerNote:p.ledgerNote,category:p.category,locations:p.locations});
-  for(const row of stock.scanRows??[])if(row.code===t.code){row.name=t.name;row.category=t.category||'';if(p)row.book=p.expected;}
+  for(const row of stock.scanRows??[])if(row.code===t.code){row.name=t.name;row.category=t.category||'';if(p)row.book=Stock.roundExpected(stock,p);}
   stock.logs.unshift({id:p?p.id:t.code,zone:null,mode:'edit',time:new Date().toISOString()});
   return '';
 }

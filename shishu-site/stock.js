@@ -23,7 +23,7 @@ const Stock = (() => {
   const locations = (state,item) => [...new Set([...item.locations,...Object.keys(state.counts[item.id]??{})])];
   const unassigned = (state,id) => state.unassigned?.[id]??0;
   function initial(){
-    return withInventoryExample({schema:1, counts:{'STR-068-017':{racket:6},'SHO-042-037':{shoes:10},'RKT-4U-0824':{racket:12},'GRP-003-008':{racket:15}}, logs:[], pending:[{code:'06901234567999',qty:2}],unassigned:{},holds:[]});
+    return {schema:2, empty:true, catalog:[], counts:{}, unassigned:{}, logs:[], pending:[], holds:[], rounds:[], scanRows:[], productNotes:{}, productCategories:{}, customCategories:[], categoryRenames:{}, deletedCategories:[], ledgerHistory:[], archives:[], archive:{name:'',date:'',createdAt:''}, lastSyncedArchive:null, revision:0};
   }
   function withInventoryExample(state){
     if(state.inventoryExample)return state;

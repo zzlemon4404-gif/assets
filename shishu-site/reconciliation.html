@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>拾数盘点 · 差异对账</title><link rel="icon" href="icon-192.png">
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><title>拾数盘点 · 差异对账</title><link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f6f6;color:#2a2a2a;font:15px/1.45 "Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}#desktop{width:max(1460px,100vw);height:max(690px,100vh);display:flex;flex-direction:column;transform-origin:0 0}header,footer,.row,nav,.chip,.filters,.progress{display:flex;align-items:center}header{padding:0 32px;background:#282828;color:#ffffff;height:78px;gap:52px}header strong{font-size:22px;letter-spacing:1px}header strong i{color:#c5c5c5;font-style:normal;font-size:27px;margin-right:10px}nav{gap:30px;color:#d6d6d6;font-size:17px}nav span{padding:26px 0 23px;border-bottom:4px solid transparent}nav .on{border-color:#c5c5c5;color:white;font-weight:bold}.chip{padding:9px 17px;gap:12px;background:#404040;border:1px solid #5b5b5b;border-radius:25px;color:#ebebeb}.chip b{font:600 21px Arial;color:#e2e2e2}.coin{background:#cbcbcb;color:#4c4c4c;border:2px solid #e0e0e0;box-shadow:inset 0 0 0 2px #a9a9a9;border-radius:50%;width:27px;line-height:23px;text-align:center;font:bold 18px/23px Arial}.push{margin-left:auto}.gold{display:flex;gap:12px}.chip:last-child b{color:#dddddd;font-size:18px}
 main{padding:26px 32px 0;flex:1}.row{gap:18px}h1{font-size:29px;margin:0;letter-spacing:1px}.live{font-size:14px;color:#5d5d5d}.live:before{content:"";display:inline-block;width:8px;height:8px;background:#838383;border-radius:100%;margin-right:7px}.muted,small{color:#747474}.stats{margin:11px 0 23px;color:#666666}.stats b{color:#2b2b2b;font:600 20px Arial;margin:0 8px}.filters{gap:10px;margin-bottom:16px}.filters button,.select{padding:8px 15px;background:white;border:1px solid #dedede;border-radius:6px}.filters button.active{background:#4b4b4b;color:white;border-color:#4b4b4b}.filters em{font:14px Arial;opacity:.85;margin-left:7px}.filters .divider{width:1px;height:22px;background:#d5d5d5;margin:0 5px}.filters .category{margin-left:auto;min-width:145px;display:flex;justify-content:space-between}
@@ -250,13 +250,13 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 .sync-stock:hover{background:#f0f0f0!important;color:#111111!important}
 .sync-stock[hidden]{display:none!important}
 </style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=8"><link rel="stylesheet" href="unify.css?v=25"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
-<div id="desktop"><header><nav aria-label="页面"><a href="./index.html#floor">卖场工作台</a><a href="./index.html#inventory">实际库存</a><a href="./index.html#scan">扫码录入</a><a href="./index.html#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./index.html#records">盘点记录</a><button type="button" id="clearAllTop" class="nav-clear" title="清空全部数据，回到模拟初始数据">清空</button></nav></header>
+<div id="desktop"><header><nav aria-label="页面"><a href="./index.html#floor">卖场工作台</a><a href="./index.html#inventory">实际库存</a><a href="./index.html#scan">扫码录入</a><a href="./index.html#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./index.html#records">盘点记录</a></nav></header>
 <main><div class="filter-bar"><form id="recon-search-form" class="page-search" role="search"><input id="recon-search" type="search" aria-label="搜索差异" placeholder="品名、款号或条码"><button type="submit">搜索</button></form><span class="row-stats stats">共 <b>0</b> 款 · 账面 <b>0</b> 件 · 实盘 <b>0</b> 件 · 差异 <b id="statDiff">0</b> 件 · 差异项 <b id="statDiffItems">0</b> 项</span></div>
 <div class="tab-row"><div class="filters"></div></div>
 <div class="category-filters cat-row cat-buttons" aria-label="按品类筛选"></div>
 <div class="wrap"><table><colgroup id="cols"></colgroup><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
 <div class="caption" id="caption"></div></main>
-<footer><details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><small><span class="live">扫码自动更新</span> · <span id="sourceLabel">模拟数据</span></small><button type="button" id="scope"></button><button type="button" id="events">操作流水</button><button type="button" id="history">本轮与历史</button><button type="button" id="scan">扫码录入（F2）</button><button type="button" id="importGo">导入 Excel 表格</button><button type="button" data-export>导出差异 Excel (.xlsx)</button><small>导入在账面库存页完成；危险区：清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。</small><button type="button" id="void">作废重开</button><button id="clearAll" type="button">全部清空，回到模拟初始数据</button></div></details><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><span class="push muted"></span><button class="sync-stock" id="syncStock" type="button" hidden>同步到实际库存</button><button class="sync-stock" id="nextRound" type="button" hidden>开启下一轮</button><button class="end">结束本轮盘点</button></footer></div>
+<footer><details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><small><span class="live">扫码自动更新</span> · <span id="sourceLabel">模拟数据</span></small><button type="button" id="scope"></button><button type="button" id="events">操作流水</button><button type="button" id="history">本轮与历史</button><button type="button" id="scan">扫码录入（F2）</button><button type="button" id="importGo">导入 Excel 表格</button><button type="button" data-export>导出差异 Excel (.xlsx)</button><small>导入在账面库存页完成；危险区：清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。</small><button type="button" id="void">作废重开</button><button id="clearAll" type="button">全部清空，回到模拟初始数据</button></div></details><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><span class="push muted"></span><button class="sync-stock" id="syncStock" type="button" hidden>同步到实际库存</button><button class="sync-stock" id="nextRound" type="button" hidden>开启下一轮</button><button class="sync-stock" id="archiveExit" type="button" hidden>归档并退出档案</button><button class="sync-stock" id="blankNew" type="button" hidden>新建盘点</button><button class="end">结束本轮盘点</button></footer></div>
 <section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=10"></script><script src="stock.js?v=10"></script><script src="shared.js?v=11"></script><script>
 const columnOrder=[0,1,16,15,2,3,4,5,6,8,9,10,11,12,13,14];
 const columnWidths=[60,164,100,68,68,60,72,72,132,130,132,104,96,72,84,200,78];
@@ -292,7 +292,7 @@ function sync(){
  $('#scan').hidden=locked;$('#void').hidden=!(round===db.at(-1)&&round.end);
  $('#scope').textContent=allLines?'只看异常':'完整盘点表';
  $('.end').textContent=historical?'返回最新一轮':round.end?'已结束 · 已冻结':'结束本轮盘点';
- const syncBtn=$('#syncStock');syncBtn.hidden=!(round===db.at(-1)&&round.end&&!round.voided&&!round.archived);syncBtn.textContent=round.syncedAt?'已同步 · 再点重同步':'同步到实际库存';const nextBtn=$('#nextRound');if(nextBtn)nextBtn.hidden=!(round===db.at(-1)&&round.end&&round.syncedAt&&!round.voided&&!round.archived);
+ const syncBtn=$('#syncStock');syncBtn.hidden=!(round===db.at(-1)&&round.end&&!round.voided&&!round.archived);syncBtn.textContent=round.syncedAt?'已同步 · 再点重同步':'同步到实际库存';const nextBtn=$('#nextRound');if(nextBtn)nextBtn.hidden=!(round===db.at(-1)&&round.end&&round.syncedAt&&!round.voided&&!round.archived);const exitBtn=$('#archiveExit');if(exitBtn)exitBtn.hidden=!(round===db.at(-1)&&round.end&&!round.voided&&!round.archived);const blankNewBtn=$('#blankNew');if(blankNewBtn)blankNewBtn.hidden=!(known.length===0&&!round.source);
  const servicePending=list.filter(o=>topCategory(o.r[2])==='服务项'&&o.r[0]==='未处理').reduce((v,o)=>v+(o.r[3]??0),0);
  $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在漏扫、陌生商品或未处理项':'已全部盘点')+'　｜　'+(historical?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　已冻结，同步后可开启下一轮':'数量相符后移出异常清单')+(servicePending?'　｜　未处理服务项不计差异（服务项 '+servicePending+' 件未处理）':'')+(unknownCount?'　｜　陌生商品 '+unknownCount+' 款单列，不计入实盘':'')+(round.syncedAt?'　｜　已同步到实际库存 '+round.syncedAt:'')+'　｜　数据仅保存在本机浏览器';
 }
@@ -407,7 +407,7 @@ function events(){
 $('#events').onclick=events;
 $('#importGo').onclick=()=>goMain('ledger');
 $('#clearAll').onclick=()=>confirmBox('全部清空？','导入的库存、扫码、挂单、自定义品类和全部盘点记录都会删掉，回到模拟初始数据，不能撤销。','继续清空',()=>confirmBox('再确认一次','真的全部清空吗？清空后不能撤销。','确认全部清空',()=>{Store.clearAll();goMain('floor')}));
-$('#clearAllTop').onclick=()=>$('#clearAll').click();
+
 $('#void').onclick=()=>confirmBox('作废并重开？','原记录保留并标记作废。沿用冻结账面，重新从未盘开始。','作废并重开',()=>{
  round.voided=stamp();round.events.push({time:stamp(),text:'作废重开，原始记录保留'});
  Store.restart(work);save();openRound(db.at(-1))
@@ -448,5 +448,16 @@ $('#nextRound').onclick=()=>{
  if(!round.syncedAt)return modal('先同步实际库存','<p>先把本轮同步到实际库存，再开启下一轮。</p><div class="row"><button class="push" id="cancel">知道了</button></div>');
  confirmBox('开启下一轮？','本轮归档保留，实际库存保持当前值；下一轮沿用当前账面，从零开始扫码。','开启下一轮',()=>{Store.nextRound(work);save();openRound(work.rounds.at(-1));});
 };
+$('#archiveExit').onclick=()=>{
+ if(round!==db.at(-1)||!round.end||round.voided||round.archived)return;
+ confirmBox('归档并退出档案？','本轮保存为历史档案；未同步则实际库存保持不变。退出后扫码和差异工作区恢复空白，历史可在盘点记录查看。','归档并退出',()=>{Store.exitArchive(work);save();if(window.parent!==window)window.parent.location.reload();else location.reload();});
+};
+$('#blankNew').onclick=()=>{window.parent.postMessage({shishuNewArchive:true},location.origin);};
 const chosen=db.find(r=>String(r.id)===new URLSearchParams(location.search).get('round'));if(chosen)openRound(chosen);else render();
+</script><script>
+window.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault();},{passive:false});
+window.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0','_'].includes(e.key))e.preventDefault();});
+window.addEventListener('gesturestart',function(e){e.preventDefault();});
+window.addEventListener('gesturechange',function(e){e.preventDefault();});
+window.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
 </script></html>

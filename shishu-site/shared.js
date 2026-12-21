@@ -11,15 +11,17 @@ const Store=(()=>{
  }
  function load(){
   const s=JSON.parse(localStorage.getItem(key)||'null')||Stock.initial();
-  if(!s.ledger){/* 示例数据品类只用真实账面那套，清掉旧存档的「其他/袜子/羽毛球」；导入账面不碰 */
+  s.empty??=false;s.archives??=[];s.archive??={name:'',date:'',createdAt:''};s.lastSyncedArchive??=null;
+  if(!s.ledger&&!s.empty){/* 旧示例数据迁移：品类只用真实账面那套，清掉旧存档的「其他/袜子/羽毛球」 */
     const fix=c=>({'袜子':'服装','羽毛球':'配件','其他':''})[c]??c;
     for(const p of s.catalog||[])p.category=fix(p.category);
     for(const id in s.productCategories||{}){const c=fix(s.productCategories[id]);if(c)s.productCategories[id]=c;else delete s.productCategories[id]}
     for(const u of s.pending||[])u.category=fix(u.category);
     s.customCategories=(s.customCategories||[]).filter(c=>['服务项','服装','配件','球拍','鞋','羽毛球线'].includes(c));
     for(const rd of s.rounds||[])for(const o of rd.items||[])o.r[2]=fix(o.r[2])||'未填品类';
+    Stock.withInventoryExample(s);
   }
-  Stock.withInventoryExample(s);bind(s);
+  bind(s);
   s.originalLedger??=s.ledgerHistory?.find(b=>b.catalog)?structuredClone({name:s.ledgerHistory.find(b=>b.catalog).name,time:s.ledgerHistory.find(b=>b.catalog).time,catalog:s.ledgerHistory.find(b=>b.catalog).catalog,values:s.ledgerHistory.find(b=>b.catalog).values}):undefined;
   s.scanRows??=[];s.rounds??=[];
   /* 示例数据隔离：真实导入后有 ledger，示例轮（模拟数据、无 source）不显示也不计入记录 */
@@ -34,10 +36,9 @@ const Store=(()=>{
  }
  function start(s){
   const nextId=s.rounds.reduce((m,r)=>Math.max(m,Number(r.id)||0),0)+1;
-  s.rounds.push({id:nextId,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),frozenExpected:Object.fromEntries((s.catalog||[]).map(p=>[p.code,p.expected])),events:[{time:now(),text:'冻结账面 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
-  /* 示例模式预置本轮实盘（真实导入仍从 0 起扫）：示例 counts/unassigned 只作为这一轮的已录实盘，
-     不把实际库存页/2.5D 的 counts 当成滚动实盘；写进 scanCounts 后扫码累计从预置数+1 起。 */
-  if(!s.ledger){
+  s.rounds.push({id:nextId,source:s.archive?.name||s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),frozenExpected:Object.fromEntries((s.catalog||[]).map(p=>[p.code,p.expected])),events:[{time:now(),text:'冻结账面 · '+(s.archive?.name||s.ledger?.name||'未命名档案')}],offset:s.logs.length});
+  /* 空档案不再预置模拟实盘；真实导入仍从 0 起扫 */
+  if(!s.ledger&&!s.empty){
    const r=s.rounds.at(-1);r.scanCounts??={};
    for(const p of s.catalog||[]){
     const t=Stock.totals(s,p);
@@ -51,6 +52,34 @@ const Store=(()=>{
   if(!r.archived){r.archived=true;r.events.push({time:now(),text:'开启下一轮，上一轮归档保留'});}
   s.scanRows=[];s.pending=[];s.holds=(s.holds||[]).filter(h=>h.status==='pending');
   start(s);sync(s);return s;
+ }
+ function blankArchive(name,date){
+  return {schema:2,empty:true,catalog:[],ledger:null,originalLedger:undefined,ledgerHistory:[],counts:{},unassigned:{},rounds:[],scanRows:[],pending:[],holds:[],logs:[],productNotes:{},productCategories:{},customCategories:[],categoryRenames:{},deletedCategories:[],confirmedStock:{},confirmedAt:'',archive:{name:name||'',date:date||now().slice(0,10),createdAt:now()},lastSyncedArchive:null};
+ }
+ function snapshotArchive(s){
+  return {id:s.archive?.id||('A'+Date.now().toString(36).toUpperCase()),name:s.archive?.name||'未命名档案',date:s.archive?.date||now().slice(0,10),createdAt:s.archive?.createdAt||now(),ledger:s.ledger?structuredClone(s.ledger):null,originalLedger:s.originalLedger?structuredClone(s.originalLedger):undefined,ledgerHistory:s.ledgerHistory?structuredClone(s.ledgerHistory):[],catalog:structuredClone(s.catalog||[]),counts:structuredClone(s.counts||{}),unassigned:structuredClone(s.unassigned||{}),rounds:structuredClone(s.rounds||[]),scanRows:structuredClone(s.scanRows||[]),pending:structuredClone(s.pending||[]),holds:structuredClone(s.holds||[]),logs:structuredClone(s.logs||[]),productNotes:structuredClone(s.productNotes||{}),productCategories:structuredClone(s.productCategories||{}),customCategories:[...(s.customCategories||[])],categoryRenames:{...(s.categoryRenames||{})},deletedCategories:[...(s.deletedCategories||[])],confirmedStock:structuredClone(s.confirmedStock||{}),confirmedAt:s.confirmedAt||''};
+ }
+ function archiveCurrent(s){
+  s.archives??=[];
+  s.archives.unshift(snapshotArchive(s));
+  return s;
+ }
+ function applyBlank(s,meta){
+  const b=blankArchive(meta?.name,meta?.date);
+  b.archives=s.archives||[];
+  s.catalog=b.catalog;s.ledger=b.ledger;s.originalLedger=b.originalLedger;s.ledgerHistory=b.ledgerHistory;s.counts=b.counts;s.unassigned=b.unassigned;s.rounds=b.rounds;s.scanRows=b.scanRows;s.pending=b.pending;s.holds=b.holds;s.logs=b.logs;s.productNotes=b.productNotes;s.productCategories=b.productCategories;s.customCategories=b.customCategories;s.categoryRenames=b.categoryRenames;s.deletedCategories=b.deletedCategories;s.confirmedStock=b.confirmedStock;s.confirmedAt=b.confirmedAt;s.archive=b.archive;s.lastSyncedArchive=null;s.empty=true;
+  bind(s);start(s);return s;
+ }
+ function hasWork(s){
+  return !!(s.ledger||(s.catalog||[]).length||(s.scanRows||[]).length||(s.pending||[]).length||(s.holds||[]).length||(s.rounds||[]).some(r=>r.end||(r.items&&r.items.length)||(r.scanCounts&&Object.keys(r.scanCounts).length)));
+ }
+ function newArchive(s,meta){
+  if(hasWork(s))archiveCurrent(s);
+  return applyBlank(s,meta);
+ }
+ function exitArchive(s){
+  if(hasWork(s))archiveCurrent(s);
+  return applyBlank(s,{name:'',date:now().slice(0,10)});
  }
  function restart(s,ledger){
   const hadLedger=!!s.ledger;
@@ -76,7 +105,7 @@ const Store=(()=>{
    s.productNotes=hadLedger?Object.fromEntries(Object.entries(oldNotes||{}).filter(([id])=>keepIds.has(id))):{};
    s.productCategories=hadLedger?Object.fromEntries(Object.entries(oldCats||{}).filter(([id])=>keepIds.has(id))):{};
    s.holds=hadLedger?(oldHolds||[]).filter(h=>h.status==='pending'&&keepIds.has(h.id)):[];
-   s.pending=hadLedger?(oldPending||[]).filter(u=>!keepCodes.has(u.code)):[];
+   s.pending=[];
    s.customCategories=[...(oldCustom||[])];
    s.categoryRenames={...(oldRenames||{})};
    s.deletedCategories=[...(oldDeleted||[])];
@@ -86,7 +115,7 @@ const Store=(()=>{
   s.previousHolds=[...(s.previousHolds||[])];start(s);sync(s)
  }
  function sync(s){
-  const r=s.rounds.at(-1);if(r.archived||r.voided)return r;
+  const r=s.rounds.at(-1);if(r.archived||r.voided||r.end)return r;
   const old=new Map(r.items.map(o=>[o.code,o]));
   const list=s.catalog.map(p=>{
    const e=r.frozenExpected&&Object.hasOwn(r.frozenExpected,p.code)?r.frozenExpected[p.code]:p.expected,cat=s.productCategories?.[p.id]||p.category||'未填品类',topCat=topCategory(cat)||'未填品类',isService=topCat==='服务项';
@@ -123,7 +152,7 @@ const Store=(()=>{
  addEventListener('storage',e=>{if(e.key===key&&document.visibilityState==='visible'&&document.body.dataset.reconcileOpen!=='1')location.reload()});
  const cash=n=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
  function clearAll(){localStorage.removeItem(key);try{localStorage.removeItem('shishu.inventory.sideWidth');sessionStorage.removeItem('shishu.inventory.view.v1')}catch{}}
- return {key,load,sync,write,restart,nextRound,clearAll,cash,model,writeFailed:()=>writeFailed}
+ return {key,load,sync,write,restart,nextRound,newArchive,archiveCurrent,exitArchive,clearAll,cash,model,writeFailed:()=>writeFailed}
 })();
 document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState==='visible'){

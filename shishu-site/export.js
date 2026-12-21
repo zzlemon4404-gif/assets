@@ -37,7 +37,7 @@ function writeBook8(){
  add('[Content_Types].xml','<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="'+ct+'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+ct+'worksheet+xml"/></Types>');
  rel('_rels/.rels','officeDocument','xl/workbook.xml');rel('xl/_rels/workbook.xml.rels','worksheet','worksheets/sheet1.xml');
  add('xl/workbook.xml','<workbook xmlns="'+sheet+'" xmlns:r="'+doc+'"><sheets><sheet name="账面库存" sheetId="1" r:id="rId1"/></sheets></workbook>');
- const qtyOf=p=>{const z=stock.counts?.[p.id];if(z&&Object.keys(z).length)return Object.values(z).reduce((n,v)=>n+(v||0),0);if(stock.confirmedStock?.[p.code]!=null)return stock.confirmedStock[p.code];return p.expected??0};
+ const qtyOf=p=>{let n=0;const z=stock.counts?.[p.id];if(z&&Object.keys(z).length)n=Object.values(z).reduce((n,v)=>n+(v||0),0);n+=stock.unassigned?.[p.id]||0;if(n>0)return n;if(stock.confirmedStock?.[p.code]!=null)return stock.confirmedStock[p.code];return p.expected??0};
  const list=(stock.catalog||[]).map(p=>({p,q:qtyOf(p)}));
  const total=list.reduce((n,o)=>n+(o.q||0),0);
  const date=new Date().toLocaleDateString('sv-SE');

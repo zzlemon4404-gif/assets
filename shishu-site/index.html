@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#111111">
 <title>拾数盘点 · 操作样板</title>
 <link rel="icon" href="icon-192.png">
@@ -29,9 +29,10 @@
     <button data-action="ledger">账面库存</button>
     <button type="button" data-action="reconciliation">差异对账</button>
     <button data-action="records">盘点记录</button>
-    <button type="button" class="nav-clear" data-action="clear-all" title="清空全部数据，回到模拟初始数据">清空</button>
+    <button type="button" data-action="archive-new">新建盘点</button>
   </nav>
   <form id="search" class="search" role="search"><input id="search-text" type="search" aria-label="搜索商品" aria-keyshortcuts="Control+f" placeholder="品名、款号或条码" autocomplete="off"><button type="submit">搜索</button></form>
+  <div id="archive-label" class="archive-label" title="当前档案"></div>
   <div id="roundProgress"></div>
 </header>
 <div class="shell">
@@ -50,7 +51,7 @@
         </div>
       </div>
       <footer id="status" class="status" aria-label="盘点进度"></footer>
-      <details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><label class="file-label">导入 Excel 表格<input type="file" data-import-file accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values"></label><button type="button" data-export>导出 Excel (.xlsx)</button><button type="button" data-action="ledger-last" id="last-review">上次盘点</button><button type="button" data-action="backup">备份全部数据 (.json)</button><label class="file-label">恢复备份<input type="file" data-restore-file accept=".json,application/json"></label><div><strong>危险区</strong><small>清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。导入前先在账面库存页把权限切到「可更改」。</small></div><button type="button" class="clear-all-btn" data-action="clear-all">全部清空，回到模拟初始数据</button></div></details>
+      <details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><label class="file-label">导入 Excel 表格<input type="file" data-import-file accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values"></label><button type="button" data-export>导出 Excel (.xlsx)</button><button type="button" data-action="ledger-last" id="last-review">上次盘点</button><button type="button" data-action="backup">备份全部数据 (.json)</button><label class="file-label">恢复备份<input type="file" data-restore-file accept=".json,application/json"></label><div><strong>危险区</strong><small>清空当前档案的导入、扫码、挂单和全部记录，不生成模拟数据，不能撤销。导入前先在账面库存页把权限切到「可更改」。</small></div><button type="button" class="clear-all-btn" data-action="clear-all">清空当前档案数据</button></div></details>
     </section>
     <section id="scan" class="sheet scan-page" aria-labelledby="scan-title" hidden>
       <div id="scan-title" tabindex="-1" hidden></div>
@@ -74,5 +75,13 @@
   </div>
   <div id="move-content"></div>
 </dialog>
+<script>
+/* 桌面软件：禁止浏览器缩放/双指缩放/快捷键缩放，保持 100% 布局 */
+window.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault();},{passive:false});
+window.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0','_'].includes(e.key))e.preventDefault();});
+window.addEventListener('gesturestart',function(e){e.preventDefault();});
+window.addEventListener('gesturechange',function(e){e.preventDefault();});
+window.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
+</script>
 </body>
 </html>
