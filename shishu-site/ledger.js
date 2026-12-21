@@ -605,7 +605,7 @@ function ledgerAction(action,id){
   }
   if(['ledger-summary','ledger-freeze'].includes(action)&&!requireLedgerEdit())return;
   if(reviewAction(action,id))return;
-  if(action==='ledger-view'){if(['compare','detail'].includes(id)&&!requireLedgerEdit())return;ledgerView=id;ledgerMode='round';ledgerFilter='';}
+  if(action==='ledger-view'){ledgerView=id;ledgerMode='round';ledgerFilter='';}
   if(action==='ledger-clear')ledgerQuery='';
   if(action==='ledger-mode'){ledgerMode=id;ledgerFilter='';}
   if(action==='ledger-history'){

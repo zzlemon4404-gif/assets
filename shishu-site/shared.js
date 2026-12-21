@@ -28,6 +28,15 @@ const Store=(()=>{
  }
  function start(s){
   s.rounds.push({id:s.rounds.length+1,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结账面 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
+  /* 示例模式预置本轮实盘（真实导入仍从 0 起扫）：示例 counts/unassigned 只作为这一轮的已录实盘，
+     不把实际库存页/2.5D 的 counts 当成滚动实盘；写进 scanCounts 后扫码累计从预置数+1 起。 */
+  if(!s.ledger){
+   const r=s.rounds.at(-1);r.scanCounts??={};
+   for(const p of s.catalog||[]){
+    const t=Stock.totals(s,p);
+    if(t.amount!=null)r.scanCounts[p.id]=t.amount;
+   }
+  }
  }
  function restart(s,ledger){
   const priorActual=s.ledger?s.counts:null, priorUnassigned=s.ledger?s.unassigned:null;

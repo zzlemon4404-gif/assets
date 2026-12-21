@@ -630,13 +630,13 @@ function renderRecords(){
     const viewItems=itemsOf(sel),vst=roundStats({...sel,items:viewItems}),day=(sel.endedAt||sel.end||sel.start||'').slice(0,10);
     const rows=viewItems.map((o,oIdx)=>{
       const [kind,titleText,cat,book,actual,retail,cost,hint,mark,note]=o.r;
-      const diff=kind==='未处理'?null:(actual??0)-(book??0);
+      const diff=(kind==='未处理'||actual==null)?null:actual-(book??0);
       return `<tr><td><span class="flag">${safe(kind)}</span></td><td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(o.code)}</figure></td><td class="code">${cellEdit(o.code,'style',safe(o.style||'—'),o.style||'')}</td><td title="${safe(titleText)}">${cellEdit(o.code,'name',safe(titleText),titleText)}</td><td>${cellEdit(o.code,'category',safe(categoryPathText(cat,titleText)),topCategory(cat))}</td><td class="num">${cellEdit(o.code,'expected',book??'—',book??'')}</td><td class="num">${cellEdit(o.code,'actual',actual??'未盘',actual??'')}</td><td class="num">${diff==null?'待定':(diff>0?'+':'')+diff}</td><td class="num">${cellEdit(o.code,'retail',Store.cash(retail),retail??'')}</td><td class="num">${diff==null||retail==null?'待定':Store.cash(diff*retail)}</td><td>${mark==='特别标注'?'<span class="special-on">★ 特别标注</span>':'—'}</td><td>${cellEdit(o.code,'note',safe(note||'—'),note||'')}</td><td>${btn('改信息','product-edit',o.code,'quiet small-btn')}</td></tr>`;
     }).join('');
     $('records').innerHTML=
       head(`${day} · 第 ${sel.id} 轮 · 共 <b>${viewItems.length}</b> 款 · 账面 <b>${vst.book}</b> 件 · 实盘 <b>${vst.actual}</b> 件 · 扫描 <b>${sel.scans||0}</b> 次 · 差异 <b>${vst.diffItems.length}</b> 项`)+
       `<div class="tab-row records-toolbar">${btn('← 返回轮次列表','round-list')}<strong>${day} · 第 ${sel.id} 轮盘点详情</strong><span>${roundStatus(sel)}</span><span>开始 ${safe(sel.start||'—')}</span>${sel.endedAt||sel.end?`<span>结束 ${safe(sel.endedAt||sel.end)}</span>`:''}${btn('查看差异对账','round-reconcile',sel.id)}</div>`+
-      catRow(st.items)+
+      catRow(sel.items||[])+
       (rows?`<div class="table-wrap records-detail-table"><table><thead><tr><th>类型</th><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th class="num">账面数量</th><th class="num">实盘</th><th class="num">差异</th><th class="num">零售价</th><th class="num">差异金额</th><th>异常标注</th><th>备注</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">这一轮还没有盘点数据</p>')+danger;
     return;
   }
