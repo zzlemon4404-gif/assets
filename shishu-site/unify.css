@@ -1139,3 +1139,97 @@ button.scan-state[aria-pressed="true"],button.record-flag[aria-pressed="true"]{o
 .scan-code-copy,#desktop .copy-code,.inline-barcode .copy-code{position:relative!important;display:block!important;width:100%!important;height:16px!important;line-height:16px!important;text-align:center!important;white-space:nowrap!important;overflow:hidden!important;font:11px/16px ui-monospace,Consolas,monospace!important;letter-spacing:.5px!important;padding:2px 14px 0!important;margin:0!important;border:0!important;background:#fff!important;color:#111!important;cursor:pointer;box-sizing:border-box!important}
 .barcode-num{display:block!important;text-align:center!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .barcode-copy-icon{position:absolute!important;right:1px!important;top:2px!important;width:12px!important;height:16px!important;line-height:16px!important;text-align:center!important;font-size:11px!important}
+
+/* v22 比例封顶：品名≤24% 备注≤10% 操作≤9%，省出分给条码13% 品类11% 数字列，六页同比例尺 */
+#scan .scan-table th:nth-child(1){width:4%!important}
+#scan .scan-table th:nth-child(2){width:13%!important}
+#scan .scan-table th:nth-child(3){width:6%!important}
+#scan .scan-table th:nth-child(4){width:24%!important}
+#scan .scan-table th:nth-child(5){width:11%!important}
+#scan .scan-table th:nth-child(6){width:7%!important}
+#scan .scan-table th:nth-child(7){width:8%!important}
+#scan .scan-table th:nth-child(8){width:11%!important}
+#scan .scan-table th:nth-child(9){width:7%!important}
+#scan .scan-table th:nth-child(10){width:9%!important}
+#inventory #stock-grid th:nth-child(1){width:4%!important}
+#inventory #stock-grid th:nth-child(2){width:13%!important}
+#inventory #stock-grid th:nth-child(3){width:7%!important}
+#inventory #stock-grid th:nth-child(4){width:24%!important}
+#inventory #stock-grid th:nth-child(5){width:11%!important}
+#inventory #stock-grid th:nth-child(6){width:13%!important}
+#inventory #stock-grid th:nth-child(7){width:9%!important}
+#inventory #stock-grid th:nth-child(8){width:10%!important}
+#inventory #stock-grid th:nth-child(9){width:9%!important}
+#inventory .stock-table.show-money #stock-grid th:nth-child(1){width:4%!important}
+#inventory .stock-table.show-money #stock-grid th:nth-child(2){width:12%!important}
+#inventory .stock-table.show-money #stock-grid th:nth-child(3){width:5%!important}
+#inventory .stock-table.show-money #stock-grid th:nth-child(4){width:20%!important}
+#inventory .stock-table.show-money #stock-grid th:nth-child(5){width:9%!important}
+#inventory .stock-table.show-money #stock-grid th:nth-child(6){width:9%!important}
+#inventory .stock-table.show-money #stock-grid th:nth-child(7){width:6%!important}
+#inventory .stock-table.show-money #stock-grid th:nth-child(8){width:6%!important}
+#inventory .stock-table.show-money #stock-grid th:nth-child(9){width:7%!important}
+#inventory .stock-table.show-money #stock-grid th:nth-child(10){width:6%!important}
+#inventory .stock-table.show-money #stock-grid th:nth-child(11){width:6%!important}
+#inventory .stock-table.show-money #stock-grid th:nth-child(12){width:5%!important}
+#inventory .stock-table.show-money #stock-grid th:nth-child(13){width:5%!important}
+#ledger .ledger-table:not(.ledger-original-table):not(.ledger-compare-table) th:nth-child(1){width:4%!important}
+#ledger .ledger-table:not(.ledger-original-table):not(.ledger-compare-table) th:nth-child(2){width:13%!important}
+#ledger .ledger-table:not(.ledger-original-table):not(.ledger-compare-table) th:nth-child(3){width:6%!important}
+#ledger .ledger-table:not(.ledger-original-table):not(.ledger-compare-table) th:nth-child(4){width:24%!important}
+#ledger .ledger-table:not(.ledger-original-table):not(.ledger-compare-table) th:nth-child(5){width:11%!important}
+#ledger .ledger-table:not(.ledger-original-table):not(.ledger-compare-table) th:nth-child(6){width:8%!important}
+#ledger .ledger-table:not(.ledger-original-table):not(.ledger-compare-table) th:nth-child(7){width:8%!important}
+#ledger .ledger-table:not(.ledger-original-table):not(.ledger-compare-table) th:nth-child(8){width:8%!important}
+#ledger .ledger-table:not(.ledger-original-table):not(.ledger-compare-table) th:nth-child(9){width:9%!important}
+#ledger .ledger-table:not(.ledger-original-table):not(.ledger-compare-table) th:nth-child(10){width:9%!important}
+#ledger .ledger-original-table th:nth-child(1){width:4%!important}
+#ledger .ledger-original-table th:nth-child(2){width:13%!important}
+#ledger .ledger-original-table th:nth-child(3){width:8%!important}
+#ledger .ledger-original-table th:nth-child(4){width:24%!important}
+#ledger .ledger-original-table th:nth-child(5){width:11%!important}
+#ledger .ledger-original-table th:nth-child(6){width:10%!important}
+#ledger .ledger-original-table th:nth-child(7){width:10%!important}
+#ledger .ledger-original-table th:nth-child(8){width:10%!important}
+#ledger .ledger-original-table th:nth-child(9){width:10%!important}
+#ledger .ledger-compare-table th:nth-child(1){width:4%!important}
+#ledger .ledger-compare-table th:nth-child(2){width:13%!important}
+#ledger .ledger-compare-table th:nth-child(3){width:6%!important}
+#ledger .ledger-compare-table th:nth-child(4){width:24%!important}
+#records .records-detail-table th:nth-child(1){width:6%!important}
+#records .records-detail-table th:nth-child(2){width:12%!important}
+#records .records-detail-table th:nth-child(3){width:5%!important}
+#records .records-detail-table th:nth-child(4){width:20%!important}
+#records .records-detail-table th:nth-child(5){width:10%!important}
+#records .records-detail-table th:nth-child(6){width:6%!important}
+#records .records-detail-table th:nth-child(7){width:6%!important}
+#records .records-detail-table th:nth-child(8){width:5%!important}
+#records .records-detail-table th:nth-child(9){width:6%!important}
+#records .records-detail-table th:nth-child(10){width:7%!important}
+#records .records-detail-table th:nth-child(11){width:6%!important}
+#records .records-detail-table th:nth-child(12){width:6%!important}
+#records .records-detail-table th:nth-child(13){width:5%!important}
+#records .round-list-table th:nth-child(1){width:16%!important}
+#records .round-list-table th:nth-child(2){width:8%!important}
+#records .round-list-table th:nth-child(3){width:14%!important}
+#records .round-list-table th:nth-child(n+4):nth-child(-n+8){width:10.6%!important}
+#records .round-list-table th:nth-child(9){width:9%!important}
+#desktop .wrap col:nth-child(1){width:4%!important}
+#desktop .wrap col:nth-child(2){width:10%!important}
+#desktop .wrap col:nth-child(3){width:4.5%!important}
+#desktop .wrap col:nth-child(4){width:16%!important}
+#desktop .wrap col:nth-child(5){width:8%!important}
+#desktop .wrap col:nth-child(6){width:4.5%!important}
+#desktop .wrap col:nth-child(7){width:4.5%!important}
+#desktop .wrap col:nth-child(8){width:4%!important}
+#desktop .wrap col:nth-child(9){width:5.5%!important}
+#desktop .wrap col:nth-child(10){width:6%!important}
+#desktop .wrap col:nth-child(11){width:5%!important}
+#desktop .wrap col:nth-child(12){width:6%!important}
+#desktop .wrap col:nth-child(13){width:6.5%!important}
+#desktop .wrap col:nth-child(14){width:5%!important}
+#desktop .wrap col:nth-child(15){width:5%!important}
+#desktop .wrap col:nth-child(16){width:5.5%!important}
+/* 状态无黑框再钉死，条码拉满再钉死 */
+button.scan-state,.scan-state,.stock-state,.flag{appearance:none!important;-webkit-appearance:none!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important}
+.table-barcode svg,#desktop .inline-barcode svg{width:100%!important}
