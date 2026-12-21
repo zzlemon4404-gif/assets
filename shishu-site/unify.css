@@ -920,3 +920,7 @@ html.embedded-reconciliation #desktop main{padding:0!important}
 #inventory #stock-grid .stock-row-actions{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;min-width:104px}
 #inventory #stock-grid th:last-child{min-width:104px}
 .stock-state[data-state="陌生商品"]{background:transparent!important;color:#111!important}
+
+/* 实际库存下方三大块已删：单列骨架，无右侧空白 */
+#inventory .inventory-dashboard{grid-template-columns:minmax(0,1fr)!important}
+#inventory .inventory-side,#inventory .inventory-splitter{display:none!important}

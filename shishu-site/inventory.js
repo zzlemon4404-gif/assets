@@ -255,37 +255,6 @@ function inventoryCounts(rows){
   return counts;
 }
 
-function inventorySidebar(rows,cats){
-  const summary=inventoryCounts(rows);
-  const stranger=rows.filter(row=>inventoryState(row)==='陌生商品').length;
-  const servicePending=rows.filter(row=>inventoryState(row)==='未处理').length;
-  const totalsByState=[['商品款数',summary.total],['正常款数',summary.done],['漏扫款数',summary.pending],['差异款数',summary.review]];
-  if(stranger)totalsByState.push(['陌生商品款数',stranger]);
-  const categories=new Map();
-  for(const row of rows){const cat=topCategory(row.category);categories.set(cat,(categories.get(cat)||0)+1);}
-  const places=[...shelves,'island','pending'].map(zone=>{
-    const counts=inventoryCounts(rows.filter(row=>row.bucket===zone));
-    return `<tr><th scope="row"><button class="stock-text-action" type="button" data-action="stock-location" data-id="${safe(zone)}" aria-pressed="${stockZone===zone}">${safe(name(zone))}</button></th>
-      <td>${num(counts.total)}</td><td>${num(counts.done)}</td><td>${num(counts.pending)}</td><td>${num(counts.review)}</td></tr>`;
-  }).join('');
-  const allCats=[...cats,...[...categories.keys()].filter(cat=>!cats.includes(cat))];
-  const categoryRows=allCats.map(cat=>`<tr><th scope="row"><button class="stock-text-action" type="button" data-action="stock-category-filter" data-id="${safe(cat)}" aria-pressed="${categoryFilter===cat}">${safe(cat)}</button></th><td>${num(categories.get(cat)||0)}</td></tr>`).join('');
-  return `<aside class="inventory-side" aria-label="库存概况"><button type="button" class="side-close" data-action="side-close" aria-label="关闭右侧汇总栏">×</button>
-    <section class="stock-panel"><h2 class="inventory-side-title">库存汇总</h2>
-      <dl class="stock-overview">${totalsByState.map(([label,value])=>`<div><dt>${label}</dt><dd>${num(value)}</dd></div>`).join('')}</dl>
-    </section>
-    <section class="stock-panel">
-      <div class="stock-panel-head"><h2>货位对应</h2><button type="button" id="places">管理</button></div>
-      <div class="stock-side-scroll"><table class="stock-mini-grid"><thead><tr><th>货位</th><th>款数</th><th>正常</th><th>漏扫</th><th>差异</th></tr></thead><tbody>${places}</tbody></table></div>
-    </section>
-    <section class="stock-panel">
-      <div class="stock-panel-head"><h2>自定义品类</h2>${btn('新增','stock-add-category')}</div>
-      <div class="stock-side-scroll"><table class="stock-mini-grid"><thead><tr><th>品类（点名字筛选）</th><th>商品款数</th></tr></thead>
-      <tbody>${categoryRows}<tr><th scope="row"><button class="stock-text-action" type="button" data-action="stock-category-filter">全部品类</button></th><td>${num(summary.total)}</td></tr></tbody></table></div>
-    </section>
-  </aside>`;
-}
-
 function inventoryPager(total,first,last,pageCount){
   const pages=[...new Set([1,inventoryPage-1,inventoryPage,inventoryPage+1,pageCount])]
     .filter(page=>page>=1&&page<=pageCount).sort((a,b)=>a-b);
@@ -312,7 +281,7 @@ function updateInventoryLocation(value){
 let lastInventoryRenderKey='';
 function renderInventory(){
   /* 数据和筛选都没变就不重建 DOM：切页回来不闪烁、不丢滚动和筛选 */
-  const renderKey=[stock.revision,query,stockZone,inventoryTab,categoryFilter,subCategoryFilter,statusFilter,sortMode,inventoryPage,inventoryPageSize,stockShowMoney,window.__sideHidden?'1':'',activeStockRow,renamingProduct,[...checkedStock].join(','),[...noteDrafts.keys()].join(',')].join('|');
+  const renderKey=[stock.revision,query,stockZone,inventoryTab,categoryFilter,subCategoryFilter,statusFilter,sortMode,inventoryPage,inventoryPageSize,stockShowMoney,activeStockRow,renamingProduct,[...checkedStock].join(','),[...noteDrafts.keys()].join(',')].join('|');
   if(renderKey===lastInventoryRenderKey&&$('inventory').childElementCount)return;
   lastInventoryRenderKey=renderKey;
   const allRows=inventoryRowsAt();
@@ -330,13 +299,12 @@ function renderInventory(){
   const catCounts=new Map();for(const r of allRows)catCounts.set(topCategory(r.category),(catCounts.get(topCategory(r.category))||0)+1);
   const subRow=categoryFilter?`<div class="cat-row cat-buttons sub-cat-row" role="group" aria-label="按二级分类筛选"><span class="cat-label">二级</span><button type="button" class="cat-btn${!subCategoryFilter?' active':''}" data-action="stock-subcategory-filter" data-id="" aria-pressed="${!subCategoryFilter}">全部二级 <b>${catCounts.get(categoryFilter)||0}</b></button>${subCategoriesOf(categoryFilter).map(s=>`<button type="button" class="cat-btn${subCategoryFilter===s?' active':''}" data-action="stock-subcategory-filter" data-id="${safe(s)}" aria-pressed="${subCategoryFilter===s}">${safe(s)} <b>${allRows.filter(r=>topCategory(r.category)===categoryFilter&&subCategoryOf(r.category,r.name)===s).length}</b></button>`).join('')}</div>`:'';
   const catBtn=(cat,label,n)=>`<button type="button" class="cat-btn${categoryFilter===cat?' active':''}" data-action="stock-category-filter" data-id="${safe(cat)}" aria-pressed="${categoryFilter===cat}">${safe(label)} <b>${n}</b></button>`;
-  $('inventory').innerHTML=`<div class="inventory-dashboard ${window.__sideHidden?'side-hidden':''}"><div class="inventory-main" id="inventory-title" tabindex="-1">
-    <div class="stats-line skel-stats">实际库存共 <b>${allRows.length}</b> 款　当前筛选 <b>${rows.length}</b> 款　陌生商品 <b>${(stock.pending??[]).length}</b> 款</div>
+  $('inventory').innerHTML=`<div class="inventory-dashboard"><div class="inventory-main" id="inventory-title" tabindex="-1">
+    <div class="stats-line skel-stats">实际库存共 <b>${allRows.length}</b> 款　正常 <b>${inventoryCounts(allRows).done}</b>　漏扫 <b>${inventoryCounts(allRows).pending}</b>　差异 <b>${inventoryCounts(allRows).review}</b>　陌生商品 <b>${(stock.pending??[]).length}</b> 款　当前筛选 <b>${rows.length}</b> 款</div>
     <div class="filter-bar stock-filter-bar">
       <form id="inventory-search" class="page-search" role="search"><input id="inventory-search-text" type="search" aria-label="搜索实际库存" value="${safe(query)}" placeholder="品名、款号或条码"><button type="submit">搜索</button></form>
       <label class="filter-select" for="stock-location">货位<select id="stock-location">${opt('',currentPlace,'全部货位')}${[...shelves,'island'].map(zone=>opt(zone,currentPlace,name(zone))).join('')}${opt('pending',currentPlace,'未放置区域')}${opt('assigned',currentPlace,'已放置')}</select></label>
       <label class="filter-select" for="status-filter">盘点状态<select id="status-filter">${opt('',statusFilter,'全部状态')}${['正常','盘盈','盘亏','漏扫','陌生商品'].map(state=>opt(state,statusFilter)).join('')}</select></label>
-      ${window.__sideHidden?'<button type="button" class="side-reopen" data-action="side-open">显示汇总栏</button>':''}
     </div>
     <div class="tab-row skel-placeholder" id="selection-tools">${inventoryActionBar()||'<span class="cat-label">批量</span><span class="skel-note">勾选商品后，这里出现移动货位、批量改品类</span>'}</div>
     <div class="cat-row cat-buttons" role="group" aria-label="按品类筛选"><span class="cat-label">品类</span>${catBtn('','全部品类',allRows.length)}${cats.map(cat=>catBtn(cat,cat,catCounts.get(cat)||0)).join('')}</div>${subRow}
@@ -346,27 +314,8 @@ function renderInventory(){
       <th class="num stock-extra">零售价</th><th class="num stock-extra">门店会员价</th><th class="num stock-extra">进货价</th><th class="num stock-extra">实盘金额</th><th class="stock-extra">盘点对比</th></tr></thead>
       <tbody>${visible.map((row,i)=>inventoryRow(row,start+i+1,i===0&&!activeStockRow)).join('')||`<tr><td colspan="${stockShowMoney?16:11}" class="empty">当前筛选下没有商品</td></tr>`}</tbody></table></div>
     ${inventoryPager(rows.length,start,start+visible.length,pageCount)}
-    </div><div class="inventory-splitter" role="separator" aria-label="调整库存列表和右侧面板宽度" aria-orientation="vertical" tabindex="0" title="左右拖动调整宽度"></div>${inventorySidebar(allRows,cats)}</div>`+moreSettings(`<button type="button" data-action="stock-toggle-money" aria-pressed="${stockShowMoney}">${stockShowMoney?'隐藏金额列':'显示金额列'}</button><label class="filter-select" for="stock-sort">排序<select id="stock-sort">${opt('',sortMode,'默认顺序')}${opt('large',sortMode,'差异最大优先')}${opt('small',sortMode,'差异最小优先')}${opt('category',sortMode,'按品类')}</select></label><div class="more-category-totals">${renderCategoryTotals(rows)}</div>`);
-  initInventorySplitter();
+    </div></div>`+moreSettings(`<button type="button" id="places">管理货位</button>${btn('新增品类','stock-add-category')}<button type="button" data-action="stock-toggle-money" aria-pressed="${stockShowMoney}">${stockShowMoney?'隐藏金额列':'显示金额列'}</button><label class="filter-select" for="stock-sort">排序<select id="stock-sort">${opt('',sortMode,'默认顺序')}${opt('large',sortMode,'差异最大优先')}${opt('small',sortMode,'差异最小优先')}${opt('category',sortMode,'按品类')}</select></label><div class="more-category-totals">${renderCategoryTotals(rows)}</div>`);
   refreshSelection('inventory',false);
-}
-
-function initInventorySplitter(){
-  const grid=document.querySelector('#inventory .inventory-dashboard');
-  const handle=grid.querySelector('.inventory-splitter');
-  let saved; try { saved=Number(localStorage.getItem('shishu.inventory.sideWidth')); } catch (_) {}
-  const setWidth=(width,save=false)=>{
-    const max=Math.max(220,Math.min(600,grid.clientWidth-480));
-    const next=Math.round(Math.max(220,Math.min(max,width)));
-    grid.style.setProperty('--inventory-side-width',next+'px');
-    handle.setAttribute('aria-valuemin','220'); handle.setAttribute('aria-valuemax',String(max)); handle.setAttribute('aria-valuenow',String(next));
-    if(save)try { localStorage.setItem('shishu.inventory.sideWidth',String(next)); } catch (_) {}
-  };
-  if(saved>0)setWidth(saved);
-  handle.addEventListener('pointerdown',e=>{if(e.button!==0)return; e.preventDefault(); handle.setPointerCapture(e.pointerId); setWidth(grid.getBoundingClientRect().right-e.clientX);});
-  handle.addEventListener('pointermove',e=>{if(handle.hasPointerCapture(e.pointerId))setWidth(grid.getBoundingClientRect().right-e.clientX);});
-  handle.addEventListener('pointerup',e=>{if(handle.hasPointerCapture(e.pointerId))setWidth(grid.getBoundingClientRect().right-e.clientX,true);});
-  handle.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();setWidth(grid.querySelector('.inventory-side').getBoundingClientRect().width+(e.key==='ArrowLeft'?10:-10),true);});
 }
 
 function selectStockRow(row,toggle){
