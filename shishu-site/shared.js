@@ -51,7 +51,7 @@ const Store=(()=>{
   const oldNotes=s.productNotes, oldCats=s.productCategories, oldHolds=s.holds, oldPending=s.pending, oldCustom=s.customCategories, oldRenames=s.categoryRenames, oldDeleted=s.deletedCategories;
   const r=s.rounds.at(-1);
   if(r&&!r.archived){if(!r.end){r.end=now();r.endedAt=r.endedAt||r.end;}r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
-  if(ledger){s.catalog=structuredClone(ledger.catalog);s.ledger={name:ledger.name,time:ledger.time,values:ledger.values};s.originalLedger=structuredClone({name:ledger.name,time:ledger.time,catalog:ledger.catalog,values:ledger.values});s.ledgerHistory=[ledger,...(s.ledgerHistory||[])];bind(s)}
+  if(ledger){s.catalog=structuredClone(ledger.catalog);s.ledger={name:ledger.name,time:ledger.time,values:ledger.values};s.originalLedger=structuredClone({name:ledger.name,time:ledger.time,catalog:ledger.catalog,values:ledger.values});const prev=s.ledgerHistory||[];s.ledgerHistory=[ledger,...prev].map((b,i)=>({name:b.name,time:b.time,values:b.values,...(i<2&&b.catalog?{catalog:b.catalog}:{})}));bind(s)}
   s.scanRows=[];s.counts={};s.unassigned={};
   if(ledger)for(const p of s.catalog){
     if(priorActual&&Object.hasOwn(priorActual,p.id))s.counts[p.id]=structuredClone(priorActual[p.id]);
@@ -105,17 +105,18 @@ const Store=(()=>{
   }
   r.offset=s.logs.length;return r
  }
+ let writeFailed=false;
  function write(s){
   const v=JSON.parse(localStorage.getItem(key)||'null');
   if((v?.revision||0)!==(s.revision||0)){location.reload();return false}
   s.revision=(s.revision||0)+1;
-  try{localStorage.setItem(key,JSON.stringify(s));return true}catch{--s.revision;alert('浏览器存储已满，本次没有保存。');return false}
+  try{localStorage.setItem(key,JSON.stringify(s));writeFailed=false;return true}catch{--s.revision;writeFailed=true;alert('浏览器存储已满，本次没有保存。');return false}
  }
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  addEventListener('storage',e=>{if(e.key===key&&document.visibilityState==='visible'&&document.body.dataset.reconcileOpen!=='1')location.reload()});
  const cash=n=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
  function clearAll(){localStorage.removeItem(key);try{localStorage.removeItem('shishu.inventory.sideWidth');sessionStorage.removeItem('shishu.inventory.view.v1')}catch{}}
- return {key,load,sync,write,restart,clearAll,cash,model}
+ return {key,load,sync,write,restart,clearAll,cash,model,writeFailed:()=>writeFailed}
 })();
 document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState==='visible'){

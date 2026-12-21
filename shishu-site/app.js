@@ -51,6 +51,7 @@ async function restoreBackup(file){
 function focus(id,select=false){const el=$(id);if(!el)return;el.focus({preventScroll:true});if(select)el.select();}
 const feedback=$('feedback');
 function flash(message,error=false,canUndo=false){
+  if(!error&&Store.writeFailed&&Store.writeFailed()){message='保存失败：浏览器存储已满，本次改动没有保存。';error=true;}
   const host=$('move-dialog').open?$('move-dialog'):detail.open?detail:document.body;
   host.appendChild(feedback);
   feedback.textContent=message;
@@ -277,9 +278,10 @@ function scanRowStatus(row){
 let scanFlashTime='';/* 刚录入的行 time，渲染时闪一下确认扫进去了，闪完即清 */
 function recordScanRow(row){
   stock.scanRows??=[];
-  const t=new Date().toISOString();scanFlashTime=t;
+  const base=new Date().toISOString();let t=base,n=1;
+  while(stock.scanRows.some(r=>r.time===t))t=base.slice(0,-1)+'-'+(n++)+'Z';
+  scanFlashTime=t;
   stock.scanRows.unshift({time:t,...row});/* 逐扫一行，同码重复扫也逐行记，累计次数递增 */
-  if(stock.scanRows.length>5000)stock.scanRows.length=5000;
   setTimeout(()=>document.querySelectorAll('.scan-flash').forEach(el=>el.classList.remove('scan-flash')),900);/* 闪完摘类，颜色恢复原样 */
 }
 function scanRowMeta(row){
@@ -480,7 +482,8 @@ function suggestOver(){
   node.innerHTML=`<span class="status-chip over">超账面</span> 本轮累计已录 ${total} 件也超过账面数量 ${adjusted} 件。请核对数量。`;
 }
 function beginScan(code){
-  code=String(code||'').trim().slice(0,40);if(!code)return;
+  code=String(code||'').trim();if(!code)return;
+  if(!/^[a-zA-Z0-9._-]{2,40}$/.test(code)||/^9{3,}$/.test(code)){flash('条码需 2–40 位字母/数字/._-，不能是全 9 占位码。',true);return;}
   if(scanEditDirty&&(draft||missing)&&!window.confirm('右边产品信息改过还没保存。扫下一件会放弃修改，确定继续吗？（先点「保存信息」可保存）'))return; if(draft||missing)scanEditDirty=false;
   scanNotice=null;
   const p=Stock.match(code);
