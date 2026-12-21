@@ -20,6 +20,8 @@ function parseImport(matrix,header,codeCol,qtyCol,name){
   let category=(storeCategory||val('系统末级品类','品类')||'').trim();
   /* “A护线管”既可能是换钉服务，也可能是护线管配件：按品名区分，不能整类当服务项 */
   if(category==='A护线管')category=/手工|换钉/.test(title||'')?'服务项/A护线管':'配件/A护线管';
+  /* 旧 8 列工作簿把 A护线管 整类写成“服务项”；按品名把配件从服务项里拆出来 */
+  if(category==='服务项'&&/护管|护线管/.test(title||'')&&!/手工|换钉|穿线|维修|贴膜/.test(title||''))category='配件/护线管';
   const service=topCategory(category)==='服务项';
   const error=!/^[a-zA-Z0-9._-]{2,40}$/.test(code)||/^9{3,}$/.test(code)?'条码不全或占位码':seen.has(code)?'条码重复':!raw||!Number.isSafeInteger(actual)||actual<0||(actual===999&&!service)?'库存缺失、负数或 999 占位':!title?'缺少品名':![retail,cost].every(v=>Number.isFinite(v)&&v>=0)?'请核对零售价和进货价':'';
   if(error){errors.push('第 '+(header+i+2)+' 行 · '+code+' · '+error);return}
