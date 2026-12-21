@@ -154,6 +154,14 @@ function deleteLedgerCategory(nameToDelete){
   stock.logs.unshift({id:'',zone:null,mode:'category',from:nameToDelete,to:'已删除品类及 '+victims.length+' 款物品',time:new Date().toISOString()});
   save();renderLedger();showLedgerCategoryManager();flash('品类「'+nameToDelete+'」和里面 '+victims.length+' 款物品已删除');
 }
+/* 实盘数量属于本轮扫码结果：账面模式写本轮 scanCounts（差异/六页同步），模拟模式才写实际库存 */
+function writeRoundActual(p,n){
+  if(stock.ledger){
+    const r=stock.rounds?.at(-1);if(!r)return;
+    r.scanCounts??={};
+    if(n===null)delete r.scanCounts[p.id];else r.scanCounts[p.id]=n;
+  }else if(n!==null)setLedgerActual(p,n);
+}
 function setLedgerActual(p,target){
   const before=totals(stock,p).amount,current=before??0;
   let delta=target-current;
@@ -309,7 +317,7 @@ function saveProductEdit(form,id){
   if(catRow&&catRow!==p)Object.assign(catRow,{style:p.style,name:nameValue,scanName:nameValue,retail,cost,expected,ledgerNote:note,category});
   const frozen=stock.rounds?.at(-1)?.frozenPrices;
   if(frozen)frozen[p.code]={retail,cost};
-  if(actual!==null)setLedgerActual(p,actual);
+  if(actual!==null)writeRoundActual(p,actual);
   for(const row of stock.scanRows??[])if(row.code===p.code){row.name=nameValue;row.category=category;row.book=expected;}
   stock.logs.unshift({id:p.id,zone:null,mode:'note',from:'改信息前：'+before.name+' · '+(before.category||'未填品类')+' · 账面 '+(before.expected??'无')+' · 实盘 '+(before.actual??'未盘')+' · 零售 '+before.retail,
     to:'改后：'+nameValue+' · '+(category||'未填品类')+' · 账面 '+(expected??'无')+' · 实盘 '+(actual??before.actual??'未盘')+' · 零售 '+retail,time:new Date().toISOString()});
@@ -348,7 +356,7 @@ function applyCellEdit(id,field,raw){
     const n=value===''?null:Stock.quantity(value);
     if(value!==''&&n===null)return '数量请输入整数，空着表示没有';
     if(field==='expected'){if(!p)return '陌生商品没有账面数量';p.expected=n;if(stock.ledger?.values)stock.ledger.values[p.id]=n;}
-    else if(p){if(n!==null)setLedgerActual(p,n);}
+    else if(p)writeRoundActual(p,n);
     else if(n!==null)u.qty=n;
   }
   else if(field==='retail'||field==='cost'||field==='memberPrice'){

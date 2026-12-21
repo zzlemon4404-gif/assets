@@ -151,26 +151,26 @@ const Stock = (() => {
     if(p.expected!=null&&h.qty>p.expected)return false;
     const bucket=(!zone||zone==='pending')?null:zone;
     if(bucket&&!Object.hasOwn(zones,bucket))return false;
-    /* 口径：已经扫过了就扣掉不重复算；还没扫就补进本轮。账面模式动本轮扫码数，模拟模式动货位/未放置数，实际库存与差异同步。 */
+    /* 口径：已经扫过了就不重复加（本轮扫码数保持不变）；还没扫就补进本轮。账面模式动本轮扫码数，模拟模式动货位/未放置数，实际库存与差异同步。 */
     let before,after;
     if(state.ledger){
       const round=state.rounds?.at(-1);if(!round)return false;
       round.scanCounts??={};
       before=roundCount(state,h.id);
       if(alreadyCounted&&(before===null||before<h.qty))return false;
-      after=alreadyCounted?before-h.qty:(before??0)+h.qty;
+      after=alreadyCounted?before:(before??0)+h.qty;
       if(after>99999)return false;
       if(after)round.scanCounts[h.id]=after;else delete round.scanCounts[h.id];
     }else if(bucket){
       before=count(state,h.id,bucket);
       if(alreadyCounted&&(before===null||before<h.qty))return false;
-      after=alreadyCounted?before-h.qty:(before??0)+h.qty;
+      after=alreadyCounted?before:(before??0)+h.qty;
       if(after>99999)return false;
       state.counts[h.id]={...state.counts[h.id],[bucket]:after};
     }else{
       before=unassigned(state,h.id)||null;
       if(alreadyCounted&&(before===null||before<h.qty))return false;
-      after=alreadyCounted?before-h.qty:(before??0)+h.qty;
+      after=alreadyCounted?before:(before??0)+h.qty;
       if(after>99999)return false;
       state.unassigned??={};state.unassigned[h.id]=after;
     }

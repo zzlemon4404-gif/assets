@@ -15,7 +15,8 @@ async function writeTable(items,archive){
  /* 旧数据 source 是 32 列：只取保留列，毛重(9,10)及图片以后丢掉，货号(11)会员价(12)留下 */
  const kept=o.source?.length>exportHeaders.length?[0,1,2,3,4,5,6,7,8,11,12].map(k=>o.source[k]??''):o.source??[];
  const line=Array.from({length:exportHeaders.length},(_,k)=>kept[k]??'');if(archive)line.unshift(kind);
- line[0]||='标品';line[1]=o.code;line[2]=title;line[3]=qty??'';/* 差异导出库存列为本轮实盘，未盘留空；常规导出为实际库存。 */line[4]=price??'';line[5]=cost??'';line[8]=cat||line[8];line[9]||=o.id||'';if(o.memberPrice!=null)line[10]=o.memberPrice;
+ const off=archive?1:0;/* 差异导出首列多了「类型」，后面所有列整体右移一位 */
+ line[off]||='标品';line[off+1]=o.code;line[off+2]=title;line[off+3]=qty??'';/* 差异导出库存列为本轮实盘，未盘留空；常规导出为实际库存。 */line[off+4]=price??'';line[off+5]=cost??'';line[off+8]=cat||line[off+8];line[off+9]||=o.id||'';if(o.memberPrice!=null)line[off+10]=o.memberPrice;
  const diff=kind==='未处理'?null:(qty??0)-(exp??0);
  if(archive)line.push(diff??'待定',diff==null?'待定':+(price*diff).toFixed(2),diff==null?'待定':+(cost*diff).toFixed(2),exp??'—',mark==='特别标注'?'特别标注':'',note);
  rows.push(line)

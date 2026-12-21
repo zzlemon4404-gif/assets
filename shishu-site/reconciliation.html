@@ -246,7 +246,7 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 .more-settings>summary{border-color:#d8d8d8!important;color:#333333!important}
 .more-settings-panel{background:#ffffff!important;border-color:#e2e2e2!important}
 .more-settings-panel small{color:#6f6f6f!important}
-</style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=8"><link rel="stylesheet" href="unify.css?v=24"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
+</style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=8"><link rel="stylesheet" href="unify.css?v=25"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
 <div id="desktop"><header><nav aria-label="页面"><a href="./index.html#floor">卖场工作台</a><a href="./index.html#inventory">实际库存</a><a href="./index.html#scan">扫码录入</a><a href="./index.html#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./index.html#records">盘点记录</a></nav></header>
 <main><div class="filter-bar"><form id="recon-search-form" class="page-search" role="search"><input id="recon-search" type="search" aria-label="搜索差异" placeholder="品名、款号或条码"><button type="submit">搜索</button></form><span class="row-stats stats">共 <b>0</b> 款 · 账面 <b>0</b> 件 · 实盘 <b>0</b> 件 · 差异 <b id="statDiff">0</b> 件 · 差异项 <b id="statDiffItems">0</b> 项</span></div>
 <div class="tab-row"><div class="filters"></div></div>
@@ -254,7 +254,7 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 <div class="wrap"><table><colgroup id="cols"></colgroup><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
 <div class="caption" id="caption"></div></main>
 <footer><details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><small><span class="live">扫码自动更新</span> · <span id="sourceLabel">模拟数据</span></small><button type="button" id="scope"></button><button type="button" id="events">操作流水</button><button type="button" id="history">本轮与历史</button><button type="button" id="scan">扫码录入（F2）</button><button type="button" id="importGo">导入 Excel 表格</button><button type="button" data-export>导出差异 Excel (.xlsx)</button><small>导入在账面库存页完成；危险区：清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。</small><button type="button" id="void">作废重开</button><button id="clearAll" type="button">全部清空，回到模拟初始数据</button></div></details><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><span class="push muted"></span><button class="end">结束本轮盘点</button></footer></div>
-<section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=8"></script><script src="stock.js?v=9"></script><script src="shared.js?v=10"></script><script>
+<section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=9"></script><script src="stock.js?v=10"></script><script src="shared.js?v=10"></script><script>
 const columnOrder=[0,1,16,15,2,3,4,5,6,8,9,10,11,12,13,14];
 const columnWidths=[60,164,100,68,68,60,72,72,88,72,88,148,96,112,84,304,88];
 const columnNames='类型 条码 品类 账面数量 实盘 差异 零售价 门店会员价 差异金额 进货价 差异成本 处理提示 异常标注 备注 操作 品名 款号'.split(' ');
