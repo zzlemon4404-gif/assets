@@ -301,7 +301,7 @@ function scanRowsView(){
   const all=[...(stock.scanRows??[]),...holdScanRows()].sort((a,b)=>String(b.time).localeCompare(String(a.time)));/* 逐行显示每一次扫码，挂单按时间混在记录里，不合并同码 */
   /* 空记录也走同一骨架：页签行→品类行→黑表头，不许整块消失把版式顶乱 */
   const counts=new Map();
-  for(const row of all){const c=scanRowCat(row);counts.set(c,(counts.get(c)||0)+1);}
+  for(const row of all){const c=scanRowCat(row);counts.set(c,(counts.get(c)||0)+(row.qty||1));}/* 品类计数按件数，扫入/改删实时重算 */
   const catButtons=[...topCategories(),...(counts.has('未填品类')&&!topCategories().includes('未填品类')?['未填品类']:[])];
   if(scanCatFilter&&!catButtons.includes(scanCatFilter))scanCatFilter='';
   const sq=scanSearch.toLowerCase();
@@ -309,13 +309,13 @@ function scanRowsView(){
   const latest=all[0];
   const chip=(name,label,n)=>'<button type="button" class="scan-cat-chip'+(scanCatFilter===name?' active':'')+'" data-action="scan-cat" data-id="'+safe(name)+'" aria-pressed="'+String(scanCatFilter===name)+'">'+safe(label)+' <b>'+n+'</b></button>';
   const stateCounts={normal:0,over:0,unknown:0,hold:0};
-  for(const row of all){const c=scanRowStatus(row).cls;if(c in stateCounts)stateCounts[c]++;}
+  for(const row of all){const c=scanRowStatus(row).cls;if(c in stateCounts)stateCounts[c]+=(row.qty||1);}/* 状态计数按件数实时重算 */
   const stateBtn=(id,label,n)=>'<button type="button" class="scan-state-chip'+(scanStateFilter===id?' active':'')+'" data-action="scan-state" data-id="'+id+'" aria-pressed="'+String(scanStateFilter===id)+'">'+label+' <b>'+n+'</b></button>';
   const tabs='<div class="tab-row scan-state-row" role="group" aria-label="按状态筛选扫码记录">'
     +'<span class="page-search scan-row-search"><input id="scan-search" type="search" aria-label="搜索扫码记录" value="'+safe(scanSearch)+'" placeholder="品名、款号或条码"><button type="button" data-action="scan-search-btn">搜索</button></span><span class="cat-label">状态</span>'
-    +'<button type="button" class="scan-state-chip'+(!scanStateFilter?' active':'')+'" data-action="scan-state" data-id="" aria-pressed="'+String(!scanStateFilter)+'">全部 <b>'+all.length+'</b></button>'
+    +'<button type="button" class="scan-state-chip'+(!scanStateFilter?' active':'')+'" data-action="scan-state" data-id="" aria-pressed="'+String(!scanStateFilter)+'">全部 <b>'+all.reduce((n,r)=>n+(r.qty||1),0)+'</b></button>'
     +stateBtn('normal','正常',stateCounts.normal)+stateBtn('over','超账面',stateCounts.over)+stateBtn('unknown','陌生商品',stateCounts.unknown)+stateBtn('hold','挂单',stateCounts.hold)+'</div>';
-  const chips=tabs+'<div class="cat-row scan-cat-filters cat-buttons" role="group" aria-label="按品类筛选扫码记录"><span class="cat-label">品类</span>'+chip('','全部品类',all.length)+catButtons.map(c=>chip(c,c,counts.get(c)||0)).join('')+'</div>';
+  const chips=tabs+'<div class="cat-row scan-cat-filters cat-buttons" role="group" aria-label="按品类筛选扫码记录"><span class="cat-label">品类</span>'+chip('','全部品类',all.reduce((n,r)=>n+(r.qty||1),0))+catButtons.map(c=>chip(c,c,counts.get(c)||0)).join('')+'</div>';
   const body=rows.length
     ? '<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>序号</th><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th class="num">账面数量</th><th class="num">本次数量</th><th>状态</th><th>时间</th><th>操作</th></tr></thead><tbody>'
       +rows.map((row,rowIdx)=>{
