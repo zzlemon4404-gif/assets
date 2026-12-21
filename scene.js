@@ -5,13 +5,13 @@ function createScene(canvas, onDraw) {
   const anchors = {racket:[-5.2,0,-3.7], shoes:[.3,0,-4.15], bags:[5.15,0,-3.6], apparel:[4.5,0,.05], checkout:[-3.8,0,2.6]};
   const scene = [];
   const make = (x,z,w,d,h,color,id=null,y=0) => scene.push({x,z,w,d,h,color,id,y});
-  make(0,0,16.8,11.4,.22,[88,88,88],null,-.22);
-  make(-7.35,-1,.2,7,1.8,[98,98,98]);
-  make(-.4,-5.3,14.3,.16,1.7,[100,100,100]);
-  make(7.85,.1,.18,9.65,.65,[102,102,102]);
-  make(.3,5.23,14.9,.16,.54,[114,114,114]);
-  const wood=[110,110,110], iron=[76,76,76], fabric=[103,103,103];
-  const book=[[131,131,131],[104,104,104],[94,94,94],[113,113,113],[91,91,91]];
+  make(0,0,16.8,11.4,.22,[87,90,82],null,-.22);
+  make(-7.35,-1,.2,7,1.8,[98,99,92]);
+  make(-.4,-5.3,14.3,.16,1.7,[100,101,93]);
+  make(7.85,.1,.18,9.65,.65,[92,107,99]);
+  make(.3,5.23,14.9,.16,.54,[102,120,111]);
+  const wood=[133,105,74], iron=[69,79,75], fabric=[89,108,112];
+  const book=[[145,129,102],[84,113,114],[120,86,66],[115,116,94],[78,94,111]];
   function shelving(id,w,d) {
     const [x,,z]=anchors[id];
     make(x,z,w,d,.16,wood,id);
@@ -28,17 +28,17 @@ function createScene(canvas, onDraw) {
   make(4.5,.05,1.85,.08,.08,iron,'apparel',1.52);
   for(let i=0;i<7;i++)make(3.73+i*.24,.05,.18,.52,.69,book[i%book.length],'apparel',.76);
   make(-3.8,2.6,3.15,.96,.91,wood,'checkout');
-  make(-3.8,2.6,3.22,1.06,.12,[135,135,135],'checkout',.91);
+  make(-3.8,2.6,3.22,1.06,.12,[149,134,105],'checkout',.91);
   make(-4.36,2.5,.56,.34,.08,iron,'checkout',1.03);
-  make(-4.36,2.45,.41,.1,.33,[57,57,57],'checkout',1.1);
-  make(-3.21,2.59,.31,.25,.10,[193,193,193],'checkout',1.04);
+  make(-4.36,2.45,.41,.1,.33,[48,61,58],'checkout',1.1);
+  make(-3.21,2.59,.31,.25,.10,[204,193,166],'checkout',1.04);
   make(-.15,.65,2,1.12,.75,fabric);
   make(-.15,.65,2.08,1.16,.1,wood,null,.75);
   make(2.12,3.03,1.9,.78,.44,iron);
   make(5.88,3.91,1.23,.79,.78,wood);
   for(const [x,z] of [[-6.9,4.7],[6.9,-4.5],[-6.8,-2.4]]){
-    make(x,z,.43,.43,.46,[102,102,102]);
-    make(x,z,.49,.46,.52,[100,100,100],null,.46);
+    make(x,z,.43,.43,.46,[113,101,80]);
+    make(x,z,.49,.46,.52,[86,111,83],null,.46);
   }
   const origin={yaw:-.36,zoom:1,x:0,z:0,panX:0,panY:0,cx:.5,cy:.5};
   const shots={
@@ -81,9 +81,9 @@ function createScene(canvas, onDraw) {
       ctx.beginPath();ctx.moveTo(...f.vertices[0].slice(0,2));
       for(const p of f.vertices.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();
       ctx.fillStyle=`rgb(${f.color.join(',')})`;ctx.fill();
-      ctx.strokeStyle=selected&&f.id===selected?'#c9c9c9':'#292929';ctx.lineWidth=selected&&f.id===selected?1.15:.55;ctx.stroke();
+      ctx.strokeStyle=selected&&f.id===selected?'#a0d7b1':'#252b25';ctx.lineWidth=selected&&f.id===selected?1.15:.55;ctx.stroke();
       if(f.floor&&!faces[index+1]?.floor){
-        ctx.beginPath();ctx.strokeStyle='#5f5f5f';ctx.lineWidth=.7;
+        ctx.beginPath();ctx.strokeStyle='#596158';ctx.lineWidth=.7;
         for(let x=-8;x<=8;x++){const a=project(x,.005,-5.65),b=project(x,.005,5.65);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);}
         for(let z=-5;z<=5;z++){const a=project(-8.36,.005,z),b=project(8.36,.005,z);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);}
         ctx.stroke();

@@ -401,4 +401,3 @@ button.category-drop-ready{background:#efefef!important;border-color:var(--green
 .bar .nav button[aria-current="page"]{background:#ffffff;color:#111111;border-color:#ffffff}
 .bar input{background:#ffffff;color:#111111}
 table th,.scan-table th,#stock-grid th,.stock-table th,thead th{background:#111111;color:#ffffff}
-.stage,canvas#scene{filter:grayscale(1)}

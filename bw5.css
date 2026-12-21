@@ -11,7 +11,7 @@ html:root{
   text-decoration-color:#737373!important;column-rule-color:#d4d4d4!important;
 }
 ::selection{background:#111111!important;color:#ffffff!important}
-img,canvas,svg,video,picture{filter:grayscale(1)!important}
+img,svg,video,picture{filter:grayscale(1)!important} canvas{filter:none!important}
 a{color:inherit!important}
 /* 顶栏与表头：黑底白字，两页统一 */
 header,.bar,footer{background:#111111!important;color:#ffffff!important;border-color:#111111!important}
@@ -46,3 +46,26 @@ input[type="range"],input[type="checkbox"],input[type="radio"],progress{accent-c
 [class*="drop-active"],.receiving{outline-color:#111111!important}
 .latest{box-shadow:inset 4px 0 0 #111111!important}
 .picked{background-color:#e5e5e5!important;box-shadow:inset 3px 0 #111111!important}
+/* bw6 扫码页 UX 骨架（参考图：任务条/扫码大框/记录表/右侧汇总）Operate模式克制 */
+#scan .scan-taskbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#fff;border:1px solid #d8d8d8;padding:10px 16px;margin:0 0 12px;font-size:.95rem}
+#scan .scan-task-label{color:#737373}#scan .scan-task-state{border:1px solid #111;padding:1px 8px;font-weight:700}
+#scan .scan-task-note{margin-left:auto;color:#737373}
+#scan .scan-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+#scan .scan-main-col{display:grid;gap:12px;min-width:0}
+#scan .scan-hero{background:#fff;border:1px solid #d8d8d8;padding:16px}
+#scan .scan-main-form{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+#scan .scan-main-input{font-size:1.6rem;padding:14px 16px;border:2px solid #111!important;background:#fff!important;color:#111!important}
+#scan .scan-main-btn{min-height:56px;padding:0 28px;font-size:1.05rem}
+#scan .scan-compact-log{background:#fff;border:1px solid #d8d8d8;padding:12px 16px}
+#scan .scan-table{width:100%;border-collapse:collapse}
+#scan .scan-table th{background:#111!important;color:#fff!important;text-align:left;padding:10px}
+#scan .scan-table td{padding:9px 10px;border-top:1px solid #e5e5e5}
+#scan .scan-table .num{text-align:right;font-variant-numeric:tabular-nums}
+#scan .scan-side{background:#fff;border:1px solid #d8d8d8}
+#scan .scan-side-head{background:#111;color:#fff;font-weight:700;padding:10px 14px}
+#scan .scan-side .scan-summary,#scan .scan-side .scan-panel-metrics,#scan .scan-side-tools{padding:12px 14px;border-top:1px solid #e5e5e5;display:grid;gap:8px}
+#scan .scan-side .scan-summary b{font-size:1.25rem}
+#scan .scan-compact-editor{background:#fff;border:1px solid #d8d8d8;padding:12px 16px}
+@media(max-width:1100px){#scan .scan-layout{grid-template-columns:1fr}}
+/* 差异页锁死黑白 */
+th,thead th{background:#111!important;color:#fff!important}

@@ -297,9 +297,12 @@ function checkoutView(){
   }
   const toolsHtml=scanTalkPhoto()+'<div class="scan-actions">'+btn(orders?'挂单（待核实 '+orders+' 条）':'挂单','holds')+'<button type="button" id="prefs">扫码设置</button></div>';
   const toolbar='<style>#scan .scan-tools-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 8px;margin:7px 0 0;padding-top:6px;border-top:1px solid #e7e7e7}#scan .scan-tools-top .scan-talk-photo{display:contents}#scan .scan-tools-top .scan-actions{display:contents}#scan .scan-tools-top .scan-tip{flex-basis:100%;order:2;font-size:.78rem;margin:0}#scan .scan-tools-top button{min-height:32px;padding:4px 10px;font-size:.82rem;border-radius:6px}#scan .scan-tools-top img{order:3}#scan .scan-tools-top .demo-menu{font-size:.85rem;align-self:center}</style><div class="scan-tools-top" role="group" aria-label="扫码快捷工具">'+toolsHtml+'</div>';
-  return head+'<div class="scan-compact-input">'+form+scanSummaryView()+'</div>'
-    +'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>本轮扫码记录</strong><small>最近扫描在最上面</small></div>'+scanRowsView()+'</section>'
-    +'<div class="scan-compact-grid"><div class="scan-compact-input">'+scanQuantityChart(latest)+toolbar+'</div><aside class="scan-compact-editor" aria-label="当前商品编辑"><div class="scan-metric-heading"><strong>当前商品 / 编辑</strong></div><div class="scan-editor-inner">'+right+'</div></aside></div>';
+  const rows=stock.scanRows??[],unknown=(stock.pending??[]).length;
+  const taskbar='<div class="scan-taskbar"><span class="scan-task-label">当前任务</span><strong>本轮盘点</strong><span class="scan-task-state">进行中</span><span>已扫 <b>'+rows.length+'</b> 行</span><span>陌生码 <b>'+unknown+'</b> 款</span><span class="scan-task-note">扫一件记一行 · 最近在最上面</span></div>';
+  const summary='<aside class="scan-side" aria-label="盘点汇总"><div class="scan-side-head">盘点汇总</div>'+scanSummaryView()+scanQuantityChart(latest)+scanCategoryChart()+'<div class="scan-side-tools">'+toolbar+'</div></aside>';
+  return head+taskbar+'<div class="scan-layout"><div class="scan-main-col"><div class="scan-compact-input scan-hero">'+form+'</div>'
+    +'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>扫码记录</strong><small>共 '+rows.length+' 行 · 最近扫描在最上面</small></div>'+scanRowsView()+'</section>'
+    +'<aside class="scan-compact-editor" aria-label="当前商品编辑"><div class="scan-metric-heading"><strong>当前商品 / 编辑</strong></div><div class="scan-editor-inner">'+right+'</div></aside></div>'+summary+'</div>';
 }
 function applyScanEditToProduct(p){
   const f=ensureScanEdit(),changes=[];
