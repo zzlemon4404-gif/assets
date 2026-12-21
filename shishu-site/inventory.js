@@ -331,15 +331,15 @@ function renderInventory(){
   const catCounts=new Map();for(const r of allRows)catCounts.set(r.category,(catCounts.get(r.category)||0)+1);
   const catBtn=(cat,label,n)=>`<button type="button" class="cat-btn${categoryFilter===cat?' active':''}" data-action="stock-category-filter" data-id="${safe(cat)}" aria-pressed="${categoryFilter===cat}">${safe(label)} <b>${n}</b></button>`;
   $('inventory').innerHTML=`<div class="inventory-dashboard ${window.__sideHidden?'side-hidden':''}"><div class="inventory-main" id="inventory-title" tabindex="-1">
+    <div class="stats-line skel-stats">实际库存共 <b>${allRows.length}</b> 款　当前筛选 <b>${rows.length}</b> 款　陌生商品 <b>${(stock.pending??[]).length}</b> 款</div>
     <div class="filter-bar stock-filter-bar">
       <form id="inventory-search" class="page-search" role="search"><input id="inventory-search-text" type="search" aria-label="搜索实际库存" value="${safe(query)}" placeholder="品名、款号或条码"><button type="submit">搜索</button></form>
       <label class="filter-select" for="stock-location">货位<select id="stock-location">${opt('',currentPlace,'全部货位')}${[...shelves,'island'].map(zone=>opt(zone,currentPlace,name(zone))).join('')}${opt('pending',currentPlace,'未放置区域')}${opt('assigned',currentPlace,'已放置')}</select></label>
       <label class="filter-select" for="status-filter">盘点状态<select id="status-filter">${opt('',statusFilter,'全部状态')}${['已盘','待盘','待核','未处理','陌生商品'].map(state=>opt(state,statusFilter)).join('')}</select></label>
       ${window.__sideHidden?'<button type="button" class="side-reopen" data-action="side-open">显示汇总栏</button>':''}
     </div>
+    <div class="tab-row skel-placeholder" id="selection-tools">${inventoryActionBar()||'<span class="cat-label">批量</span><span class="skel-note">勾选商品后，这里出现移动货位、批量改品类</span>'}</div>
     <div class="cat-row cat-buttons" role="group" aria-label="按品类筛选"><span class="cat-label">品类</span>${catBtn('','全部品类',allRows.length)}${cats.map(cat=>catBtn(cat,cat,catCounts.get(cat)||0)).join('')}</div>
-    </div>
-    <div id="selection-tools">${inventoryActionBar()}</div>
     <div class="table-wrap stock-table ${stockShowMoney?'show-money':''}" role="region" aria-label="实际库存列表" tabindex="0"><table id="stock-grid"><thead><tr>
       <th class="stock-check"><input type="checkbox" data-pick-all aria-label="选择当前列表全部商品"></th><th>条码</th><th class="stock-desktop">款号</th><th>品名</th>
       ${['品类','货位','账面数量','实际库存','差异','状态'].map((t,i)=>`<th class="stock-desktop ${i>=2&&i<=4?'num':''}">${t}</th>`).join('')}<th>操作</th>

@@ -649,3 +649,121 @@ body>.bar{grid-template-areas:"brand brand brand brand" "nav search last progres
 .hold-choice label:has(input:checked){border-color:#111;background:#111;color:#fff}
 .hold-choice input{width:20px;height:20px;flex:0 0 20px}
 @media(max-width:640px){.hold-choice{grid-template-columns:1fr}}
+
+/* 临时挂单简化：一屏看完新建+列表，核实点一下完成 */
+#detail:has(.hold-body){width:min(760px,calc(100% - 24px))!important}
+.hold-body{padding:12px 14px!important}
+.hold-create{display:flex!important;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:0!important}
+.hold-create label{display:grid;gap:4px;font-size:13px;color:#555}
+.hold-create label.barcode{flex:1 1 260px;min-width:220px}
+.hold-create input{height:38px;box-sizing:border-box}
+.hold-create .quantity{width:72px!important;text-align:center}
+.hold-create button.primary{height:38px;padding:0 18px;font-weight:800}
+#hold-create-error{margin:6px 0 0;min-height:0}
+#hold-create-error:empty{display:none}
+.hold-list{max-height:48vh;overflow:auto;margin-top:10px!important}
+.hold-list li{display:flex;align-items:center;gap:10px;padding:10px 2px!important;flex-wrap:wrap}
+.hold-info{flex:1 1 220px;min-width:0}
+.hold-info strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hold-ops{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hold-ops button{min-height:38px;padding:7px 14px;border-radius:6px;font-weight:800;cursor:pointer}
+.hold-ops .hold-yes{background:#fff;color:#111;border:2px solid #111}
+.hold-ops .hold-no{background:#111;color:#fff;border:2px solid #111}
+.hold-ops .hold-cancel-btn{min-height:30px;padding:3px 8px;font-weight:400;font-size:12px;color:#777;background:none;border:0;text-decoration:underline}
+@media(max-width:640px){.hold-ops{flex-basis:100%}.hold-ops .hold-yes,.hold-ops .hold-no{flex:1}}
+
+/* ===== 六页同一骨架根治：统计32 → 搜索52 → 页签52 → 品类52 → 黑表头38，每行间隔10 =====
+   内容区顶部内边距12，黑表头距导航下沿 = 12+32+10+52+10+52+10+52+10 = 240px，六页一致。
+   缺哪行用等高占位行（放统计/说明），不留纯空白，不许额外行把黑条顶下去。 */
+.shell{padding:12px 20px 28px!important}
+#desktop main{padding:12px 20px 0!important}
+html.embedded-reconciliation #desktop main{padding:0!important}
+.stats-line,#desktop .stats,#scan .scan-taskbar{
+  height:32px!important;min-height:32px!important;max-height:32px!important;
+  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:8px 18px!important;
+  width:100%!important;box-sizing:border-box!important;padding:4px 12px!important;margin:0 0 10px!important;
+  overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;white-space:nowrap}
+.stats-line::-webkit-scrollbar,#desktop .stats::-webkit-scrollbar,#scan .scan-taskbar::-webkit-scrollbar{display:none}
+.filter-bar,.tab-row,.cat-row,.ledger-categories,#desktop .category-filters,#scan .scan-hero{
+  height:52px!important;min-height:52px!important;max-height:52px!important;
+  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:6px!important;
+  width:100%!important;box-sizing:border-box!important;padding:7px 12px!important;margin:0 0 10px!important;
+  overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none}
+.filter-bar::-webkit-scrollbar,.tab-row::-webkit-scrollbar,.cat-row::-webkit-scrollbar,#scan .scan-hero::-webkit-scrollbar{display:none}
+.skel-note{font-size:13px;color:#737373;white-space:nowrap}
+.skel-stats b{color:#111}
+#desktop .recon-finance{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;cursor:pointer}
+#desktop .reconcile-columns{display:none!important}
+/* 账面页：统计行排第一（DOM在表前由flex order定序），子视图同骨架 */
+#ledger{display:flex!important;flex-direction:column!important}
+#ledger .stats-line{order:1}
+#ledger .ledger-toolbar{order:2}
+#ledger .ledger-tabs{order:3}
+#ledger .ledger-categories{order:4}
+#ledger .table-wrap,#ledger .ledger-review,#ledger .log{order:5}
+#ledger .more-settings{order:6}
+#ledger .ledger-notice{order:0;margin:0 0 10px!important}
+#ledger .ledger-controls{order:4;height:52px!important;min-height:52px!important;display:flex!important;align-items:center;gap:8px;padding:7px 12px!important;margin:0 0 10px!important;box-sizing:border-box;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow-x:auto;scrollbar-width:none}
+/* 实际库存：主区去边框内边距，左边缘与他页齐；汇总栏在右，关掉后全宽 */
+#inventory .inventory-main{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;min-width:0}
+#inventory #selection-tools{height:52px!important;min-height:52px!important;margin:0 0 10px!important;padding:7px 12px!important}
+#inventory .selection-tools{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#inventory .inventory-side{align-self:start}
+.table-wrap,.stock-table,#scan .scan-table-wrap,#desktop .wrap{margin:0!important}
+.shell table thead th,#desktop .wrap thead th{height:38px!important;min-height:38px!important;max-height:38px!important}
+/* 扫码页：任务条=统计行，干活区=搜索行，状态=页签行，品类行，黑表头 */
+#scan .scan-compact-log{border:0!important;background:transparent!important;padding:0!important;margin:0!important}
+#scan .scan-hero{position:relative;overflow:visible!important}
+#scan .scan-work-row{display:flex!important;align-items:center;gap:8px;flex-wrap:nowrap;width:100%}
+#scan .scan-work-row .scan-main-form{display:flex;align-items:center;gap:8px;flex:1 1 auto;max-width:none!important;margin:0;min-width:0}
+#scan .scan-work-row .scan-input-label{font-weight:700;white-space:nowrap}
+#scan .scan-work-row .scan-main-input{flex:1 1 auto;min-width:160px;height:38px!important;min-height:38px!important;font-size:16px;box-sizing:border-box}
+#scan .scan-work-row button{height:38px!important;min-height:38px!important;padding:4px 10px!important;font-size:14px!important;font-weight:700;border-radius:6px;white-space:nowrap;box-sizing:border-box}
+#scan .scan-work-row .scan-main-btn{width:96px!important;flex:0 0 96px!important;background:#111!important;color:#fff!important;border:2px solid #111!important}
+#scan .scan-work-row .scan-big-btn,#scan .scan-work-row .hold-main-btn,#scan .scan-work-row .service-main-btn{
+  width:148px!important;flex:0 0 148px!important;background:#fff!important;color:#111!important;border:2px solid #111!important;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#scan .scan-work-row .scan-talk-photo{display:contents}
+#scan .scan-work-row img#scan-photo-preview{position:absolute;right:12px;top:calc(100% + 8px);max-height:120px;max-width:180px;z-index:31;border:1px solid var(--line);background:#fff}
+#scan .scan-state-row .scan-row-search{margin-left:auto}
+#scan .scan-state-chip.active{background:#111!important;color:#fff!important;border-color:#111!important;font-weight:700}
+/* 陌生商品编辑条：浮层贴干活区下，不占行、不顶黑表头；收紧一行 */
+#scan .scan-hero .unknown-strip{
+  position:absolute!important;left:0;right:0;top:calc(100% + 8px);z-index:30;
+  display:flex!important;flex-wrap:wrap;align-items:flex-end;gap:6px 10px!important;
+  margin:0!important;padding:10px 12px!important;background:#fff!important;
+  border:2px solid #111!important;border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+#scan .scan-hero .unknown-strip strong{font-size:14px;white-space:nowrap;padding-bottom:8px}
+#scan .scan-hero .unknown-strip label{display:grid;gap:2px;font-size:12px;color:#555}
+#scan .scan-hero .unknown-strip input,#scan .scan-hero .unknown-strip select{height:34px!important;min-height:34px!important;padding:3px 8px!important;box-sizing:border-box}
+#scan .scan-hero .unknown-strip #unknown-name{width:220px}
+#scan .scan-hero .unknown-strip #unknown-retail,#scan .scan-hero .unknown-strip #unknown-cost{width:88px}
+#scan .scan-hero .unknown-strip #unknown-note{width:160px}
+#scan .scan-hero .unknown-strip button.primary{height:34px!important;min-height:34px!important;padding:3px 26px!important;background:#111!important;color:#fff!important;border:2px solid #111!important;font-weight:800}
+/* 拖图高亮：按钮/编辑条/扫码区 */
+#scan .scan-drop-active{outline:3px dashed #111!important;outline-offset:-3px;background:#f0f0f0!important}
+#scan-photo-btn.scan-drop-active{background:#111!important;color:#fff!important}
+/* 提示改为底部小条，不占行高 */
+#scan .scan-tip{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:80;
+  background:#111;color:#fff;padding:9px 18px;border-radius:999px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:90vw}
+#scan .scan-tip[hidden]{display:none!important}
+
+/* 扫码记录行与他页同格式：时间/备注小字不占行，行内改，数量加减 */
+#scan .scan-row-time{display:block;font-size:11px;color:#8a8a8a;line-height:1.2}
+#scan .scan-row-note{display:block;font-size:12px;color:#737373;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scan .scan-row-name[data-action]{cursor:pointer;text-decoration:underline dotted #999;text-underline-offset:3px}
+#scan .scan-inline-edit{display:flex;gap:6px;align-items:center}
+#scan .scan-inline-edit input{height:34px;min-height:34px;padding:3px 8px;box-sizing:border-box}
+#scan .scan-inline-edit #inline-name{flex:1;min-width:120px}
+#scan .scan-inline-edit #inline-retail,#scan .scan-inline-edit #inline-cost{width:76px}
+#scan .scan-table select#inline-category{height:34px;min-height:34px;width:100%;padding:3px 4px;box-sizing:border-box}
+#scan .scan-qty-step{display:inline-flex;align-items:center;gap:6px}
+#scan .scan-qty-step button{width:26px;height:26px;min-height:26px;padding:0;font-weight:800;border:1px solid #bbb;background:#fff;border-radius:4px;cursor:pointer}
+#scan .scan-row-ops .small-btn{min-height:28px;padding:2px 10px;margin-right:4px;white-space:nowrap}
+#scan .scan-row-ops .scan-row-del{color:#8a8a8a;border-color:#ddd;font-size:12px}
+.sheet[hidden],#ledger[hidden],section[hidden]{display:none!important}
+#ledger{gap:0!important}
+#records,#scan,#inventory,#ledger{gap:0!important}
+#scan .scan-row-ops{white-space:nowrap!important}
+#scan .scan-hero .unknown-strip label{background:transparent!important}
+#scan .scan-state{white-space:nowrap}

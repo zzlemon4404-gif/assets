@@ -236,8 +236,9 @@ function scanRight(){
     +'</div><div class="scan-save-row"><button type="button" id="save-scan-info" class="'+(scanEditDirty?'primary':'')+'">保存信息'+(scanEditDirty?'（未保存）':'')+'</button><small class="muted">陌生商品才在这里补信息；账面已有商品扫出后不能改信息</small></div></div>';
 }
 function scanTalkPhoto(){
-  return '<div class="scan-talk-photo"><button type="button" id="scan-talk" class="scan-big-btn">🎙 语音说话</button>'
-    +'<button type="button" id="scan-photo-btn" class="scan-big-btn">🖼 图片识别 / 上传</button>'
+  if(!(stock.pending??[]).length)return '<span id="scan-tip" class="scan-tip" role="status" hidden></span>';
+  return '<div class="scan-talk-photo"><button type="button" id="scan-talk" class="scan-big-btn has-unknown">🎙 语音补信息</button>'
+    +'<button type="button" id="scan-photo-btn" class="scan-big-btn has-unknown">🖼 图片补信息</button>'
     +'<input type="file" id="scan-photo" accept="image/*" hidden>'
     +'<span id="scan-tip" class="scan-tip" role="status" hidden></span>'
     +'<img id="scan-photo-preview" alt="标签照片预览"'+(window.__scanPhotoPreview?' src="'+safe(window.__scanPhotoPreview)+'"':' hidden')+'></div>';
@@ -251,7 +252,7 @@ function holdScanRows(){
 function scanRowStatus(row){
   if(row.hold)return {label:'挂单·'+(holdStatusText[row.status]||row.status),cls:'hold'};
   /* Excel 扫码录入逻辑：账面有条码哪怕数量 0 也显示真实信息，超了叫超账面；账面没有叫陌生商品，补完信息叫新补录 */
-  if(row.unknown){const u=(stock.pending??[]).find(x=>x.code===row.code);const filled=u&&u.name&&u.category&&u.retail!=null;return {label:filled?'新补录':'陌生商品·待补信息',cls:'unknown'};}
+  if(row.unknown){const u=(stock.pending??[]).find(x=>x.code===row.code);const filled=u&&u.name&&u.category&&u.retail!=null;return {label:filled?'新补录':'陌生商品',cls:'unknown'};}
   if(row.book==null)return {label:'新补录',cls:'unknown'};
   if(row.cumulative>row.book)return {label:'超账面',cls:'over'};
   return {label:'正常',cls:'normal'};
@@ -279,21 +280,21 @@ function unknownEditor(){
   const u=(stock.pending??[]).find(x=>x.code===missing);if(!u)return '';
   const cats=stockCategories();const autoCat=u.category||autoCategoryByName(u.name)||'';
   const f=ensureScanEdit();
-  return '<form class="unknown-editor unknown-strip" id="unknown-meta-form"><strong>陌生商品·待补信息 '+safe(missing)+'</strong><span class="unknown-strip-note">账面没有这个码，已记一行，不用停扫；补完名字品类价格就是新补录</span>'
+  return '<form class="unknown-editor unknown-strip" id="unknown-meta-form"><strong>陌生商品·待补信息 '+safe(missing)+'</strong>'
     +'<label>名字<input id="unknown-name" maxlength="80" autocomplete="off" placeholder="例如：黑色大袜子" value="'+safe(u.name||f.name||'')+'"></label>'
     +'<label>品类<select id="unknown-category"><option value="">未填品类（待选）</option>'+cats.map(c=>opt(c,autoCat)).join('')+'</select></label>'
     +'<label>零售价<input id="unknown-retail" inputmode="decimal" autocomplete="off" placeholder="元" value="'+safe(f.retail??'')+'"></label>'
     +'<label>进货价<input id="unknown-cost" inputmode="decimal" autocomplete="off" placeholder="可不填" value="'+safe(f.cost??'')+'"></label>'
     +'<label class="unknown-note">备注<input id="unknown-note" maxlength="120" autocomplete="off" placeholder="备注" value="'+safe(u.note||'')+'"></label>'
-    +'<label>累计数量<input id="missing-qty" class="quantity" inputmode="numeric" min="0" step="1" value="'+(u.qty??1)+'" required></label>'
-    +'<button type="submit">保存信息和累计数量</button><button type="button" class="primary" id="store-sku">建档并计入</button></form>';
+    +'<button type="button" class="primary" id="store-sku">保存</button></form>';
 }
 let scanCatFilter='',scanSearch='';
 function scanRowCat(row){return (categoryPathText(scanRowMeta(row).category).split(/\s*[\/＞]\s*/)[0])||'未填品类';}
 let scanStateFilter='';
+let scanInlineEdit=''; /* 正在行内改的扫码行 time */
 function scanRowsView(){
   const all=[...(stock.scanRows??[]),...holdScanRows()].sort((a,b)=>String(b.time).localeCompare(String(a.time)));/* 逐行显示每一次扫码，挂单按时间混在记录里，不合并同码 */
-  if(!all.length)return '<div class="scan-empty">还没扫。把光标放在上面大框里，扫码枪扫一件，这里就多一行；挂的单也会显示在这里。</div>';
+  /* 空记录也走同一骨架：页签行→品类行→黑表头，不许整块消失把版式顶乱 */
   const counts=new Map();
   for(const row of all){const c=scanRowCat(row);counts.set(c,(counts.get(c)||0)+1);}
   const catButtons=[...stockCategories(),...(counts.has('未填品类')&&!stockCategories().includes('未填品类')?['未填品类']:[])];
@@ -302,17 +303,45 @@ function scanRowsView(){
   const rows=all.filter(row=>(!scanCatFilter||scanRowCat(row)===scanCatFilter)&&(!scanStateFilter||scanRowStatus(row).cls===scanStateFilter)&&(!sq||[row.code,scanRowMeta(row).name,scanRowCat(row)].some(v=>String(v||'').toLowerCase().includes(sq))));
   const latest=all[0];
   const chip=(name,label,n)=>'<button type="button" class="scan-cat-chip'+(scanCatFilter===name?' active':'')+'" data-action="scan-cat" data-id="'+safe(name)+'" aria-pressed="'+String(scanCatFilter===name)+'">'+safe(label)+' <b>'+n+'</b></button>';
-  const chips='<div class="filter-bar scan-filter-bar"><span class="page-search"><input id="scan-search" type="search" aria-label="搜索扫码记录" value="'+safe(scanSearch)+'" placeholder="品名、款号或条码"><button type="button" data-action="scan-search-btn">搜索</button></span></div><div class="cat-row scan-cat-filters cat-buttons" role="group" aria-label="按品类筛选扫码记录"><span class="cat-label">品类</span>'+chip('','全部品类',all.length)+catButtons.map(c=>chip(c,c,counts.get(c)||0)).join('')+'</div></div>';
+  const stateCounts={normal:0,over:0,unknown:0,hold:0};
+  for(const row of all){const c=scanRowStatus(row).cls;if(c in stateCounts)stateCounts[c]++;}
+  const stateBtn=(id,label,n)=>'<button type="button" class="scan-state-chip'+(scanStateFilter===id?' active':'')+'" data-action="scan-state" data-id="'+id+'" aria-pressed="'+String(scanStateFilter===id)+'">'+label+' <b>'+n+'</b></button>';
+  const tabs='<div class="tab-row scan-state-row" role="group" aria-label="按状态筛选扫码记录"><span class="cat-label">状态</span>'
+    +'<button type="button" class="scan-state-chip'+(!scanStateFilter?' active':'')+'" data-action="scan-state" data-id="" aria-pressed="'+String(!scanStateFilter)+'">全部 <b>'+all.length+'</b></button>'
+    +stateBtn('normal','正常',stateCounts.normal)+stateBtn('over','超账面',stateCounts.over)+stateBtn('unknown','陌生商品',stateCounts.unknown)+stateBtn('hold','挂单',stateCounts.hold)
+    +'<span class="page-search scan-row-search"><input id="scan-search" type="search" aria-label="搜索扫码记录" value="'+safe(scanSearch)+'" placeholder="品名、款号或条码"><button type="button" data-action="scan-search-btn">搜索</button></span></div>';
+  const chips=tabs+'<div class="cat-row scan-cat-filters cat-buttons" role="group" aria-label="按品类筛选扫码记录"><span class="cat-label">品类</span>'+chip('','全部品类',all.length)+catButtons.map(c=>chip(c,c,counts.get(c)||0)).join('')+'</div>';
   const body=rows.length
     ? '<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>条码</th><th>品名</th><th>品类</th><th class="num">累计次数</th><th class="num">账面数量</th><th>状态</th><th>操作</th></tr></thead><tbody>'
       +rows.map(row=>{
         const st=scanRowStatus(row),m=scanRowMeta(row);
-        const edit=row.hold?(row.status==='pending'?btn('核实挂单','hold-open',row.ref,'small-btn hold-row-btn'):btn('查看挂单','holds','','small-btn')):(row.unknown?btn('备注 / 改名','edit-unknown',row.code,'small-btn'):'')+btn('改数量','scan-row-edit',row.time,'small-btn')+btn('删除','scan-row-delete',row.time,'small-btn');
-        const holdTag=row.hold?'<span class="hold-row-tag">挂单 '+safe(row.ref)+' · '+row.qty+' 件</span>':'';
-        return '<tr class="scan-row '+st.cls+(row===latest?' latest':'')+'"><td class="scan-row-code"><figure class="table-barcode">'+barcodeFigure(row.code)+'</figure><small>'+safe(String(row.time||'').slice(11,19))+'</small></td><td title="'+safe(m.name)+'">'+holdTag+'<span class="scan-row-name">'+safe(m.name)+'</span>'+(m.note?'<small class="scan-row-note">备注：'+safe(m.note)+'</small>':'')+'</td><td>'+safe(categoryPathText(m.category)||'未填品类')+'</td><td class="num"><strong>'+row.cumulative+'</strong>'+(row.hold?'<small class="hold-row-qty">挂单件数</small>':'')+'</td><td class="num">'+(row.book??'—')+'</td><td><button type="button" class="scan-state '+st.cls+'" data-action="scan-state" data-id="'+st.cls+'" aria-pressed="'+String(scanStateFilter===st.cls)+'" title="点状态只看这类，再点取消">'+st.label+'</button></td><td class="scan-row-ops">'+edit+'</td></tr>';
+        const editable=!row.hold&&(row.unknown||row.book==null); /* 陌生/新补录可改，账面已有锁定 */
+        const editing=editable&&scanInlineEdit===row.time;
+        const u=row.unknown?(stock.pending??[]).find(x=>x.code===row.code):null;
+        const prod=!row.unknown?products.find(x=>x.code===row.code):null;
+        const priceSrc=u||prod||{};
+        const holdTag=row.hold?'<span class="hold-row-tag">挂单 '+safe(row.ref)+' · '+row.qty+' 件</span> ':'';
+        const nameCell=editing
+          ? '<div class="scan-inline-edit"><input id="inline-name" maxlength="80" value="'+safe(u?.name||prod?.name||'')+'" placeholder="品名" aria-label="品名">'
+            +'<input id="inline-retail" inputmode="decimal" value="'+safe(priceSrc.retail??'')+'" placeholder="零售价" aria-label="零售价">'
+            +'<input id="inline-cost" inputmode="decimal" value="'+safe(priceSrc.cost??'')+'" placeholder="进货价" aria-label="进货价"></div>'
+          : holdTag+'<span class="scan-row-name"'+(editable?' data-action="scan-inline-open" data-id="'+safe(row.time)+'" title="点一下行内改品名、品类、价格"':' title="'+safe(m.name)+'（账面已有，信息锁定）"')+'>'+safe(m.name)+'</span>'
+            +(m.note?'<small class="scan-row-note">备注：'+safe(m.note)+'</small>':'');
+        const catCell=editing
+          ? '<select id="inline-category" aria-label="品类"><option value="">未填品类</option>'+stockCategories().map(c=>opt(c,u?.category||prod?.category||'')).join('')+'</select>'
+          : safe(categoryPathText(m.category)||'未填品类');
+        const qtyCell=row.hold
+          ? '<strong>'+row.cumulative+'</strong><small class="hold-row-qty">挂单件数</small>'
+          : '<span class="scan-qty-step"><button type="button" data-action="scan-qty-minus" data-id="'+safe(row.time)+'" aria-label="这一行少一件">−</button><strong>'+row.cumulative+'</strong><button type="button" data-action="scan-qty-plus" data-id="'+safe(row.time)+'" aria-label="这一行多一件">＋</button></span>';
+        const ops=row.hold
+          ? (row.status==='pending'?btn('核实挂单','holds','','small-btn hold-row-btn'):btn('查看挂单','holds','','small-btn'))
+          : editing
+            ? btn('保存','scan-inline-save',row.time,'small-btn primary')+btn('取消','scan-inline-cancel','','small-btn')
+            : (editable?btn('改信息','scan-inline-open',row.time,'small-btn'):'')+btn('删除','scan-row-delete',row.time,'small-btn scan-row-del');
+        return '<tr class="scan-row '+st.cls+(row===latest?' latest':'')+'"><td class="scan-row-code"><figure class="table-barcode">'+barcodeFigure(row.code)+'</figure><small class="scan-row-time">'+safe(String(row.time||'').slice(11,19))+'</small></td><td>'+nameCell+'</td><td>'+catCell+'</td><td class="num">'+qtyCell+'</td><td class="num">'+(row.book??'—')+'</td><td><button type="button" class="scan-state '+st.cls+'" data-action="scan-state" data-id="'+st.cls+'" aria-pressed="'+String(scanStateFilter===st.cls)+'" title="点状态只看这类，再点取消">'+st.label+'</button></td><td class="scan-row-ops">'+ops+'</td></tr>';
       }).join('')
       +'</tbody></table></div>'
-    : '<div class="scan-empty">这个品类暂时没有扫码记录</div>';
+    : '<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>条码</th><th>品名</th><th>品类</th><th class="num">累计次数</th><th class="num">账面数量</th><th>状态</th><th>操作</th></tr></thead><tbody><tr><td colspan="7" class="empty">'+(all.length?'这个筛选下暂时没有扫码记录':'还没扫。扫码枪扫一件，这里就多一行；挂的单也会显示在这里。')+'</td></tr></tbody></table></div>';
   return chips+body;
 }
 
@@ -372,7 +401,6 @@ function checkoutView(){
   /* 第二层干活区一行：扫码框+记一行+语音+图片+挂单+服务项，黑白同高 */
   const workRow='<div class="scan-work-row">'+form+scanTalkPhoto()+holdBtn+serviceBtn+'</div>';
   const moreExtra='<button type="button" id="prefs">扫码设置</button>'
-    +'<small class="muted">扫一件记一行，最近在记录表最上面一行高亮。语音、图片就在扫码框边上，也可以说「李宁羽绒服 XL 蓝色 899」。</small>'
     +(draft&&!missing?'<form class="entry scan-actions" id="qty-form"><label>手动追加<input id="scan-qty" class="quantity" inputmode="numeric" maxlength="5" value="1" required></label><button class="primary">追加</button>'+btn('完成','cancel-scan')+'</form>':'')
     +btn('去差异对账看多了少了','reconciliation','','quiet');
   return head+taskbar+'<div class="scan-compact-input scan-hero">'+workRow+(missing?unknownEditor():'')+'</div>'
@@ -496,7 +524,6 @@ function openLocations(p){
 detail.addEventListener('cancel',e=>{
   if(edit){e.preventDefault();edit='';renderDetails();}
   else if(detailZone&&areaSelection.size){e.preventDefault();areaSelection.clear();refreshSelection('area');}
-  else if($('hold-verify')){e.preventDefault();holdRef='';showHolds();}
 });
 detail.addEventListener('close',()=>{
   if(detail.open)return;
@@ -504,13 +531,18 @@ detail.addEventListener('close',()=>{
   if(backFromDialog?.isConnected)backFromDialog.focus({preventScroll:true});
 });
 
-let holdRef='';
 const holdStatus={pending:'待核实',applied:'已计入',billed:'已补单',cancelled:'已取消'};
+function holdName(h){return item(h.id)?.name||h.name||'商品';}
 function showHolds(){
   const list=stock.holds??[];
-  const current=list.find(h=>h.ref===holdRef&&h.status==='pending');
-  const confirmation=current?`<form id="hold-verify" class="hold-verify"><h3>核实这件货 · ${safe(item(current.id)?.name??'商品')} · ${current.qty} 件</h3><p class="muted">盘点的时候，这件货扫过了没有？选一个，再点确认。</p><div class="hold-choice"><label><input type="radio" name="counted" value="yes" required><span>这件盘点时已经扫过了</span></label><label><input type="radio" name="counted" value="no" required><span>这件还没扫，算进本轮</span></label></div><div class="entry"><label>实际货位<select name="zone" required><option value="">选择货位</option>${locations(stock,item(current.id)).map(id=>opt(id,'',name(id))).join('')}</select></label><button class="primary">确认</button>${btn('返回','hold-back')}</div><p id="hold-error" class="warn" role="alert"></p></form>`:'';
-  openDialog(`<div class="dialog-head"><div><h1 id="detail-title" tabindex="-1">临时挂单</h1><small>客人先拿走了、还没开单的货，先记在这里，免得盘点对不上。</small></div>${btn('关闭','close-detail')}</div><div class="dialog-body"><form class="entry hold-create" id="hold-create"><label class="barcode">搜商品<input name="product" list="hold-products" required placeholder="输入品名或条码" autocomplete="off"><datalist id="hold-products">${products.map(p=>`<option value="${safe(p.id)} ${safe(p.name)} ${safe(p.code)}"></option>`).join('')}</datalist></label><label>数量<input class="quantity" name="amount" inputmode="numeric" maxlength="5" placeholder="件" required></label><label>备注<input name="note" maxlength="80" placeholder="可选"></label><button class="primary">保存</button></form><p id="hold-create-error" class="warn" role="alert"></p>${confirmation}<label class="hold-search">搜挂单 <input id="hold-search" type="search" placeholder="品名、条码、款号或挂单号" autocomplete="off"></label><ul class="log" id="hold-list">${list.map(h=>`<li data-hold-search="${safe((h.ref+' '+(item(h.id)?.name??'')+' '+(item(h.id)?.code??'')+' '+h.id+' '+(h.note??'')).toLowerCase())}"><div><strong>${h.ref} · ${safe(item(h.id)?.name??'商品')} · ${h.qty} 件</strong><small class="meta">${holdStatus[h.status]}${h.zone?` · ${name(h.zone)}`:''}${h.note?` · ${safe(h.note)}`:''}</small></div>${h.status==='pending'?`${btn('核实挂单','hold-open',h.ref)}${btn('取消挂单','hold-cancel',h.ref,'quiet')}`:h.status==='applied'?btn('登记京东已补单','hold-billed',h.ref):''}</li>`).join('')||'<li class="muted">暂无挂单记录</li>'}</ul></div>`);
+  const rows=list.map(h=>{
+    const ops=h.status==='pending'
+      ? `<span class="hold-ops">${btn('已经扫过了','hold-apply-yes',h.ref,'hold-yes')}${btn('还没扫，算进本轮','hold-apply-no',h.ref,'hold-no')}${btn('取消','hold-cancel',h.ref,'quiet hold-cancel-btn')}</span>`
+      : h.status==='applied'?btn('登记京东已补单','hold-billed',h.ref,'quiet small-btn'):'';
+    return `<li><div class="hold-info"><strong>${safe(holdName(h))} · ${h.qty} 件</strong><small class="meta">${h.ref} · ${holdStatus[h.status]}${h.zone?` · ${name(h.zone)}`:h.status==='applied'?' · 未放置区域':''}${h.note?` · ${safe(h.note)}`:''}</small></div>${ops}</li>`;
+  }).join('');
+  openDialog(`<div class="dialog-head hold-head"><div><h1 id="detail-title" tabindex="-1">临时挂单</h1><small>客人先拿走了、还没开单的货，先记在这里，免得盘点对不上。</small></div>${btn('关闭','close-detail')}</div><div class="dialog-body hold-body"><form class="entry hold-create" id="hold-create"><label class="barcode">商品<input id="hold-product-input" name="product" list="hold-products" required placeholder="搜品名或条码，搜不到直接写名字" autocomplete="off"><datalist id="hold-products">${products.map(p=>`<option value="${safe(p.id)} ${safe(p.name)} ${safe(p.code)}"></option>`).join('')}</datalist></label><label>数量<input class="quantity" name="amount" inputmode="numeric" maxlength="5" value="1"></label><label>备注<input name="note" maxlength="80" placeholder="可不填"></label><button class="primary">保存挂单</button></form><p id="hold-create-error" class="warn" role="alert"></p><ul class="log hold-list" id="hold-list">${rows||'<li class="muted">暂无挂单记录</li>'}</ul></div>`);
+  focus('hold-product-input');
 }
 /* 服务项单独处理：不用扫码，填实际数量，保存自动对比，差异进差异页 */
 function showServicePanel(){
@@ -580,6 +612,9 @@ function renderRecords(){
   Store.sync(stock);
   const rounds=stock.rounds.slice().reverse();
   const head=`<div class="filter-bar" id="records-title" tabindex="-1"><form id="records-search-form" class="page-search" role="search"><input id="records-search-text" type="search" aria-label="搜索盘点记录" value="${safe(recordSearch)}" placeholder="日期、轮次或状态"><button type="submit">搜索</button></form></div>`;
+  const skelStats=(text)=>`<div class="stats-line skel-stats">${text}</div>`;
+  const skelTabs=(text)=>`<div class="tab-row skel-placeholder"><span class="cat-label">轮次</span><span class="skel-note">${text}</span></div>`;
+  const skelCat=(text)=>`<div class="cat-row skel-placeholder"><span class="cat-label">品类</span><span class="skel-note">${text}</span></div>`;
   const danger=moreSettings();
   const sel=rounds.find(r=>String(r.id)===String(selectedRoundId));
   if(sel){
@@ -589,9 +624,10 @@ function renderRecords(){
       const diff=(book==null||actual==null)?null:actual-book;
       return `<tr><td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(o.code)}</figure></td><td class="code">${safe(o.style||'—')}</td><td title="${safe(titleText)}">${safe(titleText)}</td><td><span class="flag">${safe(kind)}</span></td><td>${safe(cat||'未填品类')}</td><td class="num">${book??'—'}</td><td class="num">${actual??'未盘'}</td><td class="num">${diff==null?'待定':(diff>0?'+':'')+diff}</td><td class="num">${Store.cash(retail)}</td><td class="num">${diff==null||retail==null?'待定':Store.cash(diff*retail)}</td><td>${mark==='特别标注'?'<span class="special-on">★ 特别标注</span>':'—'}</td><td>${safe(note||'—')}</td></tr>`;
     }).join('');
-    $('records').innerHTML=head+
-      `<div class="records-toolbar">${btn('← 返回轮次列表','round-list')}<strong>${day} · 第 ${sel.id} 轮盘点详情</strong><span>${roundStatus(sel)}</span><span>开始 ${safe(sel.start||'—')}</span>${sel.endedAt||sel.end?`<span>结束 ${safe(sel.endedAt||sel.end)}</span>`:''}${btn('查看差异对账','round-reconcile',sel.id)}</div>`+
-      `<div class="round-summary"><span>商品 <b>${st.items.length}</b> 款</span><span>账面 <b>${st.book}</b> 件</span><span>实盘 <b>${st.actual}</b> 件</span><span>扫描 <b>${sel.scans||0}</b> 次</span><span>差异 <b>${st.diffItems.length}</b> 项</span><span>盈亏 <b>${st.pending?'待定':Store.cash(st.profit)}</b></span></div>`+
+    $('records').innerHTML=
+      `<div class="stats-line skel-stats round-summary"><span>${day} · 第 ${sel.id} 轮</span><span>商品 <b>${st.items.length}</b> 款</span><span>账面 <b>${st.book}</b> 件</span><span>实盘 <b>${st.actual}</b> 件</span><span>扫描 <b>${sel.scans||0}</b> 次</span><span>差异 <b>${st.diffItems.length}</b> 项</span><span>盈亏 <b>${st.pending?'待定':Store.cash(st.profit)}</b></span></div>`+head+
+      `<div class="tab-row records-toolbar">${btn('← 返回轮次列表','round-list')}<strong>${day} · 第 ${sel.id} 轮盘点详情</strong><span>${roundStatus(sel)}</span><span>开始 ${safe(sel.start||'—')}</span>${sel.endedAt||sel.end?`<span>结束 ${safe(sel.endedAt||sel.end)}</span>`:''}${btn('查看差异对账','round-reconcile',sel.id)}</div>`+
+      skelCat('详情按整轮显示，不按品类拆；要看某一类去差异对账筛选')+
       (rows?`<div class="table-wrap records-detail-table"><table><thead><tr><th>条码</th><th>款号</th><th>品名</th><th>类型</th><th>品类</th><th class="num">账面</th><th class="num">实盘</th><th class="num">差异</th><th class="num">零售价</th><th class="num">差异金额</th><th>异常标注</th><th>备注</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">这一轮还没有盘点数据</p>')+danger;
     return;
   }
@@ -600,8 +636,10 @@ function renderRecords(){
     const st=roundStats(r),day=(r.endedAt||r.end||r.start||'').slice(0,10);
     return `<tr class="round-row" data-round-open="${r.id}" title="点开看当次详情"><td><strong>${day}</strong></td><td>第 ${r.id} 轮</td><td>${roundStatus(r)}</td><td class="num">${r.scans||0}</td><td class="num">${st.book}</td><td class="num">${st.actual}</td><td class="num">${st.diffItems.length}</td><td class="num">${st.pending?'待定':Store.cash(st.profit)}</td><td>${btn('查看详情','round-open',r.id)}</td></tr>`;
   }).join('');
-  $('records').innerHTML=head+
-    (rows?`<div class="table-wrap round-list-table"><table><thead><tr><th>日期</th><th>轮次</th><th>状态</th><th class="num">扫描次数</th><th class="num">账面件数</th><th class="num">实盘件数</th><th class="num">差异项</th><th class="num">盈亏</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">还没有盘点记录，盘点结束后这里会出现一条。</p>')+danger;
+  $('records').innerHTML=skelStats(`盘点记录共 <b>${rounds.length}</b> 轮　点一行看当次详情`)+head+
+    skelTabs('每一行是一轮盘点，结束一轮就多一行')+
+    skelCat('轮次列表不按品类拆，点开详情看整轮')+
+    (rows?`<div class="table-wrap round-list-table"><table><thead><tr><th>日期</th><th>轮次</th><th>状态</th><th class="num">扫描次数</th><th class="num">账面件数</th><th class="num">实盘件数</th><th class="num">差异项</th><th class="num">盈亏</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="table-wrap round-list-table"><table><thead><tr><th>日期</th><th>轮次</th><th>状态</th><th class="num">扫描次数</th><th class="num">账面件数</th><th class="num">实盘件数</th><th class="num">差异项</th><th class="num">盈亏</th><th>操作</th></tr></thead><tbody><tr><td colspan="9" class="empty">还没有盘点记录，盘点结束后这里会出现一条。</td></tr></tbody></table></div>')+danger;
 }
 
 // Only the submitted filter survives leaving the search field.
@@ -642,12 +680,13 @@ document.addEventListener('submit',e=>{
   }
   if(f.dataset.noteProduct){e.preventDefault();saveInventoryNote(f);return;}
   if(f.dataset.renameProduct){e.preventDefault();saveRenameProduct(f);return;}
-  if(!['scan-form','qty-form','edit-form','unmatched-form','unknown-meta-form','hold-create','hold-verify','stock-edit-form','service-form'].includes(f.id))return;
+  if(!['scan-form','qty-form','edit-form','unmatched-form','unknown-meta-form','hold-create','stock-edit-form','service-form'].includes(f.id))return;
   e.preventDefault();
   if(f.id==='stock-edit-form'){saveInventoryDialog(f);return;}
   if(f.id==='service-form'){saveServicePanel(f);return;}
   if(f.id==='scan-form'){beginScan($('barcode').value);return;}
-  if(f.id==='unknown-meta-form'){
+  if(f.id==='unknown-meta-form'){storeSku();return;}
+  if(false){
     const u=stock.pending.find(x=>x.code===missing);if(!u)return;
     const qty=Stock.quantity($('missing-qty').value);
     if(qty===null){flash('累计数量请输入 0 到 99999 的整数。',true);focus('missing-qty',true);return;}
@@ -689,15 +728,20 @@ document.addEventListener('submit',e=>{
     missing='';resetScanEdit();renderScanner();renderFloor();focus('barcode');return;
   }
   if(f.id==='hold-create'){
-    const d=new FormData(f);
-    const holdProduct=products.find(p=>String(d.get('product')).trim()===p.id||String(d.get('product')).trim().startsWith(p.id+' '))||products.find(p=>p.code===String(d.get('product')).trim()||p.name===String(d.get('product')).trim());
-    if(!holdProduct||!Stock.addHold(stock,holdProduct.id,d.get('amount'),d.get('note'))){$('hold-create-error').textContent='请选商品，输入 1 到 99999 件。';return;}
-    holdRef='';save();renderScanner();showHolds();return;
-  }
-  if(f.id==='hold-verify'){
-    const d=new FormData(f);
-    if(!Stock.applyHold(stock,holdRef,d.get('zone'),d.get('counted')==='yes',true/* 大白话二选一即核实，逻辑口径不变 */)){$('hold-error').textContent='数量超过该货位已录数量或实际库存，请重新核对。';return;}
-    holdRef='';save();renderScanner();renderFloor();showHolds();return;
+    const d=new FormData(f),raw=String(d.get('product')||'').trim();
+    const amountRaw=String(d.get('amount')||'').trim(),amount=amountRaw===''?1:Stock.quantity(amountRaw);
+    if(!raw||!amount){$('hold-create-error').textContent='写上商品名，数量填 1 到 99999 件。';return;}
+    let holdProduct=products.find(p=>raw===p.id||raw.startsWith(p.id+' ')||p.code===raw||p.name===raw);
+    if(!holdProduct){const hits=products.filter(p=>p.name.includes(raw)||p.code.includes(raw)||p.id.toLowerCase().includes(raw.toLowerCase()));if(hits.length===1)holdProduct=hits[0];}
+    if(!holdProduct){
+      /* 搜不到的陌生商品直接记名字挂单：建一条账面没有的商品，核实时按陌生商品进差异 */
+      const id='HOLD-'+Date.now().toString(36).toUpperCase();
+      holdProduct={id,code:id,style:'',name:raw,category:autoCategoryByName(raw)||'',expected:null,retail:null,cost:null,locations:[]};
+      products.push(holdProduct);stock.catalog.push(holdProduct);
+      if(holdProduct.category){stock.productCategories??={};stock.productCategories[id]=holdProduct.category;}
+    }
+    if(!Stock.addHold(stock,holdProduct.id,amount,d.get('note'))){$('hold-create-error').textContent='数量填 1 到 99999 件。';return;}
+    save();renderScanner();showHolds();flash('挂单已保存：'+holdProduct.name+' '+amount+' 件',false,true);return;
   }
   if(f.id==='edit-form'){
     const row=Stock.commit(stock,{id:edit,zone:detailZone,value:$('edit-qty').value,mode:'edit'});
@@ -739,7 +783,7 @@ document.addEventListener('click',e=>{
     else flash('先扫一件商品，再改右边信息保存',true);
     return;
   }
-  const b=e.target.closest('button[data-action]');if(!b)return;
+  const b=e.target.closest('button[data-action],[data-action="scan-inline-open"]');if(!b)return;
   const {action,id}=b.dataset;
   if(action==='floor'){if(leaveDraft())show('floor');return;}
   if(action==='scan'||action==='open-scanner'){show('scan');focusScanner();return;}
@@ -789,15 +833,60 @@ document.addEventListener('click',e=>{
     recalibrateScanRows(row.code);save();renderScanner();renderFloor();focus('barcode');flash('已校准，库存和差异页同步更新',false,true);return;
   }
   if(action==='edit-unknown'){missing=id;draft=null;renderScanner();focus('unknown-name');return;}
+  if(action==='scan-inline-open'){scanInlineEdit=id;renderScanner();focus('inline-name',true);return;}
+  if(action==='scan-inline-cancel'){scanInlineEdit='';renderScanner();focus('barcode');return;}
+  if(action==='scan-inline-save'){
+    const row=(stock.scanRows??[]).find(r=>r.time===id);if(!row)return;
+    const name=$('inline-name').value.trim(),cat=$('inline-category').value;
+    const retailRaw=$('inline-retail').value.trim(),costRaw=$('inline-cost').value.trim();
+    const retail=retailRaw===''?null:Number(retailRaw),cost=costRaw===''?null:Number(costRaw);
+    if(!name||(retail!==null&&(!Number.isFinite(retail)||retail<0))||(cost!==null&&(!Number.isFinite(cost)||cost<0))){flash('品名和价格核对一下',true);return;}
+    if(row.unknown){
+      const u=(stock.pending??[]).find(x=>x.code===row.code);
+      if(u){u.name=name;u.category=cat||autoCategoryByName(name)||'';u.retail=retail;u.cost=cost;}
+      row.name=name;row.category=cat;
+      if(missing===row.code){const f=ensureScanEdit();f.name=name;f.category=cat;f.retail=retailRaw;f.cost=costRaw;}
+    }else{
+      const prod=products.find(x=>x.code===row.code);
+      if(prod&&prod.expected==null){prod.name=name;prod.category=cat;prod.retail=retail;prod.cost=cost;
+        const catRow=stock.catalog.find(o=>o.id===prod.id);if(catRow&&catRow!==prod)Object.assign(catRow,{name,category:cat,retail,cost});
+        stock.productCategories??={};stock.productCategories[prod.id]=cat;}
+      row.name=name;row.category=cat;
+    }
+    scanInlineEdit='';save();renderScanner();renderFloor();focus('barcode');flash('已保存，实际库存和差异页同步',false,true);return;
+  }
+  if(action==='scan-qty-plus'||action==='scan-qty-minus'){
+    const rows=stock.scanRows??[],idx=rows.findIndex(r=>r.time===id);if(idx<0)return;const row=rows[idx];
+    const delta=action==='scan-qty-plus'?1:-1;
+    if(delta<0&&(row.qty||1)<=1){adjustScanRow(row,-1);rows.splice(idx,1);}
+    else{adjustScanRow(row,delta);row.qty=(row.qty||1)+delta;}
+    recalibrateScanRows(row.code);save();renderScanner();renderFloor();focus('barcode');return;
+  }
   if(action==='cancel-scan'){cancelScan();return;}
   if(action==='close-scanner'){closeScanner();return;}
   if(action==='append'||action==='recount'){submitScan(action);return;}
-  if(action==='holds'){holdRef='';showHolds();return;}
+  if(action==='holds'){showHolds();return;}
   if(action==='service-open'){showServicePanel();return;}
   if(action==='service-step'){const input=document.querySelector('[data-service-input="'+CSS.escape(id)+'"]');if(input){const delta=Number(b.dataset.delta||0);input.value=Math.max(0,Math.min(99999,(Number(input.value)||0)+delta));input.focus();input.select();}return;}
-  if(action==='hold-open'||action==='hold-back'){holdRef=action==='hold-open'?id:'';showHolds();return;}
+  if(action==='hold-apply-yes'||action==='hold-apply-no'){
+    const h=(stock.holds??[]).find(x=>x.ref===id&&x.status==='pending');if(!h)return;
+    const p=item(h.id),already=action==='hold-apply-yes';
+    /* 货位自动：已扫的找够数的货位，没扫的用商品原货位，没有就未放置，不用再选 */
+    let zone='pending';
+    if(p){
+      const counted=locations(stock,p).filter(z=>shelves.includes(z)&&(count(stock,p.id,z)??0)>=h.qty);
+      zone=(already&&counted[0])||locations(stock,p).find(z=>shelves.includes(z))||'pending';
+      if(already&&!stock.ledger&&!counted.length&&unassigned(stock,p.id)>=h.qty)zone='pending';
+    }
+    if(!Stock.applyHold(stock,id,zone,already,true)){
+      const err=$('hold-create-error');if(err)err.textContent=already?'已录数量不够这件，先核对扫码记录再点。':'这件数量超过账面，先核对再点。';
+      return;
+    }
+    save();renderScanner();renderFloor();showHolds();
+    flash(already?'已核实：这件扫过了，不重复算':'已核实：这件算进本轮，实际库存和差异已同步',false,true);return;
+  }
   if(action==='hold-cancel'||action==='hold-billed'){
-    if(Stock.closeHold(stock,id,action==='hold-billed'?'billed':'cancelled')){save();holdRef='';renderScanner();showHolds();}return;
+    if(Stock.closeHold(stock,id,action==='hold-billed'?'billed':'cancelled')){save();renderScanner();showHolds();}return;
   }
   if(action==='rename-product'){startRenameProduct(id);return;}
   if(action==='rename-cancel'){cancelRenameProduct(id);return;}
@@ -849,10 +938,6 @@ document.addEventListener('input',e=>{
   if(e.target.id==='unknown-name'){const sel=$('unknown-category'),guess=autoCategoryByName(e.target.value);if(sel&&guess&&(!sel.value||sel.dataset.auto==='1')){sel.value=guess;sel.dataset.auto='1';}}
   if(e.target.id==='barcode'){const fig=$('scan-barcode-fig');if(fig)fig.innerHTML=barcodeFigure(e.target.value);}
   if(e.target.id==='scan-search'){scanSearch=e.target.value;const pos=e.target.selectionStart;renderScanner();const el=$('scan-search');if(el){el.focus({preventScroll:true});el.setSelectionRange(pos,pos);}return;}
-  if(e.target.id==='hold-search'){
-    const q=e.target.value.trim().toLowerCase();
-    for(const li of document.querySelectorAll('#hold-list li[data-hold-search]'))li.hidden=!!q&&!li.dataset.holdSearch.includes(q);
-  }
 });
 document.addEventListener('change',e=>{
   const input=e.target;

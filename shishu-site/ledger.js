@@ -359,9 +359,10 @@ function renderLedger(){
     '<div class="actions">'+(a.length?'<button type="button" class="primary" data-action="ledger-confirm" '+(editable?'':'disabled title="仅查看不能导入，切到可更改"')+'>'+(skipped?'跳过异常行，确认导入其余':'确认导入')+'</button>':'')+btn('取消','ledger-cancel')+'</div>'+
     '<div class="table-wrap"><table><thead><tr><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th>账面数量</th><th>零售价</th><th>进货价</th><th>备注</th></tr></thead><tbody>'+a.map(p=>'<tr><td><figure class="table-barcode">'+barcodeFigure(p.code)+'</figure></td><td>'+safe(p.style||'—')+'</td><td>'+safe(p.name)+'</td><td>'+safe(categoryPathText(p.category))+'</td><td>'+p.expected+'</td><td>'+Store.cash(p.retail)+'</td><td>'+Store.cash(p.cost)+'</td><td>'+safe(p.ledgerNote||'—')+'</td></tr>').join('')+'</tbody></table></div></section>';
   }
+  const statsPlaceholder=(preview||body.includes('stats-line'))?'':`<div class="stats-line skel-stats">账面库存共 <b>${products.length}</b> 款　当前视图：${{stock:'账面库存',compare:'实际 / 账面比对',detail:'明细',history:'导入记录'}[ledgerView]||ledgerView}</div>`;
   $('ledger').innerHTML=heading+
-    (ledgerNotice?`<p role="status" class="callout">${safe(ledgerNotice)}</p>`:'')+
-    (preview||tabs+body)+moreSettings(`${editable?btn('＋ 自定义品类','ledger-cat-add')+btn('管理品类','ledger-cat-manage'):''}${btn('原库存记录','ledger-original')}<button id="link-import" class="quiet" ${editable?'':'disabled title="仅查看不能导入，切到可更改"'}>粘贴链接导入</button><button type="button" data-action="ledger-summary" ${editable?'':'disabled title="仅查看不能生成总结，切到可更改"'}>生成总结</button>`);
+    (ledgerNotice?`<p role="status" class="callout ledger-notice">${safe(ledgerNotice)}</p>`:'')+
+    statsPlaceholder+(preview||tabs+body)+moreSettings(`${editable?btn('＋ 自定义品类','ledger-cat-add')+btn('管理品类','ledger-cat-manage'):''}${btn('原库存记录','ledger-original')}<button id="link-import" class="quiet" ${editable?'':'disabled title="仅查看不能导入，切到可更改"'}>粘贴链接导入</button><button type="button" data-action="ledger-summary" ${editable?'':'disabled title="仅查看不能生成总结，切到可更改"'}>生成总结</button>`);
 }
 
 function cancelLedgerAction(){

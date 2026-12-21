@@ -34,7 +34,8 @@ function panel(label,html){
  const d=document.createElement('dialog');d.className='aux';d.innerHTML='<div class="dialog-head"><h2>'+label+'</h2><button type="button">关闭</button></div>'+html;document.body.append(d);d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal();return d
 }
 /* 扫码框：说话 / 图片识别填右边字段；陌生商品保存进未分配并留痕 */
-function scanTip(text){const t=$('scan-tip');if(t)t.textContent=text;}
+let scanTipTimer=null;
+function scanTip(text){const t=$('scan-tip');if(!t)return;t.textContent=text;t.hidden=!text;clearTimeout(scanTipTimer);if(text)scanTipTimer=setTimeout(()=>{t.hidden=true;},4500);}
 function syncScanFields(){
   const f=ensureScanEdit();
   for(const el of document.querySelectorAll('[data-scan-field]'))el.value=f[el.dataset.scanField]??'';
@@ -62,17 +63,75 @@ function parseScanWords(raw){
   if(costM)f.cost=costM[1];
   f.category=groupOf((title||str)+' '+(f.name||''));
   syncScanFields();markScanDirty();
-  scanTip('已填到右边，请核对后点保存');
+  /* 识别结果只填最新陌生商品那行编辑条，不新建商品、不打断连扫 */
+  if($('unknown-name')&&f.name)$('unknown-name').value=[f.brand,f.name].filter(Boolean).join(' ');
+  if($('unknown-category')&&f.category)$('unknown-category').value=f.category;
+  if($('unknown-retail')&&f.retail!=='')$('unknown-retail').value=f.retail;
+  if($('unknown-cost')&&f.cost!=='')$('unknown-cost').value=f.cost;
+  scanTip('已填到陌生商品编辑条，请核对后保存');
   return true;
 }
+/* 语音/图片只服务陌生商品补信息：指向最新一条待补陌生商品 */
+function latestUnknownCode(){
+  const pend=stock.pending??[];
+  if(missing&&pend.some(u=>u.code===missing))return missing;
+  return pend.length?pend[pend.length-1].code:'';
+}
+function ensureUnknownTarget(){
+  const code=latestUnknownCode();
+  if(!code){scanTip('扫到陌生商品后可用：语音和图片只用来给陌生商品补品名、品类、价格');return '';}
+  if(missing!==code){missing=code;draft=null;renderScanner();}
+  document.querySelector('.unknown-strip')?.scrollIntoView({block:'nearest'});
+  return code;
+}
+let scanRec=null,scanRecTimer=null,scanRecText='',scanRecHeard=false,scanRecCode='',scanRecApply=false;
+function scanTalkBtn(label){
+  const b=$('scan-talk');if(b)b.textContent=label;
+}
+function stopScanTalk(apply){
+  clearTimeout(scanRecTimer);scanRecTimer=null;
+  scanRecApply=apply;
+  const rec=scanRec;scanRec=null;
+  scanTalkBtn('🎙 语音补信息');
+  if(rec){try{rec.stop();}catch{}}
+  if(apply&&scanRecText){
+    if(missing!==scanRecCode&&scanRecCode){missing=scanRecCode;draft=null;renderScanner();}
+    parseScanWords(scanRecText);
+  }
+  scanRecText='';scanRecHeard=false;
+}
 function scanTalk(){
+  if(scanRec){stopScanTalk(true);return;} /* 再点一下手动停，并填入已听到的 */
+  const code=ensureUnknownTarget();
+  if(!code)return;
   const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!Rec){scanTip('当前浏览器不支持语音识别，请用输入法听写或在右边填写');return;}
-  const rec=new Rec();rec.lang='zh-CN';rec.interimResults=false;
-  rec.onresult=e=>{const text=e.results?.[0]?.[0]?.transcript||'';if(text)parseScanWords(text);else scanTip('没听清，请再说一次');};
-  rec.onerror=()=>scanTip('语音不可用，请用输入法听写或在右边填写');
-  try{rec.start();scanTip('正在听…说品牌、品名、价格');}
-  catch{scanTip('语音启动失败，请用输入法听写或在右边填写');}
+  if(!Rec){scanTip('当前浏览器不支持语音识别，请在编辑条里手填，或用输入法听写');return;}
+  const rec=new Rec();rec.lang='zh-CN';rec.interimResults=true;rec.continuous=true;
+  scanRec=rec;scanRecCode=code;scanRecText='';scanRecHeard=false;scanRecApply=false;
+  scanTalkBtn('正在听…说完自动停');
+  scanTip('正在听…说品名、品类、价格，说完停一下自动填入');
+  /* 一直没声音约5秒自动取消 */
+  scanRecTimer=setTimeout(()=>{if(scanRec===rec&&!scanRecHeard){stopScanTalk(false);scanTip('没听到声音，已自动取消；扫到陌生商品后再点语音补信息');}},5000);
+  rec.onresult=e=>{
+    let text='';
+    for(const r of e.results)text+=r[0]?.transcript||'';
+    text=text.trim();
+    if(!text)return;
+    scanRecHeard=true;scanRecText=text;
+    scanTip('听到：'+text);
+    /* 说完静默约1.5秒自动停止并填入 */
+    clearTimeout(scanRecTimer);
+    scanRecTimer=setTimeout(()=>{if(scanRec===rec)stopScanTalk(true);},1500);
+  };
+  rec.onerror=e=>{
+    if(e.error==='no-speech'||e.error==='aborted')return;
+    if(scanRec===rec){stopScanTalk(false);scanTip('语音不可用，请在编辑条里手填，或用输入法听写');}
+  };
+  rec.onend=()=>{
+    if(scanRec===rec){const t=scanRecText;scanRec=null;clearTimeout(scanRecTimer);scanTalkBtn('🎙 语音补信息');if(t){if(missing!==scanRecCode&&scanRecCode){missing=scanRecCode;draft=null;renderScanner();}parseScanWords(t);}scanRecText='';}
+  };
+  try{rec.start();}
+  catch{scanRec=null;clearTimeout(scanRecTimer);scanTalkBtn('🎙 语音补信息');scanTip('语音启动失败，请在编辑条里手填');}
 }
 let scanPhotoObjectUrl='';
 function setScanPreview(url,isObject=false){
@@ -99,31 +158,25 @@ async function detectScanImage(source){
   return {text,code,supported:('TextDetector' in window)||('BarcodeDetector' in window)};
 }
 function applyScanPhotoResult({text,code,supported}){
-  if(text)parseScanWords(text);
-  if(code&&code!==missing&&!draft){
-    beginScan(code);
-    if(text){parseScanWords(text);scanTip('已识别条码和标签文字，请核对右边信息后保存');}
-    else if(missing)scanTip('已识别条码，但没识别出标签文字，请对照照片在右边填写');
-    else scanTip('已识别条码，请核对右边信息后保存');
-    return;
-  }
-  if(text&&code)scanTip('已识别标签文字和条码，请核对右边信息后保存');
-  else if(text)scanTip('已填到右边，请核对后保存');
-  else if(code)scanTip('已识别条码，请核对右边信息后保存');
-  else scanTip(supported?'这张图没识别出条码和标签文字，请对照照片在右边填写':'当前浏览器不支持图片识别，请对照照片在右边填写');
+  /* 只填最新陌生商品的品名/品类/价格；图里条码不记行、不新建商品 */
+  if(!ensureUnknownTarget())return;
+  if(text){parseScanWords(text);scanTip('已把图片文字填到陌生商品编辑条，请核对后保存');}
+  else scanTip(supported?'这张图没识别出文字，请对照照片在编辑条里填写':'当前浏览器不支持图片识别，请对照照片在编辑条里填写');
 }
 async function scanPhoto(file){
   if(!file)return;
+  if(!ensureUnknownTarget())return;
   if(file.type&&!file.type.startsWith('image/')){scanTip('拖进来的不是图片，请拖标签照片进来');return;}
   setScanPreview(URL.createObjectURL(file),true);
   scanTip('已收到图片，正在自动识别…');
   let bitmap=null;
   try{bitmap=await createImageBitmap(file);}catch{bitmap=null;}
-  if(!bitmap){scanTip('这张图片打不开，请换一张，或对照预览在右边填写');return;}
+  if(!bitmap){scanTip('这张图片打不开，请换一张，或对照预览在编辑条里填写');return;}
   try{applyScanPhotoResult(await detectScanImage(bitmap));}
   finally{bitmap.close?.();}
 }
 async function scanPhotoUrl(url){
+  if(!ensureUnknownTarget())return;
   if(!/^(https?:|data:image\/|blob:)/i.test(url)){scanTip('没收到图片，请把标签照片拖进来');return;}
   setScanPreview(url);
   scanTip('已收到网页图片，正在自动识别…');
@@ -145,7 +198,7 @@ async function scanPhotoUrl(url){
     throw new Error('unreadable');
   }catch{
     setScanPreview(url);
-    scanTip('网页图片原图读不到，已显示预览：请对照预览在右边填写，或把图片另存、截图后拖进来自动识别');
+    scanTip('网页图片原图读不到，已显示预览：请对照预览在编辑条里填写，或把图片另存、截图后拖进来自动识别');
   }
 }
 function storeSku(){
@@ -155,13 +208,14 @@ function storeSku(){
   if($('unknown-retail'))f.retail=$('unknown-retail').value;
   if($('unknown-cost'))f.cost=$('unknown-cost').value;
   if(!/^[a-zA-Z0-9._-]{1,40}$/.test(code))return flash('请核对条码',true);
-  const n=Stock.quantity($('missing-qty')?.value);
+  const n=Stock.quantity(stock.pending.find(u=>u.code===code)?.qty??1); /* 累计数量自动统计，不用单独保存 */
   const retail=Number(f.retail),cost=f.cost===''?null:Number(f.cost);
   if(!n||!String(f.name).trim()||f.retail===''||!Number.isFinite(retail)||retail<0||(cost!==null&&(!Number.isFinite(cost)||cost<0))){
     scanTip('请核对品名、件数和零售价（进货价可不填）');return;
   }
   const id='SKU-'+code;
   const pendingMeta=stock.pending.find(u=>u.code===code)||{};
+  if($('unknown-note'))pendingMeta.note=$('unknown-note').value.trim();
   const chosenCategory=f.category||pendingMeta.category||autoCategoryByName(f.name)||'';
   if(!chosenCategory){scanTip('请先选品类（从账面品类里选），补完名字品类价格才是新补录');$('unknown-category')?.focus();return;}
   const p={id,code,brand:String(f.brand).trim(),scanName:String(f.name).trim(),style:'',
@@ -192,14 +246,16 @@ function isImageDrag(e){
   return types.includes('Files')||types.includes('text/uri-list')||types.includes('text/html');
 }
 function clearScanDropMark(){
-  $('scanner')?.classList.remove('scan-drop-active');
-  $('stage')?.classList.remove('scan-drop-active');
+  for(const el of document.querySelectorAll('.scan-drop-active'))el.classList.remove('scan-drop-active');
+  const b=$('scan-photo-btn');if(b&&b.dataset.dropLabel){b.textContent='🖼 图片补信息';delete b.dataset.dropLabel;}
 }
 function markScanDrop(e){
   clearScanDropMark();
-  const host=scannerOpen?$('scanner'):$('stage');
+  const host=e.target.closest?.('#scan-photo-btn')||e.target.closest?.('.unknown-strip')||e.target.closest?.('.scan-hero')||$('scanner');
   host?.classList.add('scan-drop-active');
-  if(scannerOpen)scanTip('松手自动识别这张图片');
+  const b=$('scan-photo-btn');
+  if(b){b.classList.add('scan-drop-active');b.textContent='松手识别';b.dataset.dropLabel='1';}
+  scanTip('松手识别这张图片，只填陌生商品信息');
 }
 function ensureScannerForPhoto(){
   if(page!=='scan')return false;

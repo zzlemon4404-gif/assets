@@ -147,13 +147,35 @@ const Stock = (() => {
   }
   function applyHold(state,ref,zone,alreadyCounted,verified){
     const h=state.holds?.find(h=>h.ref===ref),p=h&&getItem(h.id);
-    if(!verified||!p||h.status!=='pending'||!locations(state,p).includes(zone)||h.qty>currentExpected(state,p))return false;
-    const before=count(state,h.id,zone),at=expectedAt(state,p,zone);
-    if((at!==null&&h.qty>at)||(alreadyCounted&&(before===null||before<h.qty)))return false;
-    const after=alreadyCounted?before-h.qty:before;
-    if(alreadyCounted)state.counts[h.id][zone]=after;
-    h.status='applied';h.zone=zone;h.alreadyCounted=alreadyCounted;
-    state.logs.unshift({id:h.id,zone,before,after,mode:'hold-apply',ref,qty:h.qty,time:new Date().toISOString()});
+    if(!verified||!p||h.status!=='pending')return false;
+    if(p.expected!=null&&h.qty>p.expected)return false;
+    const bucket=(!zone||zone==='pending')?null:zone;
+    if(bucket&&!Object.hasOwn(zones,bucket))return false;
+    /* 口径：已经扫过了就扣掉不重复算；还没扫就补进本轮。账面模式动本轮扫码数，模拟模式动货位/未放置数，实际库存与差异同步。 */
+    let before,after;
+    if(state.ledger){
+      const round=state.rounds?.at(-1);if(!round)return false;
+      round.scanCounts??={};
+      before=roundCount(state,h.id);
+      if(alreadyCounted&&(before===null||before<h.qty))return false;
+      after=alreadyCounted?before-h.qty:(before??0)+h.qty;
+      if(after>99999)return false;
+      if(after)round.scanCounts[h.id]=after;else delete round.scanCounts[h.id];
+    }else if(bucket){
+      before=count(state,h.id,bucket);
+      if(alreadyCounted&&(before===null||before<h.qty))return false;
+      after=alreadyCounted?before-h.qty:(before??0)+h.qty;
+      if(after>99999)return false;
+      state.counts[h.id]={...state.counts[h.id],[bucket]:after};
+    }else{
+      before=unassigned(state,h.id)||null;
+      if(alreadyCounted&&(before===null||before<h.qty))return false;
+      after=alreadyCounted?before-h.qty:(before??0)+h.qty;
+      if(after>99999)return false;
+      state.unassigned??={};state.unassigned[h.id]=after;
+    }
+    h.status='applied';h.zone=bucket;h.alreadyCounted=alreadyCounted;
+    state.logs.unshift({id:h.id,zone:bucket,before,after,mode:'hold-apply',ref,qty:h.qty,time:new Date().toISOString()});
     return true;
   }
   function closeHold(state,ref,mode){
