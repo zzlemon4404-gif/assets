@@ -187,3 +187,15 @@ html.embedded-reconciliation #desktop main{padding:0!important}
 #ledger .ledger-tabs{display:flex;align-items:center;gap:8px;min-height:52px;margin-bottom:10px}
 .shell table th,#desktop .wrap th{height:38px!important}
 #scan .scan-hero{padding-top:10px!important;padding-bottom:10px!important}
+/* 扫码框减半 + 陌生码编辑紧贴扫码框下方一行，无大片空白；粘贴图片大框取消 */
+.scan-paste-zone{display:none!important}
+#scan .scan-hero{padding:8px 14px 10px!important}
+#scan .scan-main-form{gap:8px!important}
+#scan .scanner .scan-main-input{height:32px!important;min-height:32px!important;padding:4px 12px!important;font-size:16px!important;border-width:2px!important}
+#scan .scan-main-btn{min-height:32px!important;height:32px!important;padding:4px 22px!important;font-size:15px!important}
+#scan .scan-hero .unknown-strip{margin:8px 0 0!important;padding:8px 10px!important;border:1px solid var(--line)!important;background:#f7f7f7!important;display:flex!important;flex-wrap:wrap;align-items:end;gap:6px 8px!important}
+#scan .scan-hero .unknown-strip label{gap:2px!important}
+#scan .scan-hero .unknown-strip input,#scan .scan-hero .unknown-strip select{min-height:30px!important;height:30px!important;padding:3px 8px!important}
+#scan .scan-hero .unknown-strip button{min-height:30px!important;height:30px!important;padding:3px 14px!important}
+#scan .scan-hero .unknown-strip-note{padding-bottom:6px!important}
+#scan .scan-tools-top{margin-top:8px!important;padding-top:8px!important}

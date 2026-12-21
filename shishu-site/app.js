@@ -233,7 +233,6 @@ function scanTalkPhoto(){
   return '<div class="scan-talk-photo"><button type="button" id="scan-talk" class="scan-big-btn">🎙 语音说话</button>'
     +'<button type="button" id="scan-photo-btn" class="scan-big-btn">🖼 图片识别 / 上传</button>'
     +'<input type="file" id="scan-photo" accept="image/*" hidden>'
-    +'<span class="scan-paste-zone" tabindex="0" title="点这里后按 Ctrl+V 粘贴图片">📋 粘贴图片：点这里按 Ctrl+V，或把照片拖进来</span>'
     +'<span id="scan-tip" class="scan-tip" role="status">语音、图片就在扫码框边上；也可以说「李宁羽绒服 XL 蓝色 899」</span>'
     +'<img id="scan-photo-preview" alt="标签照片预览"'+(window.__scanPhotoPreview?' src="'+safe(window.__scanPhotoPreview)+'"':' hidden')+'></div>';
 }
@@ -347,8 +346,8 @@ function checkoutView(){
   const sideHidden=!!window.__scanSideHidden;
   const summary=sideHidden?'':'<aside class="scan-side" aria-label="盘点汇总"><div class="scan-side-head">盘点汇总<button type="button" class="side-close" data-action="scan-side-close" aria-label="关闭右侧汇总栏">×</button></div>'+scanSummaryView()+scanQuantityChart(latest)+scanCategoryChart()+'</aside>';
   const taskbar2=taskbar.replace('</div>',(sideHidden?'<button type="button" data-action="scan-side-open">显示汇总栏</button>':'')+'</div>');
-  return head+taskbar2+'<div class="scan-layout'+(sideHidden?' side-hidden':'')+'"><div class="scan-main-col"><div class="scan-compact-input scan-hero">'+form+toolbar+'</div>'
-    +(missing?unknownEditor():'')+'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>扫码记录</strong><small>共 '+rows.length+' 行 · 最近扫描在最上面</small></div>'+scanRowsView()+'</section>'
+  return head+taskbar2+'<div class="scan-layout'+(sideHidden?' side-hidden':'')+'"><div class="scan-main-col"><div class="scan-compact-input scan-hero">'+form+(missing?unknownEditor():'')+toolbar+'</div>'
+    +'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>扫码记录</strong><small>共 '+rows.length+' 行 · 最近扫描在最上面</small></div>'+scanRowsView()+'</section>'
     +'<aside class="scan-compact-editor" aria-label="当前商品编辑"><div class="scan-metric-heading"><strong>当前商品 / 编辑</strong></div><div class="scan-editor-inner">'+right+'</div></aside></div>'+summary+'</div>';
 }
 function applyScanEditToProduct(p){
