@@ -1238,4 +1238,13 @@ button.scan-state,.scan-state,.stock-state,.flag{appearance:none!important;-webk
 table tbody tr,table tbody tr:nth-child(even),table tbody tr:nth-child(odd){background:#fff!important}
 @keyframes scan-row-flash{0%{background:#111}35%{background:#cfcfcf}100%{background:#fff}}
 #scan .scan-row.scan-flash td{animation:scan-row-flash .6s ease-out}
-#scan .scan-row.latest td{background:#fff!important}
+#scan .scan-row.latest:not(.scan-flash) td{background:#fff!important}
+
+/* v24 录入闪烁加强：整行黑底白字闪0.8秒回白。旧版没闪根源：全白!important盖住动画 */
+table tbody tr.scan-flash,table tbody tr.scan-flash:nth-child(even),table tbody tr.scan-flash:nth-child(odd){background:#111!important}
+#scan .scan-row.scan-flash td{animation:scan-row-flash-strong .8s ease-out both}
+#scan .scan-row.scan-flash td *:not(.table-barcode):not(.table-barcode *){animation:scan-flash-text .8s ease-out both}
+@keyframes scan-flash-text{0%,70%{color:#fff}100%{color:inherit}}
+#scan .scan-row.scan-flash .table-barcode{background:#fff!important}
+#scan .scan-row.scan-flash .table-barcode *{color:#111!important}
+@keyframes scan-row-flash-strong{0%,70%{background:#111;color:#fff}100%{background:#fff;color:#111}}

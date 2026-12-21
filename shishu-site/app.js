@@ -263,6 +263,7 @@ function recordScanRow(row){
   const t=new Date().toISOString();scanFlashTime=t;
   stock.scanRows.unshift({time:t,...row});/* 逐扫一行，同码重复扫也逐行记，累计次数递增 */
   if(stock.scanRows.length>5000)stock.scanRows.length=5000;
+  setTimeout(()=>document.querySelectorAll('.scan-flash').forEach(el=>el.classList.remove('scan-flash')),900);/* 闪完摘类，颜色恢复原样 */
 }
 function scanRowMeta(row){
   if(row.hold)return {name:row.name,category:row.category,note:row.note};
