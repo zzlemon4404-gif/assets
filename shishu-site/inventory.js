@@ -54,21 +54,29 @@ function inventoryRowsAt(zone=''){
     return {key:p.id,p,name:p.name,code:p.code,category:productCategory(p),expected,at,diff,status,
       partial:!zone&&total.coverage==='partial',pending,assigned,place,note:stock.productNotes?.[p.id]??''};
   });
-  if(!zone)rows.push(...stock.pending.map(r=>({key:`unknown:${r.code}`,p:null,name:r.name||'未匹配商品',code:r.code,category:r.category||'',
-    expected:null,at:r.qty??null,diff:null,status:'未匹配',partial:false,pending:0,assigned:[],place:'待识别',note:''})));
+  if(!zone)rows.push(...stock.pending.map(r=>({key:`unknown:${r.code}`,p:null,name:r.name||'未匹配商品',code:r.code,category:r.category||'未分类',
+    expected:null,at:r.qty??null,diff:null,status:'未匹配',partial:false,pending:0,assigned:[],place:'未放置区域',note:r.note||''})));
+  for(const row of rows)row.bucket=zone||inventoryBucket(row);
   return rows;
 }
 
+function inventoryBucket(row){
+  if(!row.p)return 'pending';
+  const counted=shelves.find(id=>row.assigned.includes(id));
+  if(counted)return counted;
+  if(row.pending>0)return 'pending';
+  return shelves.find(id=>locations(stock,row.p).includes(id))||'pending';
+}
 function inventoryState(row){
   if(row.status==='未匹配')return '未匹配';
   if(row.at===null)return '待盘';
   return row.diff===0?'已盘':'待核';
 }
 
-function stockRows(rows=inventoryRowsAt(stockZone)){
+function stockRows(rows=inventoryRowsAt()){
   const q=query.toLowerCase();
   const filtered=rows.filter(r=>{
-    const hasLocation=inventoryTab==='pending'?r.pending>0:inventoryTab==='assigned'?r.assigned.length>0:true;
+    const hasLocation=stockZone?r.bucket===stockZone:inventoryTab==='pending'?(r.pending>0||!r.p):inventoryTab==='assigned'?r.assigned.length>0:true;
     const matchesStatus=!statusFilter||statusFilter===inventoryState(r);
     return hasLocation&&matchesStatus&&(!categoryFilter||categoryFilter===r.category)&&
       (!q||[r.name,r.key,r.code,r.category,r.place,r.note].some(s=>String(s??'').toLowerCase().includes(q)));
@@ -245,20 +253,21 @@ function inventorySidebar(rows,cats){
   const totalsByState=[['商品款数',summary.total],['已盘款数',summary.done],['待盘款数',summary.pending],['待核款数',summary.review-unmatched]];
   if(unmatched)totalsByState.push(['未匹配款数',unmatched]);
   const categories=new Map();
-  for(const row of rows)categories.set(row.category,(categories.get(row.category)||0)+1);
-  const places=shelves.map(zone=>{
-    const counts=inventoryCounts(inventoryRowsAt(zone));
+  for(const row of rows){const cat=row.category||'未分类';categories.set(cat,(categories.get(cat)||0)+1);}
+  const places=[...shelves,'island','pending'].map(zone=>{
+    const counts=inventoryCounts(rows.filter(row=>row.bucket===zone));
     return `<tr><th scope="row"><button class="stock-text-action" type="button" data-action="stock-location" data-id="${safe(zone)}" aria-pressed="${stockZone===zone}">${safe(name(zone))}</button></th>
       <td>${num(counts.total)}</td><td>${num(counts.done)}</td><td>${num(counts.pending)}</td><td>${num(counts.review)}</td></tr>`;
   }).join('');
-  const categoryRows=cats.map(cat=>`<tr><th scope="row"><button class="stock-text-action" type="button" data-action="stock-category-filter" data-id="${safe(cat)}" aria-pressed="${categoryFilter===cat}">${safe(cat)}</button></th><td>${num(categories.get(cat)||0)}</td></tr>`).join('');
+  const allCats=[...cats,...[...categories.keys()].filter(cat=>!cats.includes(cat))];
+  const categoryRows=allCats.map(cat=>`<tr><th scope="row"><button class="stock-text-action" type="button" data-action="stock-category-filter" data-id="${safe(cat)}" aria-pressed="${categoryFilter===cat}">${safe(cat)}</button></th><td>${num(categories.get(cat)||0)}</td></tr>`).join('');
   return `<aside class="inventory-side" aria-label="库存概况"><button type="button" class="side-close" data-action="side-close" aria-label="关闭右侧汇总栏">×</button>
     <section class="stock-panel"><h2 class="inventory-side-title">库存汇总</h2>
       <dl class="stock-overview">${totalsByState.map(([label,value])=>`<div><dt>${label}</dt><dd>${num(value)}</dd></div>`).join('')}</dl>
     </section>
     <section class="stock-panel">
       <div class="stock-panel-head"><h2>货位对应</h2><button type="button" id="places">管理</button></div>
-      <div class="stock-side-scroll"><table class="stock-mini-grid"><thead><tr><th>货位</th><th>款数</th><th>已盘</th><th>待盘</th><th>待核</th></tr></thead><tbody>${places}</tbody></table></div>
+      <div class="stock-side-scroll"><table class="stock-mini-grid"><thead><tr><th>货位</th><th>款数</th><th>已盘</th><th>待盘</th><th>待核/未匹配</th></tr></thead><tbody>${places}</tbody></table></div>
     </section>
     <section class="stock-panel">
       <div class="stock-panel-head"><h2>自定义品类</h2>${btn('新增','stock-add-category')}</div>
@@ -283,8 +292,8 @@ function inventoryPager(total,first,last,pageCount){
 }
 
 function updateInventoryLocation(value){
-  stockZone=shelves.includes(value)?value:'';
-  inventoryTab=['pending','assigned'].includes(value)?value:'all';
+  stockZone=[...shelves,'island','pending'].includes(value)?value:'';
+  inventoryTab=value==='assigned'?'assigned':'all';
   inventoryPage=1;
   checkedStock.clear();
   renderInventory();
@@ -293,8 +302,8 @@ function updateInventoryLocation(value){
 
 function renderInventory(){
   const allRows=inventoryRowsAt();
-  const rows=stockRows(stockZone?inventoryRowsAt(stockZone):allRows);
-  const cats=stockCategories();
+  const rows=stockRows(allRows);
+  const cats=[...stockCategories(),...[...new Set(allRows.map(r=>r.category||'未分类'))].filter(cat=>!stockCategories().includes(cat))];
   inventorySelectableKeys=rows.filter(row=>row.p).map(row=>row.key);
   const visibleKeys=new Set(inventorySelectableKeys);
   for(const id of checkedStock)if(!visibleKeys.has(id))checkedStock.delete(id);
@@ -316,7 +325,7 @@ function renderInventory(){
     <div class="stock-filter-bar">
       <form id="inventory-search" class="inventory-search" role="search"><input id="inventory-search-text" type="search" aria-label="搜索商品" value="${safe(query)}" placeholder="搜索商品名称、编码或条码"><button type="submit">搜索</button></form>
       <label for="stock-category">品类：<select id="stock-category">${opt('',categoryFilter,'全部品类')}${cats.map(cat=>opt(cat,categoryFilter)).join('')}</select></label>
-      <label for="stock-location">货位：<select id="stock-location">${opt('',currentPlace,'全部货位')}${shelves.map(zone=>opt(zone,currentPlace,name(zone))).join('')}${opt('pending',currentPlace,'未放置区域')}${opt('assigned',currentPlace,'已放置')}</select></label>
+      <label for="stock-location">货位：<select id="stock-location">${opt('',currentPlace,'全部货位')}${[...shelves,'island'].map(zone=>opt(zone,currentPlace,name(zone))).join('')}${opt('pending',currentPlace,'未放置区域')}${opt('assigned',currentPlace,'已放置')}</select></label>
       <label for="status-filter">盘点状态：<select id="status-filter">${opt('',statusFilter,'全部状态')}${['已盘','待盘','待核','未匹配'].map(state=>opt(state,statusFilter)).join('')}</select></label>
     </div>
     <div id="selection-tools">${inventoryActionBar()}</div>
@@ -326,7 +335,7 @@ function renderInventory(){
       <th class="num stock-extra">零售价</th><th class="num stock-extra">门店会员价</th><th class="num stock-extra">进货价</th><th class="num stock-extra">实际库存金额</th><th class="stock-extra">盘点对比</th></tr></thead>
       <tbody>${visible.map((row,i)=>inventoryRow(row,start+i+1,i===0&&!activeStockRow)).join('')||`<tr><td colspan="${stockShowMoney?16:11}" class="empty">当前筛选下没有商品</td></tr>`}</tbody></table></div>
     ${inventoryPager(rows.length,start,start+visible.length,pageCount)}
-    </div><div class="inventory-splitter" role="separator" aria-label="调整库存列表和右侧面板宽度" aria-orientation="vertical" tabindex="0" title="左右拖动调整宽度"></div>${inventorySidebar(allRows,cats)}</div>`+`<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空','clear-all','','clear-all-btn')}</div></details>`;
+    </div><div class="inventory-splitter" role="separator" aria-label="调整库存列表和右侧面板宽度" aria-orientation="vertical" tabindex="0" title="左右拖动调整宽度"></div>${inventorySidebar(allRows,cats)}</div>`+`<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空，回到模拟初始数据','clear-all','','clear-all-btn')}</div></details>`;
   initInventorySplitter();
   refreshSelection('inventory',false);
 }
@@ -373,8 +382,8 @@ function inventoryDialog(action,id){
   }else if(action==='stock-edit'){
     titleText='改实际库存';
     const visible=locations(stock,product);
-    const pending=!stockZone&&unassigned(stock,id)>0;
-    const first=stockZone||((pending||visible.length!==1)?'':visible[0]);
+    const pending=!shelves.includes(stockZone)&&unassigned(stock,id)>0;
+    const first=(shelves.includes(stockZone)?stockZone:'')||((pending||visible.length!==1)?'':visible[0]);
     const selectedId=pending&&countedLocations(product).length===0?'pending':first;
     const qty=selectedId==='pending'?unassigned(stock,id):selectedId?count(stock,id,selectedId):null;
     inputs=`<label>货位<select id="stock-form-zone" name="zone" required>${opt('',selectedId,'选择货位')}

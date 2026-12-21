@@ -3,13 +3,14 @@
 const $ = id => document.getElementById(id);
 const {zones,products,categories,count,totals,locations,unassigned,expectedAt,currentExpected} = Stock;
 const key='shishu-workbench-demo-v1';
-const name=id=>zones[id]?.label??'未放置区域';
+const name=id=>zones[id]?.label??(id==='island'?'中岛台':'未放置区域');
 const item=id=>products.find(p=>p.id===id);
 const number=n=>n===null?'未盘':`${n} 件`;
 const signed=n=>`${n>0?'+':''}${n}`;
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn=(label,action,id='',style='')=>`<button type="button" class="${style}" data-action="${action}" data-id="${safe(id)}">${safe(label)}</button>`;
-const title=p=>`<span class="name">${safe(p.name)}</span><small class="meta">${p.id} · ${safe(p.code)}</small>${priceTag(p,totals(stock,p).amount)}`;
+const effectiveAmount=p=>stock.ledger?(Stock.roundCount(stock,p.id)??totals(stock,p).amount):totals(stock,p).amount;
+const title=p=>`<span class="name">${safe(p.name)}</span><small class="meta">${p.id} · ${safe(p.code)}</small>${priceTag(p,effectiveAmount(p))}`;
 const date=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
 const stock=Store.load();
 function frozenPrice(p){const f=stock.rounds.at(-1)?.frozenPrices?.[p.code];return f||{retail:p.retail,cost:p.cost}}
@@ -77,7 +78,7 @@ try {
   const view=JSON.parse(sessionStorage.getItem('shishu.inventory.view.v1')||'null');
   if(view&&typeof view==='object'){
     query=typeof view.query==='string'?view.query.slice(0,200):'';
-    stockZone=shelves.includes(view.stockZone)?view.stockZone:'';
+    stockZone=[...shelves,'island','pending'].includes(view.stockZone)?view.stockZone:'';
     inventoryTab=['all','pending','assigned'].includes(view.inventoryTab)?view.inventoryTab:'all';
     categoryFilter=typeof view.categoryFilter==='string'?view.categoryFilter.slice(0,100):'';
     statusFilter=['','已盘','待盘','待核','未匹配'].includes(view.statusFilter)?view.statusFilter:'';
@@ -273,8 +274,8 @@ function unknownEditor(){
     +'<label>零售价<input id="unknown-retail" inputmode="decimal" autocomplete="off" placeholder="元" value="'+safe(f.retail??'')+'"></label>'
     +'<label>进货价<input id="unknown-cost" inputmode="decimal" autocomplete="off" placeholder="可不填" value="'+safe(f.cost??'')+'"></label>'
     +'<label class="unknown-note">备注<input id="unknown-note" maxlength="120" autocomplete="off" placeholder="备注" value="'+safe(u.note||'')+'"></label>'
-    +'<label>累计数量<input id="missing-qty" class="quantity" inputmode="numeric" value="'+(u.qty||1)+'" required></label>'
-    +'<button type="submit">保存名字和备注</button><button type="button" class="primary" id="store-sku">建档并计入</button></form>';
+    +'<label>累计数量<input id="missing-qty" class="quantity" inputmode="numeric" min="0" step="1" value="'+(u.qty??1)+'" required></label>'
+    +'<button type="submit">保存信息和累计数量</button><button type="button" class="primary" id="store-sku">建档并计入</button></form>';
 }
 let scanCatFilter='';
 function scanRowCat(row){return (categoryPathText(scanRowMeta(row).category).split(/\s*[\/＞]\s*/)[0])||'未分类';}
@@ -491,21 +492,26 @@ function operationText(r){
   if(r.amount)return `${name(r.source)} → ${name(r.zone)} · ${r.amount} 件`;
   return `${name(r.zone)} · ${number(r.before)} → ${number(r.after)}`;
 }
+function recordZonesOf(r){
+  const product=item(r.id);
+  const derived=product?(countedLocations(product).find(id=>shelves.includes(id))||(unassigned(stock,product.id)>0?'pending':locations(stock,product).find(id=>shelves.includes(id)))||'pending'):'pending';
+  return [...new Set([r.zone,r.source,derived].filter(Boolean))];
+}
 function renderRecords(){
   const term=recordSearch.trim().toLowerCase();
   const logs=stock.logs.filter(r=>{
     const product=item(r.id);
-    const text=[r.id,r.code,product?.name,product?.code,product?.style].filter(Boolean).join(' ').toLowerCase();
+    const text=[r.id,r.code,product?.name,product?.code,product?.style,...recordZonesOf(r).map(name)].filter(Boolean).join(' ').toLowerCase();
     const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.time));
-    return (!recordZone||r.zone===recordZone||r.source===recordZone)&&(!recordItem||r.id===recordItem)&&(!term||text.includes(term))&&(!recordDate||day===recordDate);
+    return (!recordZone||recordZonesOf(r).includes(recordZone))&&(!recordItem||r.id===recordItem)&&(!term||text.includes(term))&&(!recordDate||day===recordDate);
   });
   const mergedLogs=[];const logSeen=new Map();
   for(const r of logs){const mergeable=['scan','append','unmatched','recount'].includes(r.mode);const k=mergeable?(r.code||r.id||'')+'|'+r.mode:'';if(k&&logSeen.has(k)){logSeen.get(k)._merged=(logSeen.get(k)._merged||1)+1;continue}const c={...r};if(k)logSeen.set(k,c);mergedLogs.push(c)}
   const visibleLogs=recordModeFilter?mergedLogs.filter(r=>r.mode===recordModeFilter):mergedLogs;
   $('records').innerHTML=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1>${btn('返回','records-back')}</div><div class="roundList">${stock.rounds.slice().reverse().map(r=>`<a href="./reconciliation.html?round=${r.id}">${(r.end||r.start).slice(0,10)} 盘点差异信息 · 第 ${r.id} 轮　${r.voided?'已作废':r.archived?'已归档':r.end?'已结束 · 可继续扫码':'进行中'}　${r.items.filter(o=>o.done).length} 项已审</a>`).join('')}</div><h2>操作记录</h2>`+
-    `<form id="records-search-form" class="records-search records-toolbar" role="search"><select id="record-zone" aria-label="按货位筛选"><option value="">全部货位</option>${shelves.map(id=>`<option value="${id}" ${recordZone===id?'selected':''}>${name(id)}</option>`).join('')}</select>${recordItem?`<span>${recordItem}</span>${btn('清除商品筛选','clear-record')}`:''}<label for="records-search-text">商品或条码</label><input id="records-search-text" type="search" value="${safe(recordSearch)}" placeholder="名称、款号或条码"><label for="records-date">日期</label><input id="records-date" type="date" value="${safe(recordDate)}"><button type="submit">查询</button>${btn('清除条件','records-clear-filters')}</form>`+
-    (visibleLogs.length?`<div class="table-wrap records-table"><table><thead><tr><th>时间</th><th>商品</th><th>操作类型</th><th>操作详情</th><th>货位</th></tr></thead><tbody>${visibleLogs.map(r=>`<tr><td>${date.format(new Date(r.time))}</td><td>${item(r.id)?title(item(r.id)):`<span>${safe(r.code??'未匹配条码')}</span>`}<figure class="table-barcode">${barcodeFigure(r.code||item(r.id)?.code||'')}</figure></td><td><button type="button" class="flag record-flag" data-action="record-mode" data-id="${safe(r.mode)}" aria-pressed="${recordModeFilter===r.mode}" title="只看这类操作，再点取消">${safe(operations[r.mode]||r.mode)}${r._merged?' ×'+r._merged:''}</button></td><td>${safe(operationText(r))}</td><td>${r.zone?btn('定位到货架','locate-zone',`${r.id}|${r.zone}`):'—'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">当前范围暂无操作记录</p>')+
-    `<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空','clear-all','','clear-all-btn')}</div></details>`;
+    `<form id="records-search-form" class="records-search records-toolbar" role="search"><select id="record-zone" aria-label="按货位筛选"><option value="">全部货位</option>${[...shelves,'island','pending'].map(id=>`<option value="${id}" ${recordZone===id?'selected':''}>${name(id)}</option>`).join('')}</select>${recordItem?`<span>${recordItem}</span>${btn('清除商品筛选','clear-record')}`:''}<label for="records-search-text">商品或条码</label><input id="records-search-text" type="search" value="${safe(recordSearch)}" placeholder="名称、款号或条码"><label for="records-date">日期</label><input id="records-date" type="date" value="${safe(recordDate)}"><button type="submit">查询</button>${btn('清除条件','records-clear-filters')}</form>`+
+    (visibleLogs.length?`<div class="table-wrap records-table"><table><thead><tr><th>时间</th><th>商品</th><th>操作类型</th><th>操作详情</th><th>货位</th></tr></thead><tbody>${visibleLogs.map(r=>`<tr><td>${date.format(new Date(r.time))}</td><td>${item(r.id)?title(item(r.id)):`<span>${safe(r.code??'未匹配条码')}</span>`}<figure class="table-barcode">${barcodeFigure(r.code||item(r.id)?.code||'')}</figure></td><td><button type="button" class="flag record-flag" data-action="record-mode" data-id="${safe(r.mode)}" aria-pressed="${recordModeFilter===r.mode}" title="只看这类操作，再点取消">${safe(operations[r.mode]||r.mode)}${r._merged?' ×'+r._merged:''}</button></td><td>${safe(operationText(r))}</td><td>${(()=>{const z=recordZonesOf(r)[0];return shelves.includes(z)&&r.id?`${safe(name(z))} ${btn('定位到货架','locate-zone',`${r.id}|${z}`)}`:safe(name(z))})()}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">当前范围暂无操作记录</p>')+
+    `<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空，回到模拟初始数据','clear-all','','clear-all-btn')}</div></details>`;
 }
 
 // Only the submitted filter survives leaving the search field.
@@ -552,10 +558,21 @@ document.addEventListener('submit',e=>{
   if(f.id==='scan-form'){beginScan($('barcode').value);return;}
   if(f.id==='unknown-meta-form'){
     const u=stock.pending.find(x=>x.code===missing);if(!u)return;
+    const qty=Stock.quantity($('missing-qty').value);
+    if(qty===null){flash('累计数量请输入 0 到 99999 的整数。',true);focus('missing-qty',true);return;}
     u.name=$('unknown-name').value.trim();u.category=$('unknown-category').value||autoCategoryByName(u.name)||categoryDisplayName('其他');u.note=$('unknown-note').value.trim();
-    for(const row of stock.scanRows??[])if(row.code===missing&&row.unknown){row.name=u.name||'待识别商品';row.category=u.category||'未分类';row.note=u.note;}
-    stock.logs.unshift({code:missing,mode:'note',from:'陌生码备注/改名',to:(u.name||'待识别商品')+' · '+(u.category||'未分类')+(u.note?' · '+u.note:''),time:new Date().toISOString()});
-    save();renderScanner();renderFloor();focus('barcode');flash('陌生码名字和备注已保存，继续扫就行');return;
+    const scanEditState=ensureScanEdit();scanEditState.name=u.name;scanEditState.retail=$('unknown-retail').value;scanEditState.cost=$('unknown-cost').value;
+    if(qty===0){
+      const code=missing;
+      stock.pending=stock.pending.filter(x=>x.code!==code);
+      stock.scanRows=(stock.scanRows??[]).filter(row=>!(row.code===code&&row.unknown));
+      stock.logs.unshift({code,mode:'note',from:'陌生码累计数量改 0',to:'已清除未匹配记录',time:new Date().toISOString()});
+      missing='';resetScanEdit();save();renderScanner();renderFloor();focus('barcode');flash('累计数量已改为 0，陌生码记录已清除');return;
+    }
+    u.qty=qty;
+    for(const row of stock.scanRows??[])if(row.code===missing&&row.unknown){row.name=u.name||'待识别商品';row.category=u.category||'未分类';row.note=u.note;row.cumulative=qty;}
+    stock.logs.unshift({code:missing,mode:'note',from:'陌生码备注/改名',to:(u.name||'待识别商品')+' · '+(u.category||'未分类')+' · 累计 '+qty+' 件'+(u.note?' · '+u.note:''),time:new Date().toISOString()});
+    save();renderScanner();renderFloor();focus('barcode');flash('陌生码信息和累计数量 '+qty+' 件已保存，继续扫就行');return;
   }
   if(f.id==='qty-form'){
     const n=Stock.quantity($('scan-qty').value);if(!n){flash('扫码入库请输入至少 1 件。',true);return;}
@@ -563,7 +580,12 @@ document.addEventListener('submit',e=>{
   }
   if(f.id==='unmatched-form'){
     const qty=Stock.quantity($('missing-qty').value);
-    if(!qty){flash('请输入至少 1 件。',true);return;}
+    if(qty===null){flash('请输入 0 到 99999 的整数。',true);return;}
+    if(qty===0){
+      stock.pending=stock.pending.filter(u=>u.code!==missing);
+      stock.scanRows=(stock.scanRows??[]).filter(r=>!(r.code===missing&&r.unknown));
+      scanNotice=null;save();missing='';resetScanEdit();renderScanner();renderFloor();focus('barcode');flash('累计数量已改为 0，陌生码记录已清除');return;
+    }
     const existing=stock.pending.find(u=>u.code===missing);
     if(existing)existing.qty=qty;
     else if(!Stock.deferCode(stock,missing,qty)){flash('请核对件数',true);return}
@@ -636,8 +658,14 @@ document.addEventListener('click',e=>{
   if(action==='records-back'){show(previousPage);return;}
   if(action==='records-clear-filters'){recordSearch='';recordDate='';recordZone='';recordItem='';recordModeFilter='';renderRecords();focus('records-search-text');return;}
   if(action==='clear-all'){
-    if(!window.confirm('全部清空？导入的库存、扫码、挂单、审核、自定义品类和全部盘点记录都会删掉，回到模拟初始数据。'))return;
-    if(!window.confirm('再确认一次：真的全部清空吗？清空后不能撤销。'))return;
+    openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">全部清空？</h1>${btn('取消','close-detail')}</div><div class="dialog-body"><p>导入的库存、扫码、挂单、审核、自定义品类和全部盘点记录都会删掉，回到模拟初始数据，不能撤销。</p><div class="actions">${btn('继续清空','clear-all-step2','','clear-all-btn')}${btn('取消','close-detail')}</div></div>`);
+    return;
+  }
+  if(action==='clear-all-step2'){
+    openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">再确认一次</h1>${btn('取消','close-detail')}</div><div class="dialog-body"><p>真的全部清空吗？清空后不能撤销，页面会回到模拟初始数据。</p><div class="actions">${btn('确认全部清空','clear-all-confirm','','clear-all-btn')}${btn('取消','close-detail')}</div></div>`);
+    return;
+  }
+  if(action==='clear-all-confirm'){
     Store.clearAll();location.hash='floor';location.reload();return;
   }
   if(action==='ledger'){if(leaveDraft())show('ledger');return;}

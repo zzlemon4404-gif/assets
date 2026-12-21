@@ -67,7 +67,7 @@ const Store=(()=>{
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  addEventListener('storage',e=>{if(e.key===key&&document.visibilityState==='visible'&&document.body.dataset.reconcileOpen!=='1')location.reload()});
  const cash=n=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
- function clearAll(){localStorage.removeItem(key)}
+ function clearAll(){localStorage.removeItem(key);try{localStorage.removeItem('shishu.inventory.sideWidth');sessionStorage.removeItem('shishu.inventory.view.v1')}catch{}}
  return {key,load,sync,write,restart,clearAll,cash,model}
 })();
 document.addEventListener('visibilitychange',()=>{
