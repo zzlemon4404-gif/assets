@@ -354,7 +354,12 @@ function checkoutView(){
   const sideHidden=!!window.__scanSideHidden;
   const summary=sideHidden?'':'<aside class="scan-side" aria-label="盘点汇总"><div class="scan-side-head">盘点汇总<button type="button" class="side-close" data-action="scan-side-close" aria-label="关闭右侧汇总栏">×</button></div>'+scanSummaryView()+scanQuantityChart(latest)+scanCategoryChart()+'</aside>';
   const taskbar2=taskbar.replace('</div>',(sideHidden?'<button type="button" data-action="scan-side-open">显示汇总栏</button>':'')+'</div>');
-  return head+taskbar2+'<div class="scan-layout'+(sideHidden?' side-hidden':'')+'"><div class="scan-main-col"><div class="scan-compact-input scan-hero">'+form+(missing?unknownEditor():'')+toolbar+'</div>'
+  const latestMeta=latest?scanRowMeta(latest):null,latestStatus=latest?scanRowStatus(latest):null;
+  const heroInfo='<div class="scan-hero-info" aria-label="扫码信息"><div class="scan-hero-stats"><span>已扫 <b>'+rows.length+'</b> 行</span><span>陌生码 <b>'+unknown+'</b> 款</span></div>'
+    +(latest?'<div class="scan-hero-latest"><small>最近一条 · '+safe(latestStatus.label)+'</small><strong>'+safe(latestMeta.name)+'</strong><span>'+safe(latest.code)+' · 累计 <b>'+latest.cumulative+'</b> 件 · 账面 <b>'+(latest.book??'—')+'</b> 件</span><span>'+safe(categoryPathText(latestMeta.category))+'</span></div>'
+      :'<div class="scan-hero-latest"><small>等待扫码</small><strong>扫一件，右边显示这一件</strong><span>品名、累计、账面和状态会出现在这里</span></div>')
+    +'</div>';
+  return head+taskbar2+'<div class="scan-layout'+(sideHidden?' side-hidden':'')+'"><div class="scan-main-col"><div class="scan-compact-input scan-hero"><div class="scan-hero-left">'+form+(missing?unknownEditor():'')+toolbar+'</div>'+heroInfo+'</div>'
     +'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>扫码记录</strong><small>共 '+rows.length+' 行 · 最近扫描在最上面</small></div>'+scanRowsView()+'</section>'
     +'<aside class="scan-compact-editor" aria-label="当前商品编辑"><div class="scan-metric-heading"><strong>当前商品 / 编辑</strong></div><div class="scan-editor-inner">'+right+'</div></aside></div>'+summary+'</div>';
 }

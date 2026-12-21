@@ -358,3 +358,17 @@ body>.bar{grid-template-areas:"brand brand brand brand" "nav search last progres
  body>.bar{grid-template-rows:48px 48px 44px!important;grid-template-areas:"brand brand" "nav nav" "search last"!important;background:linear-gradient(to bottom,#fff 0 48px,#111 48px 100%)!important}
  #desktop>header{grid-template-rows:48px 48px!important;grid-template-areas:"brand" "nav"!important;height:96px!important;background:linear-gradient(to bottom,#fff 0 48px,#111 48px 100%)!important}
 }
+
+/* 扫码大长条改小：输入框收窄，信息在右边显示 */
+#scan .scan-hero{display:grid!important;grid-template-columns:minmax(340px,540px) minmax(0,1fr);gap:18px;align-items:start}
+#scan .scan-hero-left{min-width:0}
+#scan .scan-main-form{grid-template-columns:minmax(0,1fr) 104px!important;max-width:540px}
+#scan .scan-main-btn{padding:4px 12px!important}
+#scan .scan-hero-info{min-width:0;border-left:1px solid var(--line2);padding-left:18px;display:grid;gap:8px;align-content:start}
+#scan .scan-hero-stats{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--muted)}
+#scan .scan-hero-stats b{font-size:18px;color:var(--ink)}
+#scan .scan-hero-latest{display:grid;gap:3px;font-size:13px;color:var(--muted)}
+#scan .scan-hero-latest small{font-size:12px;font-weight:700;color:var(--ink)}
+#scan .scan-hero-latest strong{font-size:16px;color:var(--ink);overflow-wrap:anywhere}
+#scan .scan-hero-latest b{color:var(--ink)}
+@media(max-width:1100px){#scan .scan-hero{grid-template-columns:1fr}#scan .scan-hero-info{border-left:0;border-top:1px solid var(--line2);padding:10px 0 0}}
