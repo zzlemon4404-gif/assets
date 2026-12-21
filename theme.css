@@ -435,3 +435,94 @@ table td{border-bottom-color:#273242}
 .hotspot{background:#232e3bee;border-color:var(--line);color:var(--ink)}
 .region-summary,.view-controls{background:#1e2631eb;border-color:var(--line)}
 .page-purpose{display:none}
+
+/* ===== 2026-12-21 黑白配色 + 实际库存页重排（frontend-design 定令牌 / ui-ux-pro-max 表格规矩 / impeccable Operate 克制）=====
+   令牌：纸白 #fafafa / 墨黑 #111 / 灰阶 #555 #888 #e5e5e5；强调只用黑白反转；红 #b42318、黄 #8a6d00 仅状态语义 */
+:root{color-scheme:light;--base:#f4f4f4;--bar:#111111;--panel:#ffffff;--line:#e2e2e2;--ink:#161616;--soft:#6f6f6f;--green:#111111;--dim:#efefef;--gold:#8a6d00;--ui-green:#111111;--ui-panel:#ffffff;--ui-line:#e2e2e2}
+body{background:var(--base);color:var(--ink)}
+button,input,select{background:#fff;border-color:#d8d8d8;color:var(--ink)}
+button:hover{background:#f0f0f0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #111;outline-offset:2px}
+input::placeholder{color:#9a9a9a}
+.primary{background:#111;border-color:#111;color:#fff}
+.primary:hover{background:#333;color:#fff}
+.bar{background:#111;border-bottom:1px solid #111;color:#fff}
+.bar .brand,.bar .nav button,.bar #coins,.bar #coins span,#coins span{color:#f5f5f5}
+.mark{color:#fff}
+.bar .nav button{background:transparent;border-color:transparent}
+.bar .nav button:hover{background:#262626}
+.bar .nav button[aria-current="page"],.nav button[aria-current="page"]{background:#fff;border-color:#fff;color:#111;font-weight:700}
+#coins b,.bar #coins b{color:#fff}
+#roundProgress{color:#c9c9c9}
+.bar input,.bar select{background:#1c1c1c;border-color:#333;color:#fff}
+.sheet,.dock,.scan-protagonist{background:var(--panel);border-color:var(--line)}
+.scan-main-input{border:2px solid #111;background:#fff;color:#111}
+.scan-main-input:focus{border-color:#111;box-shadow:0 0 0 3px rgba(0,0,0,.15)}
+.scan-summary span{background:#fafafa;border-color:var(--line);color:var(--ink)}
+.scan-summary b{color:#111}
+.scan-table-wrap{background:#fff;border-color:var(--line)}
+.scan-table th,table th{background:#f2f2f2;color:#444}
+.scan-table td,table td{border-bottom-color:#ececec;color:var(--ink)}
+.scan-row.latest{background:#f0f0f0;box-shadow:inset 4px 0 0 #111}
+.scan-state.done{color:#111;font-weight:700}.scan-state.short{color:#8a6d00}.scan-state.over,.scan-state.unknown{color:#b42318}
+.category-chip,.scan-cat-chip{background:#fff;border-color:#d8d8d8;color:#333}
+.scan-cat-chip.active{background:#111;color:#fff;border-color:#111}
+.scan-panel-metrics,.scan-compact-editor,.scan-right,.unknown-editor{background:#fafafa;border-color:var(--line)}
+.scan-bar-track{background:#e8e8e8}
+.scan-bar-line i.counted{background:#111}.scan-bar-line i.book{background:#bdbdbd}
+.stage{background:#ececec}
+.hotspot{background:#fffffff2;border-color:#d8d8d8;color:var(--ink)}
+.hotspot[aria-pressed="true"]{background:#111;border-color:#111;color:#fff}
+.region-summary,.view-controls{background:#fffffff0;border-color:var(--line)}
+.accent{color:#111}.warn{color:#8a6d00}
+.pill.on{background:#111;border-color:#111;color:#fff}
+#stock-grid .stock-check input{accent-color:#111}
+*::-webkit-scrollbar-thumb{background:#c4c4c4}*{scrollbar-color:#c4c4c4 transparent}
+
+/* ---- 实际库存页：信息层级 KPI > 工具条 > 品类 > 表格；数字等宽右对齐，表头吸顶 ---- */
+#inventory .screen-head h1{font-size:1.35rem;letter-spacing:.01em}
+#inventory .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+#inventory .kpi-card{background:#fff;border:1px solid var(--line);border-top:3px solid #111;border-radius:10px;padding:12px 14px}
+#inventory .kpi-card b{font-size:1.45rem;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#inventory .kpi-card small,#inventory .kpi-card span{color:var(--soft)}
+#inventory .inventory-tools{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#inventory .inventory-categories{background:transparent}
+#inventory .inventory-categories button{border-radius:999px;border:1px solid #d8d8d8;background:#fff;color:#333;min-height:34px;padding:6px 14px}
+#inventory .inventory-categories button:hover{background:#f0f0f0}
+#inventory .inventory-categories button[aria-pressed="true"]{background:#111;border-color:#111;color:#fff;font-weight:700}
+#inventory .inventory-filters{border-top:1px solid var(--line);padding-top:10px}
+#inventory .table-wrap.stock-table{background:#fff;border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+#stock-grid{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+#stock-grid th{position:sticky;top:0;z-index:2;background:#111;color:#fff;font-size:.8rem;font-weight:600;padding:10px 12px;white-space:nowrap;text-align:left}
+#stock-grid td{padding:9px 12px;font-size:.88rem;line-height:1.4;border-bottom:1px solid #ededed;vertical-align:middle}
+#stock-grid td.num,#stock-grid th.num{text-align:right}
+#stock-grid tbody tr:nth-child(even):not(.selected-row):not(.stock-expanded){background:#fafafa}
+#stock-grid tbody tr[data-stock-row]:hover{background:#f2f2f2}
+#stock-grid tr.picked,#stock-grid tbody tr.selected-row{background:#ededed;box-shadow:inset 4px 0 0 #111}
+#stock-grid .stock-name{font-weight:600;color:#111}
+#stock-grid .code{color:#555;font-variant-numeric:tabular-nums}
+#stock-grid .table-barcode{max-height:34px;opacity:.9}
+#stock-grid .up{color:#111;font-weight:700}#stock-grid .down{color:#b42318;font-weight:700}
+#inventory .status-chip{border:1px solid #d8d8d8;background:#fafafa;color:#333;border-radius:999px;padding:2px 9px;font-size:.78rem}
+#inventory .selection-tools{background:#111;color:#fff;border-radius:10px;padding:8px 12px}
+#inventory .selection-tools button{background:#fff;color:#111;border-color:#fff}
+#inventory .stock-expanded{background:#fafafa}
+
+/* ===== 六页全黑白重排：工作台/扫码/实际/账面/差异/记录 统一层级 ===== */
+.screen-head h1,.page-head h1{font-size:1.35rem;letter-spacing:.01em;color:#111}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.kpi-card,.summary-card,.metric-card{background:#fff;border:1px solid var(--line);border-top:3px solid #111;border-radius:10px;padding:12px 14px}
+.kpi-card b,.summary-card b,.metric-card b{font-variant-numeric:tabular-nums}
+.table-wrap{background:#fff;border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+table{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+table th{position:sticky;top:0;z-index:2;background:#111;color:#fff;font-size:.8rem;padding:10px 12px;white-space:nowrap;text-align:left}
+table td{padding:9px 12px;font-size:.88rem;border-bottom:1px solid #ededed;vertical-align:middle}
+table td.num,table th.num{text-align:right}
+tbody tr:nth-child(even){background:#fafafa}
+tbody tr:hover{background:#f2f2f2}
+.category-chip,.filter-chip,.tab-chip{border-radius:999px;border:1px solid #d8d8d8;background:#fff;color:#333}
+.category-chip[aria-pressed="true"],.filter-chip.active,.tab-chip.active{background:#111;border-color:#111;color:#fff;font-weight:700}
+.up,.positive{color:#111;font-weight:700}.down,.negative{color:#b42318;font-weight:700}
+.stage{filter:grayscale(1) contrast(1.05)}
+.region-card,.record-card,.history-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.progress-track{background:#e8e8e8}.progress-fill{background:#111}
