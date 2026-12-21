@@ -9,15 +9,15 @@ async function writeTable(items,archive){
  add('[Content_Types].xml','<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="'+ct+'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+ct+'worksheet+xml"/></Types>');
  rel('_rels/.rels','officeDocument','xl/workbook.xml');rel('xl/_rels/workbook.xml.rels','worksheet','worksheets/sheet1.xml');
  add('xl/workbook.xml','<workbook xmlns="'+sheet+'" xmlns:r="'+doc+'"><sheets><sheet name="库存" sheetId="1" r:id="rId1"/></sheets></workbook>');
- const rows=[archive?[...exportHeaders,'差异','差异金额','差异成本','账面库存','标记','备注','状态']:exportHeaders];
+ const rows=[archive?['类型',...exportHeaders,'差异','差异金额','差异成本','账面库存','标记','备注']:exportHeaders];
  items.forEach(o=>{
  const [kind,title,cat,exp,qty,price,cost,h,mark,note]=o.r;
  /* 旧数据 source 是 32 列：只取保留列，毛重(9,10)及图片以后丢掉，货号(11)会员价(12)留下 */
  const kept=o.source?.length>exportHeaders.length?[0,1,2,3,4,5,6,7,8,11,12].map(k=>o.source[k]??''):o.source??[];
- const line=Array.from({length:exportHeaders.length},(_,k)=>kept[k]??'');
+ const line=Array.from({length:exportHeaders.length},(_,k)=>kept[k]??'');if(archive)line.unshift(kind);
  line[0]||='标品';line[1]=o.code;line[2]=title;line[3]=qty??'';/* 差异导出库存列为本轮实盘，未盘留空；常规导出为实际库存。 */line[4]=price??'';line[5]=cost??'';line[8]=cat||line[8];line[9]||=o.id||'';if(o.memberPrice!=null)line[10]=o.memberPrice;
  const diff=['相符','盘盈','盘亏'].includes(kind)?qty-exp:null;
- if(archive)line.push(diff??'待定',diff==null?'待定':+(price*diff).toFixed(2),diff==null?'待定':+(cost*diff).toFixed(2),exp??'—',mark,note,kind==='相符'?'无需审核':o.done?'已审核':'待审核');
+ if(archive)line.push(diff??'待定',diff==null?'待定':+(price*diff).toFixed(2),diff==null?'待定':+(cost*diff).toFixed(2),exp??'—',mark==='待核'?'未标记':mark,note);
  rows.push(line)
  });
  const esc=s=>String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');

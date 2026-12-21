@@ -25,7 +25,7 @@ function paintBalance(){
  const value=known.reduce((v,o)=>v+o.r[3]*(o.r[5]||0),0),diff=known.reduce((v,o)=>v+((o.r[4]??o.r[3])-o.r[3])*(o.r[5]||0),0);
  const progress=document.getElementById('roundProgress');
  if(progress){const n=known.filter(o=>o.r[4]!=null).length;progress.innerHTML='<progress max="'+known.length+'" value="'+n+'"></progress> 已录 '+n+' / '+known.length+' 款'}
- const partial=list.some(o=>['未匹配','待核','漏扫'].includes(o.r[0]));
+ const partial=list.some(o=>['未匹配','漏扫'].includes(o.r[0]));
  const costValue=known.reduce((v,o)=>v+o.r[3]*(o.r[6]||0),0),fmtMoney=n=>n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
  $('coins').innerHTML='<span>零售总货值 <b>'+fmtMoney(value)+'</b></span><span>进货总价 <b>'+fmtMoney(costValue)+'</b></span><span>盈亏 <b style="color:'+(partial?'#808080':diff<0?'#555555':'#636363')+'">'+(partial?'待定':(diff>0?'+':'')+fmtMoney(diff))+'</b></span>';
 }
@@ -511,40 +511,39 @@ function recordZonesOf(r){
 function roundStats(r){
   const items=r.items||[],known=items.filter(o=>o.r[3]!=null);
   const diffItems=items.filter(o=>o.r[0]!=='相符');
-  const pending=items.some(o=>['漏扫','待核','未匹配'].includes(o.r[0]));
+  const pending=items.some(o=>['漏扫','未匹配'].includes(o.r[0]));
   const profit=known.reduce((v,o)=>v+((o.r[4]??o.r[3])-o.r[3])*(o.r[5]||0),0);
   return {items,known,diffItems,pending,profit,
     book:known.reduce((v,o)=>v+(o.r[3]||0),0),
-    actual:items.reduce((v,o)=>v+(o.r[4]||0),0),
-    audited:diffItems.filter(o=>o.done).length};
+    actual:items.reduce((v,o)=>v+(o.r[4]||0),0)};
 }
 function roundStatus(r){return r.voided?'已作废':r.archived?'已归档':(r.end||r.endedAt)?'已结束 · 可继续扫码':'进行中'}
 function renderRecords(){
   Store.sync(stock);
   const rounds=stock.rounds.slice().reverse();
   const head=`<div class="screen-head"><h1 id="records-title" tabindex="-1">盘点记录</h1>${btn('返回','records-back')}</div>`;
-  const danger=`<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空，回到模拟初始数据','clear-all','','clear-all-btn')}</div></details>`;
+  const danger=`<details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><div><strong>危险区</strong><small>清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。</small></div>${btn('全部清空，回到模拟初始数据','clear-all','','clear-all-btn')}</div></details>`;
   const sel=rounds.find(r=>String(r.id)===String(selectedRoundId));
   if(sel){
     const st=roundStats(sel),day=(sel.endedAt||sel.end||sel.start||'').slice(0,10);
     const rows=st.items.map(o=>{
       const [kind,titleText,cat,book,actual,retail,cost,hint,mark,note]=o.r;
       const diff=(book==null||actual==null)?null:actual-book;
-      return `<tr><td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(o.code)}</figure></td><td>${safe(titleText)}</td><td><span class="flag">${safe(kind)}</span></td><td>${safe(cat||'—')}</td><td class="num">${book??'—'}</td><td class="num">${actual??'未盘'}</td><td class="num">${diff==null?'待定':(diff>0?'+':'')+diff}</td><td class="num">${Store.cash(retail)}</td><td class="num">${diff==null||retail==null?'待定':Store.cash(diff*retail)}</td><td>${safe(mark||'未标记')}</td><td>${safe(note||'—')}</td><td>${kind==='相符'?'无需审核':o.done?'✓ 已审核':'待审核'}</td></tr>`;
+      return `<tr><td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(o.code)}</figure></td><td>${safe(titleText)}</td><td><span class="flag">${safe(kind)}</span></td><td>${safe(cat||'—')}</td><td class="num">${book??'—'}</td><td class="num">${actual??'未盘'}</td><td class="num">${diff==null?'待定':(diff>0?'+':'')+diff}</td><td class="num">${Store.cash(retail)}</td><td class="num">${diff==null||retail==null?'待定':Store.cash(diff*retail)}</td><td>${safe(mark==='待核'?'未标记':mark||'未标记')}</td><td>${safe(note||'—')}</td></tr>`;
     }).join('');
     $('records').innerHTML=head+
       `<div class="records-toolbar">${btn('← 返回轮次列表','round-list')}<strong>${day} · 第 ${sel.id} 轮盘点详情</strong><span>${roundStatus(sel)}</span><span>开始 ${safe(sel.start||'—')}</span>${sel.endedAt||sel.end?`<span>结束 ${safe(sel.endedAt||sel.end)}</span>`:''}${btn('查看差异对账','round-reconcile',sel.id)}</div>`+
-      `<div class="round-summary"><span>商品 <b>${st.items.length}</b> 款</span><span>账面 <b>${st.book}</b> 件</span><span>实盘 <b>${st.actual}</b> 件</span><span>扫描 <b>${sel.scans||0}</b> 次</span><span>差异 <b>${st.diffItems.length}</b> 项</span><span>已审 <b>${st.audited} / ${st.diffItems.length}</b></span><span>盈亏 <b>${st.pending?'待定':Store.cash(st.profit)}</b></span></div>`+
-      (rows?`<div class="table-wrap records-detail-table"><table><thead><tr><th>条码</th><th>品名</th><th>类型</th><th>品类</th><th class="num">账面</th><th class="num">实盘</th><th class="num">差异</th><th class="num">零售价</th><th class="num">差异金额</th><th>标记</th><th>备注</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">这一轮还没有盘点数据</p>')+danger;
+      `<div class="round-summary"><span>商品 <b>${st.items.length}</b> 款</span><span>账面 <b>${st.book}</b> 件</span><span>实盘 <b>${st.actual}</b> 件</span><span>扫描 <b>${sel.scans||0}</b> 次</span><span>差异 <b>${st.diffItems.length}</b> 项</span><span>盈亏 <b>${st.pending?'待定':Store.cash(st.profit)}</b></span></div>`+
+      (rows?`<div class="table-wrap records-detail-table"><table><thead><tr><th>条码</th><th>品名</th><th>类型</th><th>品类</th><th class="num">账面</th><th class="num">实盘</th><th class="num">差异</th><th class="num">零售价</th><th class="num">差异金额</th><th>标记</th><th>备注</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">这一轮还没有盘点数据</p>')+danger;
     return;
   }
   const rows=rounds.map(r=>{
     const st=roundStats(r),day=(r.endedAt||r.end||r.start||'').slice(0,10);
-    return `<tr class="round-row" data-round-open="${r.id}" title="点开看当次详情"><td><strong>${day}</strong></td><td>第 ${r.id} 轮</td><td>${roundStatus(r)}</td><td class="num">${r.scans||0}</td><td class="num">${st.book}</td><td class="num">${st.actual}</td><td class="num">${st.diffItems.length}</td><td class="num">${st.audited} / ${st.diffItems.length}</td><td class="num">${st.pending?'待定':Store.cash(st.profit)}</td><td>${btn('查看详情','round-open',r.id)}</td></tr>`;
+    return `<tr class="round-row" data-round-open="${r.id}" title="点开看当次详情"><td><strong>${day}</strong></td><td>第 ${r.id} 轮</td><td>${roundStatus(r)}</td><td class="num">${r.scans||0}</td><td class="num">${st.book}</td><td class="num">${st.actual}</td><td class="num">${st.diffItems.length}</td><td class="num">${st.pending?'待定':Store.cash(st.profit)}</td><td>${btn('查看详情','round-open',r.id)}</td></tr>`;
   }).join('');
   $('records').innerHTML=head+
     `<p class="records-hint">每次盘点结束生成一条记录，点开看当次详情。</p>`+
-    (rows?`<div class="table-wrap round-list-table"><table><thead><tr><th>日期</th><th>轮次</th><th>状态</th><th class="num">扫描次数</th><th class="num">账面件数</th><th class="num">实盘件数</th><th class="num">差异项</th><th class="num">已审</th><th class="num">盈亏</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">还没有盘点记录，盘点结束后这里会出现一条。</p>')+danger;
+    (rows?`<div class="table-wrap round-list-table"><table><thead><tr><th>日期</th><th>轮次</th><th>状态</th><th class="num">扫描次数</th><th class="num">账面件数</th><th class="num">实盘件数</th><th class="num">差异项</th><th class="num">盈亏</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">还没有盘点记录，盘点结束后这里会出现一条。</p>')+danger;
 }
 
 // Only the submitted filter survives leaving the search field.
@@ -695,7 +694,7 @@ document.addEventListener('click',e=>{
   if(action==='round-reconcile'){reconciliationRound=id;show('reconciliation');return;}
   if(action==='records-clear-filters'){recordSearch='';recordDate='';recordZone='';recordItem='';recordModeFilter='';renderRecords();focus('records-search-text');return;}
   if(action==='clear-all'){
-    openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">全部清空？</h1>${btn('取消','close-detail')}</div><div class="dialog-body"><p>导入的库存、扫码、挂单、审核、自定义品类和全部盘点记录都会删掉，回到模拟初始数据，不能撤销。</p><div class="actions">${btn('继续清空','clear-all-step2','','clear-all-btn')}${btn('取消','close-detail')}</div></div>`);
+    openDialog(`<div class="dialog-head"><h1 id="detail-title" tabindex="-1">全部清空？</h1>${btn('取消','close-detail')}</div><div class="dialog-body"><p>导入的库存、扫码、挂单、自定义品类和全部盘点记录都会删掉，回到模拟初始数据，不能撤销。</p><div class="actions">${btn('继续清空','clear-all-step2','','clear-all-btn')}${btn('取消','close-detail')}</div></div>`);
     return;
   }
   if(action==='clear-all-step2'){

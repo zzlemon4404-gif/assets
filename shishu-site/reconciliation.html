@@ -35,7 +35,7 @@ main .muted button{border:1px solid #404040;color:#2a2a2a}
 .inline-barcode svg{width:auto;height:32px;max-width:170px}
 .filters button{border-radius:6px}
 .end{border-radius:6px}
-/* 商品分类筛选：与实际库存页一样的品类按钮行，可和类型/审核筛选叠加 */
+/* 商品分类筛选：与实际库存页一样的品类按钮行，可和类型筛选叠加 */
 .filters{margin-bottom:10px}
 .category-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:16px}
 .category-filters .cat-label{color:#666666;font-size:14px;margin-right:4px}
@@ -250,13 +250,13 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 <div id="desktop"><header><strong><i>◈</i>拾数盘点</strong><nav aria-label="页面"><a href="./index.html#floor">卖场工作台</a><a href="./index.html#scan">扫码录入</a><a href="./index.html#inventory">实际库存</a><a href="./index.html#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./index.html#records">盘点记录</a></nav><div class="push gold money-text"><span>零售总货值 <b id="moneyRetail">—</b></span><span>进货总价 <b id="moneyCost">—</b></span><span>盈亏 <b id="moneyProfit">待定</b></span></div></header>
 <main><div class="row"><h1>差异对账</h1><span class="live">扫码自动更新</span><div class="push muted"><span id="sourceLabel">模拟数据</span>　<button data-export>导出差异 Excel (.xlsx)</button><button id="scope"></button> <button id="events">操作流水</button> <button id="history">本轮与历史</button> <button id="scan">扫码录入（F2）</button></div></div>
 <div class="row stats"><span>扫描次数<b>0</b></span><span title="仅统计有账面数量的商品">账面<b>0</b>件</span><span title="含未匹配商品；未盘商品不计入"><span id="recordedLabel">实盘</span><b>0</b>件</span><span>差异<b id="statDiff">0</b>件</span><span>差异项<b id="statDiffItems">0</b>项</span><span class="push">未盘不计入差异　·　差异金额按零售价</span></div>
-<div class="filters"><span>全部<em>8</em></span><span>漏扫<em>1</em></span><span>盘亏<em>3</em></span><span>盘盈<em>2</em></span><span>未匹配<em>1</em></span><span>待核<em>0</em></span><div class="divider"></div><span>待审核<em>5</em></span><span>已审核<em>3</em></span></div>
+<div class="filters"><span>全部</span><span>盘盈</span><span>盘亏</span><span>漏扫</span><span>未匹配</span></div>
 <div class="category-filters" aria-label="按品类筛选"><span class="cat-label">商品分类</span><span>全部品类</span><span>服装</span><span>鞋</span><span>配件</span><span>球拍</span><span>羽毛球线</span><span>其他</span></div>
 <div class="reconcile-columns"><label><input type="checkbox" id="show-finance"> 显示价格及金额列</label><small>列宽已按比例排好，一屏看全</small></div><div class="wrap"><table><colgroup id="cols"></colgroup><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
 <div class="caption">部分已盘 · 差异待定　　未盘商品保留「未盘」，未匹配条码单独核对。</div></main>
-<footer><button id="void">作废重开</button><details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><small>危险区：清空导入、扫码、挂单、审核和全部记录，回到模拟初始数据，不能撤销。</small><button id="clearAll" type="button">全部清空，回到模拟初始数据</button></div></details><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><div class="progress" id="audit-progress">审核进度<div class="track"><i style="width:37.5%"></i></div><b>3 / 8</b> 项</div><span class="push muted">还有 5 项待审核</span><button class="end">结束本轮盘点</button></footer></div>
+<footer><button id="void">作废重开</button><details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><small>危险区：清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。</small><button id="clearAll" type="button">全部清空，回到模拟初始数据</button></div></details><div class="progress">盘点进度<div class="track"><i style="width:86%"></i></div><b>807 / 938</b> 款</div><span class="push muted"></span><button class="end">结束本轮盘点</button></footer></div>
 <section id="pop" hidden aria-label="条形码预览"></section><dialog id="ask"></dialog><script src="jszip.min.js"></script><script src="export.js?v=bw7"></script><script src="stock.js?v=bw7"></script><script src="shared.js?v=6"></script><script>
-const columnOrder=[0,1,15,2,3,4,5,6,8,9,10,11,12,13,14];
+const columnOrder=[0,1,15,2,3,4,5,6,8,9,10,11,12,13];
 const columnWidths=[58,164,68,64,64,54,74,86,86,74,86,100,86,108,94,210];
 const columnNames='类型 条码 品类 账面 实盘 差异 零售价 门店会员价 差异金额 进货价 差异成本 处理提示 标记 备注 状态 品名'.split(' ');
 document.querySelector('#cols').innerHTML=columnOrder.map(i=>'<col style="width:'+columnWidths[i]+'px">').join('');
@@ -274,7 +274,7 @@ function sync(){
  locked=!!round.end&&(round!==db.at(-1)||round.archived||round.voided);$('#sourceLabel').textContent=round.source?'本机导入':'模拟数据';
  const list=round.items,known=list.filter(o=>o.r[3]!=null),seen=known.filter(o=>o.r[4]!=null);
  rows=list.filter(o=>o.r[0]!=='相符');
- const sum=(a,f)=>a.reduce((v,o)=>v+f(o.r),0),pending=rows.some(o=>['漏扫','待核','未匹配'].includes(o.r[0]));
+ const sum=(a,f)=>a.reduce((v,o)=>v+f(o.r),0),pending=rows.some(o=>['漏扫','未匹配'].includes(o.r[0]));
  const delta=sum(known,r=>((r[4]??r[3])-r[3])*(r[5]||0)),fmt=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  $('#moneyRetail').textContent=fmt(sum(known,r=>r[3]*(r[5]||0)));$('#moneyCost').textContent=fmt(sum(known,r=>r[3]*(r[6]||0)));
  const profit=$('#moneyProfit');profit.textContent=pending?'待定':(delta>0?'+':'')+fmt(delta);profit.style.color=pending||!delta?'#808080':delta<0?'#555555':'#636363';
@@ -291,15 +291,14 @@ function sync(){
  $('#scan').hidden=locked;$('#void').hidden=!(round===db.at(-1)&&round.end);
  $('#scope').textContent=allLines?'只看异常':'完整盘点表';
  $('.end').textContent=locked?'返回最新一轮':round.end?'已结束 · 继续扫码':'结束本轮盘点';
- $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在待核或未匹配项 · 盈亏待定':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　不锁定，随时可继续扫码':'扫到已审核商品将重新待审，数量相符后移出异常清单')+'　｜　数据仅保存在本机浏览器';
+ $('.caption').textContent=(seen.length<known.length?'部分已盘 · 差异待定':pending?'存在漏扫或未匹配项 · 盈亏待定':'已全部盘点')+'　｜　'+(locked?'结束于 '+round.end+'　·　历史记录只读':round.end?'结束于 '+round.end+'　·　不锁定，随时可继续扫码':'数量相符后移出异常清单')+'　｜　数据仅保存在本机浏览器';
 }
 function encode(code){
  const ids=[104,...Array.from(code,c=>c.charCodeAt(0)-32)];
  return [...ids,ids.reduce((v,n,i)=>v+n*(i||1),0)%103,106].map(k=>patterns[k]).join('')
 }
-let type='全部',state='',category='',catOptions=[];allLines=!!round.end;
+let type='全部',category='',catOptions=[];allLines=!!round.end;
 const options=(list,val)=>list.map(t=>'<option '+(t===val?'selected':'')+'>'+escapeText(t)+'</option>').join('');
-const status=r=>r.r[0]==='相符'?'无需审核':r.done?'已审核':'待审核';
 function inlineBarcode(code){
  let x=8,path='';const safeCode=/^[\x20-\x7e]{1,40}$/.test(code)?code:'';
  if(!safeCode)return '<button class="code" title="查看条形码">'+escapeText(code)+'</button>';
@@ -308,45 +307,40 @@ function inlineBarcode(code){
 }
 function render(){
  pop.hidden=true;
- sync();const subset=(allLines?round.items:rows).filter(o=>!category||o.r[2]===category),match=o=>type==='全部'||o.r[0]===type,check=o=>!state||status(o)===state;
- const visible=subset.filter(o=>match(o)&&check(o));
- $('.filters').innerHTML=['全部','漏扫','盘亏','盘盈','未匹配','待核','待审核','已审核'].map((t,j)=>{
- const active=j===0?type==='全部'&&!state:t===type||t===state;
- const count=subset.filter(o=>!j||(j<6?check(o)&&o.r[0]===t:match(o)&&status(o)===t)).length;
- return (j===6?'<div class="divider"></div>':'')+'<button class="'+(active?'active':'')+'" aria-pressed="'+active+'" data-filter="'+t+'">'+t+'<em>'+count+'</em></button>'
+ sync();const subset=(allLines?round.items:rows).filter(o=>!category||o.r[2]===category),match=o=>type==='全部'||o.r[0]===type;
+ const visible=subset.filter(match);
+ $('.filters').innerHTML=['全部','盘盈','盘亏','漏扫','未匹配'].map(t=>{
+ const active=t===type;
+ const count=t==='全部'?subset.length:subset.filter(o=>o.r[0]===t).length;
+ return '<button class="'+(active?'active':'')+'" aria-pressed="'+active+'" data-filter="'+t+'">'+t+'<em>'+count+'</em></button>'
  }).join('');
- /* 商品分类按钮行：与实际库存/账面库存页同一套品类（含自定义品类），计数按当前类型+审核筛选算，可叠加 */
- const catBase=(allLines?round.items:rows).filter(o=>match(o)&&check(o));
+ /* 商品分类按钮行：与实际库存/账面库存页同一套品类（含自定义品类），计数按当前类型筛选算，可叠加 */
+ const catBase=(allLines?round.items:rows).filter(match);
  catOptions=['',...new Set([...Stock.categories.filter(c=>!(work.deletedCategories||[]).includes(c)).map(c=>work.categoryRenames?.[c]||c),...(work.customCategories||[]),...round.items.map(o=>o.r[2]).filter(c=>c&&c!=='—')])].filter(c=>!(work.deletedCategories||[]).includes(c));
  if(round.items.some(o=>o.r[2]==='—'))catOptions.push('—');
  $('.category-filters').innerHTML='<label class="cat-label" for="cat-select">商品分类</label><select id="cat-select" class="cat-select">'+catOptions.map((c,i)=>{
  const count=c?catBase.filter(o=>o.r[2]===c).length:catBase.length;
  return '<option value="'+i+'"'+(category===c?' selected':'')+'>'+escapeText(c==='—'?'未分类':c||'全部品类')+'（'+count+'）</option>'
  }).join('')+'</select>';
- $('#body').innerHTML=visible.map(({i,code,done,memberPrice,r:[t,title,cat,e,a,p,c,h,m,n]})=>{
+ $('#body').innerHTML=visible.map(({i,code,memberPrice,r:[t,title,cat,e,a,p,c,h,m,n]})=>{
  const same=t==='相符';const color=({盘亏:'loss',盘盈:'gain',漏扫:'warn',未匹配:'blue'})[t]||'',diff=color||same?a-e:null;
  const money=v=>v==null?'—':v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
  const change=v=>!same&&!['gain','loss'].includes(color)?'待定':'<b class="'+color+(diff<0?' neg':'')+'">'+(diff>0?'+':'')+(v==null?diff:money(diff*v))+'</b>';
- const cells=['<button type="button" class="flag '+color+'" data-flag-filter="'+t+'" title="只看'+t+'">'+t+'</button>',inlineBarcode(code),escapeText(cat),e??'—',a??'未盘',change(),money(p),money(memberPrice??null),change(p),money(c),change(c),h,same?'—':locked||done?(m||'未标记'):'<select aria-label="标记" class="select">'+options(['未标记','疑似卖出','少货','待核','已核对'],m||'未标记')+'</select>',locked||done||same?'<div class="note" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></div>':'<input class="note" aria-label="备注" placeholder="填写备注">',same?'无需审核':done?'✓ 已审核<small>'+done+'</small>':locked?'未审核':'<span class="status">待审核<button>确认</button></span>',escapeText(title)];
- return '<tr data-id="'+i+'" class="'+(done?'done':'')+'">'+columnOrder.map(k=>'<td class="'+(k===11?'hint':'')+'">'+cells[k]+'</td>').join('')+'</tr>'
- }).join('')||'<tr><td colspan="16" style="text-align:center;height:130px">没有符合筛选条件的异常项　<button onclick="resetAll()">清除筛选</button></td></tr>';
+ const cells=['<button type="button" class="flag '+color+'" data-flag-filter="'+t+'" title="只看'+t+'">'+t+'</button>',inlineBarcode(code),escapeText(cat),e??'—',a??'未盘',change(),money(p),money(memberPrice??null),change(p),money(c),change(c),h,same?'—':locked?(m==='待核'?'未标记':m||'未标记'):'<select aria-label="标记" class="select">'+options(['未标记','疑似卖出','少货','已核对'],m==='待核'?'未标记':m||'未标记')+'</select>',locked||same?'<div class="note" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></div>':'<input class="note" aria-label="备注" placeholder="填写备注">','',escapeText(title)];
+ return '<tr data-id="'+i+'">'+columnOrder.map(k=>'<td class="'+(k===11?'hint':'')+'">'+cells[k]+'</td>').join('')+'</tr>'
+ }).join('')||'<tr><td colspan="14" style="text-align:center;height:130px">没有符合筛选条件的异常项　<button onclick="resetAll()">清除筛选</button></td></tr>';
  document.querySelectorAll('tr[data-id]').forEach(tr=>{
  const o=round.items[tr.dataset.id],note=tr.querySelector('.note');
  note.title=o.r[9];const flagBtn=tr.querySelector('[data-flag-filter]');if(flagBtn)flagBtn.onclick=()=>{type=type===flagBtn.dataset.flagFilter?'全部':flagBtn.dataset.flagFilter;render()};const copyBtn=tr.querySelector('.copy-code');if(copyBtn)copyBtn.onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(o.code).then(()=>{copyBtn.textContent=o.code+' 已复制'}).catch(()=>{copyBtn.textContent=o.code+' 复制失败'});else copyBtn.textContent=o.code+' 请长按复制'};const bc=tr.querySelector('.inline-barcode svg')||tr.querySelector('.code');if(bc)bc.onclick=e=>preview(o,e.currentTarget);
- if(locked||o.done||o.r[0]==='相符'){note.textContent=o.r[9]||'—';return}
+ if(locked||o.r[0]==='相符'){note.textContent=o.r[9]||'—';return}
  note.value=o.r[9];note.oninput=()=>{note.title=o.r[9]=note.value;save()};
  tr.querySelector('select').onchange=e=>{o.r[8]=e.target.value;save()};
- const confirm=tr.querySelector('.status button');
- note.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')confirm.focus()};
- confirm.onclick=()=>{o.done=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());log('审核 '+o.code+' · '+o.r[8]+' · '+(o.r[9]||'无备注'));render();$('.status button')?.focus()}
+ note.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')note.blur()};
  });
- const count=rows.filter(o=>o.done).length;
- $('#audit-progress b').textContent=count+' / '+rows.length;
- $('#audit-progress i').style.width=(rows.length?count/rows.length:1)*100+'%';
- $('footer .muted').textContent=locked?'历史记录只读':round.end?'已结束 · 可继续扫码':count===rows.length?'全部已审核':'还有 '+(rows.length-count)+' 项待审核';
+ $('footer .muted').textContent=locked?'历史记录只读':round.end?'已结束 · 可继续扫码':'差异 '+rows.length+' 项';
 }
-function resetAll(){type='全部';state=category='';render()}
-$('.filters').onclick=e=>{const t=e.target.closest('button')?.dataset.filter;if(!t)return;if(t==='全部'){type='全部';state='';render();return}if(t.endsWith('审核'))state=t===state?'':t;else type=t===type?'全部':t;render()};
+function resetAll(){type='全部';category='';render()}
+$('.filters').onclick=e=>{const t=e.target.closest('button')?.dataset.filter;if(!t)return;type=t===type?'全部':t;render()};
 $('.category-filters').onchange=e=>{const s=e.target.closest('select#cat-select');if(!s)return;const c=catOptions[Number(s.value)]??'';category=c;render()};
 function preview(o,btn){
  let x=14,path='';
@@ -385,7 +379,7 @@ function events(){
  modal('第 '+round.id+' 轮流水',round.events.slice().reverse().map(e=>'<div class="event"><small>'+e.time+'</small><br>'+escapeText(e.text)+'</div>').join(''))
 }
 $('#events').onclick=events;
-$('#clearAll').onclick=()=>confirmBox('全部清空？','导入的库存、扫码、挂单、审核、自定义品类和全部盘点记录都会删掉，回到模拟初始数据，不能撤销。','继续清空',()=>confirmBox('再确认一次','真的全部清空吗？清空后不能撤销。','确认全部清空',()=>{Store.clearAll();goMain('floor')}));
+$('#clearAll').onclick=()=>confirmBox('全部清空？','导入的库存、扫码、挂单、自定义品类和全部盘点记录都会删掉，回到模拟初始数据，不能撤销。','继续清空',()=>confirmBox('再确认一次','真的全部清空吗？清空后不能撤销。','确认全部清空',()=>{Store.clearAll();goMain('floor')}));
 $('#void').onclick=()=>confirmBox('作废并重开？','原记录保留并标记作废。本次演示沿用冻结实际库存，重新从未盘开始。','作废并重开',()=>{
  round.voided=stamp();round.events.push({time:stamp(),text:'作废重开，原始记录保留'});
  Store.restart(work);save();openRound(db.at(-1))
@@ -393,8 +387,6 @@ $('#void').onclick=()=>confirmBox('作废并重开？','原记录保留并标记
 $('.end').onclick=()=>{
  if(locked)return openRound(db.at(-1));
  if(round.end)return goMain('scan');
- const n=rows.filter(o=>!o.done).length;
- if(n)return confirmBox('还有 '+n+' 项待审核','请先完成审核，已填的备注会保留。','查看待审核',()=>{type='全部';state='待审核';category='';allLines=false;render()});
  confirmBox('结束本轮盘点？',($('#moneyProfit').textContent==='待定'?'本轮盈亏仍为待定。':'')+'确认后保存完整表，不锁定，之后随时能继续扫码。','确认结束',()=>{round.end=stamp();round.endedAt=round.end;log('结束盘点 · 保存完整快照（不锁定）');openRound(round)})
 };
 const chosen=db.find(r=>String(r.id)===new URLSearchParams(location.search).get('round'));if(chosen)openRound(chosen);else render();
