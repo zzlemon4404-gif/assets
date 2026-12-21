@@ -30,11 +30,11 @@ const Store=(()=>{
   const seenIds=new Set();let hasDup=false;
   for(const rd of s.rounds){if(seenIds.has(rd.id))hasDup=true;seenIds.add(rd.id);}
   if(hasDup)s.rounds.forEach((rd,i)=>{rd.id=i+1;});
-  for(const rd of s.rounds)for(const o of rd.items||[]){const e=o.r[3],a=o.r[4];o.r[0]=e==null?'陌生商品':a===null?(o.r[2]==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';o.r[8]=(o.r[8]&&o.r[8]!=='未标记')?'特别标注':'';o.done=''}if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s
+  for(const rd of s.rounds)for(const o of rd.items||[]){const e=o.r[3],a=o.r[4];o.r[0]=e==null?'陌生商品':a===null?(topCategory(o.r[2])==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';o.r[8]=(o.r[8]&&o.r[8]!=='未标记')?'特别标注':'';o.done=''}if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));if(!r.frozenExpected)r.frozenExpected=Object.fromEntries(s.catalog.map(p=>[p.code,p.expected]));return s
  }
  function start(s){
   const nextId=s.rounds.reduce((m,r)=>Math.max(m,Number(r.id)||0),0)+1;
-  s.rounds.push({id:nextId,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),events:[{time:now(),text:'冻结账面 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
+  s.rounds.push({id:nextId,source:s.ledger?.name,start:now(),items:[],end:'',scans:0,frozenPrices:Object.fromEntries((s.catalog||[]).map(p=>[p.code,{retail:p.retail,cost:p.cost}])),frozenExpected:Object.fromEntries((s.catalog||[]).map(p=>[p.code,p.expected])),events:[{time:now(),text:'冻结账面 · '+(s.ledger?.name||'模拟数据')}],offset:s.logs.length});
   /* 示例模式预置本轮实盘（真实导入仍从 0 起扫）：示例 counts/unassigned 只作为这一轮的已录实盘，
      不把实际库存页/2.5D 的 counts 当成滚动实盘；写进 scanCounts 后扫码累计从预置数+1 起。 */
   if(!s.ledger){
@@ -46,7 +46,9 @@ const Store=(()=>{
   }
  }
  function restart(s,ledger){
+  const hadLedger=!!s.ledger;
   const priorActual=s.ledger?s.counts:null, priorUnassigned=s.ledger?s.unassigned:null;
+  const oldNotes=s.productNotes, oldCats=s.productCategories, oldHolds=s.holds, oldPending=s.pending, oldCustom=s.customCategories, oldRenames=s.categoryRenames, oldDeleted=s.deletedCategories;
   const r=s.rounds.at(-1);
   if(r&&!r.archived){if(!r.end){r.end=now();r.endedAt=r.endedAt||r.end;}r.archived=true;r.events.push({time:now(),text:'重新导入，保留原轮次快照'})}
   if(ledger){s.catalog=structuredClone(ledger.catalog);s.ledger={name:ledger.name,time:ledger.time,values:ledger.values};s.originalLedger=structuredClone({name:ledger.name,time:ledger.time,catalog:ledger.catalog,values:ledger.values});s.ledgerHistory=[ledger,...(s.ledgerHistory||[])];bind(s)}
@@ -60,13 +62,27 @@ const Store=(()=>{
     if(priorUnassigned&&Object.hasOwn(priorUnassigned,p.id))s.unassigned[p.id]=priorUnassigned[p.id];
   }
   else if(priorActual){s.counts=priorActual;s.unassigned=priorUnassigned??{}}
-  s.pending=[];s.holdOffset=s.holds.length;s.previousHolds=[...(s.previousHolds||[]),...s.holds];s.holds=[];s.productNotes={};s.productCategories={};if(ledger){s.deletedCategories=[];s.customCategories=[];s.categoryRenames={}}start(s);sync(s)
+  /* 新批次只结束旧轮次，不吞掉人工备注、分类覆盖、自定义类目和未核实挂单；按稳定条码/ID承接 */
+  if(ledger){
+   const keepIds=new Set(s.catalog.map(p=>p.id)), keepCodes=new Set(s.catalog.map(p=>p.code));
+   /* 第一次从示例导入真实表时，不把示例的待处理/挂单/自定义带进场 */
+   s.productNotes=hadLedger?Object.fromEntries(Object.entries(oldNotes||{}).filter(([id])=>keepIds.has(id))):{};
+   s.productCategories=hadLedger?Object.fromEntries(Object.entries(oldCats||{}).filter(([id])=>keepIds.has(id))):{};
+   s.holds=hadLedger?(oldHolds||[]).filter(h=>h.status==='pending'&&keepIds.has(h.id)):[];
+   s.pending=hadLedger?(oldPending||[]).filter(u=>!keepCodes.has(u.code)):[];
+   s.customCategories=[...(oldCustom||[])];
+   s.categoryRenames={...(oldRenames||{})};
+   s.deletedCategories=[...(oldDeleted||[])];
+  }else{
+   s.holds=[];s.pending=[];s.productNotes={};s.productCategories={};s.customCategories=[];s.categoryRenames={};s.deletedCategories=[];
+  }
+  s.previousHolds=[...(s.previousHolds||[])];start(s);sync(s)
  }
  function sync(s){
   const r=s.rounds.at(-1);if(r.archived||r.voided)return r;
   const old=new Map(r.items.map(o=>[o.code,o]));
   const list=s.catalog.map(p=>{
-   const e=p.expected,cat=s.productCategories?.[p.id]||p.category||'未填品类',topCat=topCategory(cat)||'未填品类',isService=topCat==='服务项';
+   const e=r.frozenExpected&&Object.hasOwn(r.frozenExpected,p.code)?r.frozenExpected[p.code]:p.expected,cat=s.productCategories?.[p.id]||p.category||'未填品类',topCat=topCategory(cat)||'未填品类',isService=topCat==='服务项';
    const serviceDone=isService&&(r.serviceDone?.[p.id]||Stock.roundCount(s,p.id)!=null);
    /* 实盘统一为本轮扫码数（round.scanCounts）；示例数据也不再拿实际库存冒充实盘 */
    const a=isService&&!serviceDone?null:Stock.roundCount(s,p.id);

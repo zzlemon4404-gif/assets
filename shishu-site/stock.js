@@ -130,6 +130,10 @@ const Stock = (() => {
     return (state.holds??[]).filter(h=>h.id===id&&(!zone||h.zone===zone)&&['applied','billed'].includes(h.status)).reduce((sum,h)=>sum+h.qty,0);
   }
   function currentExpected(state,item){ return item.expected; }
+  function roundExpected(state,item){
+    const r=state.rounds?.at(-1),f=r?.frozenExpected;
+    return f&&Object.hasOwn(f,item.code)?f[item.code]:item.expected;
+  }
   function expectedAt(state,item,zone){
     const baseline=!state.ledger&&item.id==='RKT-4U-0824'&&zone==='racket'?12:item.locations.length===1&&item.locations[0]===zone?item.expected:null;
     if(baseline===null)return null;
@@ -205,7 +209,7 @@ const Stock = (() => {
     state.pending.unshift({code,qty,time:new Date().toISOString()});
     return true;
   }
-  return {zones,products,categories,initial,withInventoryExample,count,quantity,commit,totals,coverage,match,deferCode,locations,unassigned,recordUnassigned,roundCount,recordRoundScan,allocate,transferBatch,undoEntries,expectedAt,currentExpected,addHold,applyHold,closeHold};
+  return {zones,products,categories,initial,withInventoryExample,count,quantity,commit,totals,coverage,match,deferCode,locations,unassigned,recordUnassigned,roundCount,recordRoundScan,allocate,transferBatch,undoEntries,expectedAt,currentExpected,roundExpected,addHold,applyHold,closeHold};
 })();
 
 /* ===== 统一分类树（六页共用一份）=====

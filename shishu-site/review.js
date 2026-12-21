@@ -6,7 +6,7 @@ function roundItem(p){
   if(pending)places.push({id:null,n:pending});
   const unverified=stock.holds.some(h=>h.id===p.id&&h.status==='pending');
   /* 这一栏是“扫码录入/账面”比对，不是实际库存管理比对：实盘只取本轮扫码数。 */
-  const expected=currentExpected(stock,p),scan=Stock.roundCount(stock,p.id);
+  const expected=Stock.roundExpected(stock,p),scan=Stock.roundCount(stock,p.id);
   const diff=unverified?null:(scan==null||expected==null?null:scan-expected);
   const status=scan==null?'未盘':diff===null?'差异待定':diff===0?'一致':'有差异';
   return {id:p.id,label:p.name,code:p.code,baseline:p.expected,expected,

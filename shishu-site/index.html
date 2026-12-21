@@ -50,7 +50,7 @@
         </div>
       </div>
       <footer id="status" class="status" aria-label="盘点进度"></footer>
-      <details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><label class="file-label">导入 Excel 表格<input type="file" data-import-file accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values"></label><button type="button" data-export>导出 Excel (.xlsx)</button><button type="button" data-action="ledger-last" id="last-review">上次盘点</button><div><strong>危险区</strong><small>清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。导入前先在账面库存页把权限切到「可更改」。</small></div><button type="button" class="clear-all-btn" data-action="clear-all">全部清空，回到模拟初始数据</button></div></details>
+      <details class="more-settings"><summary aria-label="更多设置">⋯ 更多 / 设置</summary><div class="more-settings-panel"><label class="file-label">导入 Excel 表格<input type="file" data-import-file accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values"></label><button type="button" data-export>导出 Excel (.xlsx)</button><button type="button" data-action="ledger-last" id="last-review">上次盘点</button><button type="button" data-action="backup">备份全部数据 (.json)</button><label class="file-label">恢复备份<input type="file" data-restore-file accept=".json,application/json"></label><div><strong>危险区</strong><small>清空导入、扫码、挂单和全部记录，回到模拟初始数据，不能撤销。导入前先在账面库存页把权限切到「可更改」。</small></div><button type="button" class="clear-all-btn" data-action="clear-all">全部清空，回到模拟初始数据</button></div></details>
     </section>
     <section id="scan" class="sheet scan-page" aria-labelledby="scan-title" hidden>
       <div id="scan-title" tabindex="-1" hidden></div>

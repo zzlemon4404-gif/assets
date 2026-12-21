@@ -262,6 +262,8 @@ const columnOrder=[0,1,16,15,2,3,4,5,6,8,9,10,11,12,13,14];
 const columnWidths=[60,164,100,68,68,60,72,72,132,130,132,104,96,72,84,200,78];
 const columnNames='类型 条码 品类 账面数量 实盘 差异 零售价 门店会员价 差异金额 进货价 差异成本 处理提示 异常标注 备注 操作 品名 款号'.split(' ');
 document.querySelector('#cols').innerHTML=columnOrder.map(i=>'<col style="width:'+columnWidths[i]+'px">').join('');
+/* 列宽总和不再被 100% 硬压缩；金额列按实际像素显示，窄屏时表格横向滚动 */
+document.querySelector('.wrap table').style.setProperty('width',columnWidths.reduce((a,b)=>a+b,0)+'px','important');
 document.querySelector('#head').innerHTML=columnOrder.map(i=>'<th class="'+(i===11?'hint':'')+'">'+columnNames[i]+'</th>').join('');
 document.querySelector('.wrap').classList.add('show-finance');/* 价格金额列默认全显示，跟Excel异常项一致，不再藏 */
 const patterns={"0": "BaBbBb", "1": "BbBaBb", "2": "BbBbBa", "3": "AbAbBc", "4": "AbAcBb", "5": "AcAbBb", "6": "AbBbAc", "7": "AbBcAb", "8": "AcBbAb", "9": "BbAbAc", "10": "BbAcAb", "11": "BcAbAb", "12": "AaBbCb", "13": "AbBaCb", "14": "AbBbCa", "15": "AaCbBb", "16": "AbCaBb", "17": "AbCbBa", "18": "BbCbAa", "19": "BbAaCb", "20": "BbAbCa", "21": "BaCbAb", "22": "BbCaAb", "23": "CaBaCa", "24": "CaAbBb", "25": "CbAaBb", "26": "CbAbBa", "27": "CaBbAb", "28": "CbBaAb", "29": "CbBbAa", "30": "BaBaBc", "31": "BaBcBa", "32": "BcBaBa", "33": "AaAcBc", "34": "AcAaBc", "35": "AcAcBa", "36": "AaBcAc", "37": "AcBaAc", "38": "AcBcAa", "39": "BaAcAc", "40": "BcAaAc", "41": "BcAcAa", "42": "AaBaCc", "43": "AaBcCa", "44": "AcBaCa", "45": "AaCaBc", "46": "AaCcBa", "47": "AcCaBa", "48": "CaCaBa", "49": "BaAcCa", "50": "BcAaCa", "51": "BaCaAc", "52": "BaCcAa", "53": "BaCaCa", "54": "CaAaBc", "55": "CaAcBa", "56": "CcAaBa", "57": "CaBaAc", "58": "CaBcAa", "59": "CcBaAa", "60": "CaDaAa", "61": "BbAdAa", "62": "DcAaAa", "63": "AaAbBd", "64": "AaAdBb", "65": "AbAaBd", "66": "AbAdBa", "67": "AdAaBb", "68": "AdAbBa", "69": "AaBbAd", "70": "AaBdAb", "71": "AbBaAd", "72": "AbBdAa", "73": "AdBaAb", "74": "AdBbAa", "75": "BdAbAa", "76": "BbAaAd", "77": "DaCaAa", "78": "BdAaAb", "79": "AcDaAa", "80": "AaAbDb", "81": "AbAaDb", "82": "AbAbDa", "83": "AaDbAb", "84": "AbDaAb", "85": "AbDbAa", "86": "DaAbAb", "87": "DbAaAb", "88": "DbAbAa", "89": "BaBaDa", "90": "BaDaBa", "91": "DaBaBa", "92": "AaAaDc", "93": "AaAcDa", "94": "AcAaDa", "95": "AaDaAc", "96": "AaDcAa", "97": "DaAaAc", "98": "DaAcAa", "99": "AaCaDa", "100": "AaDaCa", "101": "CaAaDa", "102": "DaAaCa", "103": "BaAdAb", "104": "BaAbAd", "105": "BaAbCb", "106": "BcCaAaB"};
@@ -427,15 +429,15 @@ function setActualTotal(p,target){
 $('#syncStock').onclick=()=>{
  if(locked||round!==db.at(-1)||round.voided||round.archived)return;
  if(!round.end)return modal('先结束本轮','<p>先点「结束本轮盘点」保存这一轮，再同步到实际库存。</p><div class="row"><button class="push" id="cancel">知道了</button></div>');
- confirmBox('同步到实际库存？','把本轮对账后的真实数写入实际库存：已盘的按实盘数，没扫到的按账面数保留，未处理的服务项按账面数保留。同步后各页和库存导出都用新数。','确认同步',()=>{
-  const t=stamp();let n=0,skipped=0;work.confirmedStock??={};
+ confirmBox('同步到实际库存？','已盘的按实盘数更新；没扫到的保持当前实际库存，不按账面覆盖；未处理服务项保持原库存；陌生商品跳过并记录原因。','确认同步',()=>{
+  const t=stamp();let n=0,keep=0,unknown=0;const unknownNames=[];work.confirmedStock??={};
   for(const o of round.items){
-   const v=o.r[4]??o.r[3];if(v==null){skipped++;continue}
-   const p=Stock.products.find(x=>x.code===o.code);if(!p){skipped++;continue}
+   const v=o.r[4];if(v==null){keep++;continue}
+   const p=Stock.products.find(x=>x.code===o.code);if(!p){unknown++;if(unknownNames.length<8)unknownNames.push(o.r[1]);continue}
    setActualTotal(p,v);p.actual=v;work.confirmedStock[o.code]=v;n++;
   }
   work.confirmedAt=t;round.syncedAt=t;
-  round.events.push({time:t,text:'同步到实际库存 · 已更新 '+n+' 款'+(skipped?' · '+skipped+' 款未计入':'')});
+  round.events.push({time:t,text:'同步到实际库存 · 已更新 '+n+' 款'+(keep?' · '+keep+' 款未盘/未处理保持原库存':'')+(unknown?' · 陌生商品 '+unknown+' 款未入账：'+unknownNames.join('、'):'')});
   save();render();
  });
 };

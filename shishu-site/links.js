@@ -23,7 +23,7 @@ function parseImport(matrix,header,codeCol,qtyCol,name){
   /* 旧 8 列工作簿把 A护线管 整类写成“服务项”；按品名把配件从服务项里拆出来 */
   if(category==='服务项'&&/护管|护线管/.test(title||'')&&!/手工|换钉|穿线|维修|贴膜/.test(title||''))category='配件/护线管';
   const service=topCategory(category)==='服务项';
-  const error=!/^[a-zA-Z0-9._-]{2,40}$/.test(code)||/^9{3,}$/.test(code)?'条码不全或占位码':seen.has(code)?'条码重复':!raw||!Number.isSafeInteger(actual)||actual<0||(actual===999&&!service)?'库存缺失、负数或 999 占位':!title?'缺少品名':![retail,cost].every(v=>Number.isFinite(v)&&v>=0)?'请核对零售价和进货价':'';
+  const error=!/^[a-zA-Z0-9._-]{2,40}$/.test(code)||/^9{3,}$/.test(code)?'条码不全或占位码':seen.has(code)?'条码重复':!raw||!Number.isSafeInteger(actual)||actual<0||actual>99999||(actual===999&&!service)?'库存缺失、超过 99999、负数或 999 占位':!title?'缺少品名':![retail,cost].every(v=>Number.isFinite(v)&&v>=0)?'请核对零售价和进货价':'';
   if(error){errors.push('第 '+(header+i+2)+' 行 · '+code+' · '+error);return}
   seen.add(code);
   const id=prior?.id||'SKU-'+code;
