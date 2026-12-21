@@ -322,7 +322,7 @@ function renderLedger(){
   const batches=ledgerBatches();
   const latest=batches[0];
   const editable=ledgerEditable();
-  const heading=`<div class="screen-head ledger-head"><h1 id="ledger-title" tabindex="-1">账面库存</h1>${btn('原库存记录','ledger-original','','quiet')}
+  const heading=`<div class="screen-head ledger-head"><h1 id="ledger-title" tabindex="-1">账面库存</h1><form id="ledger-search-form" class="ledger-local-search" role="search"><label for="ledger-search-text">搜索账面库存</label><input id="ledger-search-text" type="search" value="${safe(ledgerQuery)}" placeholder="商品名称、款号或条码"><button type="submit">搜索</button></form>${btn('原库存记录','ledger-original','','quiet')}
     
     <span class="muted">${stock.ledger?"本机导入":"模拟盘点"}</span>
     <div class="ledger-permission" role="group" aria-label="账面库存权限"><span>权限</span>
@@ -334,7 +334,7 @@ function renderLedger(){
     <button type="button" data-action="ledger-summary" ${editable?'':'disabled title="仅查看不能生成总结，切到可更改"'}>生成总结</button></div>`;
   const q=ledgerQuery.toLowerCase();
   const searchMatches=products.filter(p=>[p.name,p.code,p.id,productCategory(p)].some(v=>String(v||'').toLowerCase().includes(q)));
-  const tabs=`<form id="ledger-search-form" class="ledger-local-search" role="search"><label for="ledger-search-text">搜索账面库存</label><input id="ledger-search-text" type="search" value="${safe(ledgerQuery)}" placeholder="商品名称、款号或条码"><button type="submit">搜索</button></form><div class="ledger-tabs">
+  const tabs=`<div class="ledger-tabs">
     ${[['stock','账面库存'],['compare','实际库存 / 账面库存比对'],['detail','明细'],['history','导入记录']].map(([id,label])=>{
       const blocked=!editable&&['compare','detail'].includes(id);
       return `<button data-action="ledger-view" data-id="${id}" aria-pressed="${id===ledgerView}" ${blocked?'disabled title="仅查看不能比对，切到可更改"':''}>${label}</button>`;
