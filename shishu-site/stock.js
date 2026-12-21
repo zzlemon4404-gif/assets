@@ -240,6 +240,7 @@ function subCategoryOf(cat,name){
 function categoryPathText(cat,name){
   const top=topCategory(cat);
   if(top==='未填品类')return '未填品类';
-  return top+'/'+subCategoryOf(cat,name);
+  const sub=subCategoryOf(cat,name);
+  return sub&&sub!=='未细分'?top+'/'+sub:top;/* 二级分不出不显示，不冒未细分/未分类 */
 }
 if(typeof module!=='undefined') module.exports=Stock;

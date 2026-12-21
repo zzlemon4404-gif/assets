@@ -194,14 +194,14 @@ function refreshSelection(scope,toolbar=true){
     checkbox.checked=selected.has(checkbox.dataset.pick);
     checkbox.closest('tr').classList.toggle('picked',checkbox.checked);
   }
-  const all=table.querySelector('[data-pick-all]');
+  const all=table.querySelector('[data-pick-all]');if(!all)return;
   const eligible=scope==='inventory'?inventorySelectableKeys:checks.map(el=>el.dataset.pick);
   all.checked=eligible.length>0&&eligible.every(id=>selected.has(id));
   all.indeterminate=selected.size>0&&!all.checked;
   all.disabled=!eligible.length;
   if(toolbar){
     if(scope==='area')$('area-actions').innerHTML=areaActions();
-    else $('selection-tools').innerHTML=inventoryActionBar();
+    else if($('selection-tools'))$('selection-tools').innerHTML=inventoryActionBar();
   }
 }
 

@@ -1,6 +1,6 @@
 'use strict';
 
-let ledgerCat='',ledgerSubCat='';let ledgerView='stock';/* 默认先看导入的账面库存，不一上来对比 */
+let ledgerCat='';let ledgerView='stock';/* 默认先看导入的账面库存，不一上来对比 */
 let ledgerMode='round';
 let ledgerQuery='';
 let ledgerFilter='';
@@ -49,7 +49,7 @@ function showLedgerOriginal(){
     <div class="dialog-body original-record">
     <p class="muted">这里是刚导入时的原信息，只看不改；当前账面库存页显示更改后的信息。</p>
     ${ledgerCategoryButtons(all,ledgerOriginalCat,'ledger-original-cat',getCategory,false)}
-    <p class="muted">共 ${rows.length} 款　账面库存 ${qty} 件　零售金额 ${Store.cash(amount)}</p>
+    <p class="muted">共 ${rows.length} 款 · 账面 ${qty} 件</p>
     <div class="table-wrap stock-table ledger-table ledger-original-table"><table><thead><tr>
       <th>序号</th><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th class="num">账面数量</th><th class="num">零售价</th><th class="num">进货价</th><th>备注</th>
     </tr></thead><tbody>${rows.map((p,rowIdx)=>{const actual=p.actual??p.expected;return `<tr>
@@ -185,8 +185,9 @@ function setLedgerActual(p,target){
 function ensureEditableForEdit(){
   if(ledgerEditable())return;
   ledgerPermission='edit';
-  if(page==='ledger')renderLedger();
-  flash('已自动切到可更改，改完点保存');
+  /* 不重渲染整页：点格子时重渲染会把编辑框插进已脱离的节点，看起来点了没反应。只更新权限按钮状态。 */
+  document.querySelectorAll('[data-action="ledger-permission"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id==='edit')));
+  flash('已自动切到可更改');
 }
 function productEditSubOptions(top,current){
   const subs=top?[...new Set([...subCategoriesOf(top),current].filter(Boolean))]:['未细分'];
@@ -489,11 +490,7 @@ function ledgerImportedStock(matches){
     /* 这里显示导入的账面量，不读可编辑的实际库存。 */
     return {p,actual:p.expected,retail:p.retail,cost:p.cost,memberPrice:p.memberPrice??null};
   });
-  const qty=rows.reduce((n,r)=>n+(r.actual??0),0);
-  const amount=rows.reduce((n,r)=>n+(r.actual??0)*(r.retail||0),0);
-  const source=stock.ledger?.name?('导入文件：'+safe(stock.ledger.name)):'模拟数据（导入 Excel 后这里显示导入的账面库存）';
-  return `<p class="muted stats-line">${source}　共 ${rows.length} 款　账面数量 ${qty} 件　零售金额 ${Store.cash(amount)}</p>
-  <div class="table-wrap stock-table ledger-table"><table><thead><tr>
+  return `  <div class="table-wrap stock-table ledger-table"><table><thead><tr>
     <th>序号</th><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th class="num">账面数量</th><th class="num">零售价</th><th class="num">进货价</th><th>备注</th><th>操作</th>
   </tr></thead><tbody>${rows.map(({p,actual,retail,cost},rowIdx)=>`<tr data-ledger-sku="${p.id}" data-sku="${p.id}" data-category-drag title="拖到上方品类按钮归类">
     <td>${rowIdx+1}</td><td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
@@ -511,7 +508,8 @@ function renderLedger(){
   const batches=ledgerBatches();
   const latest=batches[0];
   const editable=ledgerEditable();
-  const heading=`<div class="filter-bar ledger-toolbar" id="ledger-title" tabindex="-1"><form id="ledger-search-form" class="page-search" role="search"><input id="ledger-search-text" type="search" aria-label="搜索账面库存" value="${safe(ledgerQuery)}" placeholder="品名、款号或条码"><button type="submit">搜索</button></form>
+  let heading=`<div class="filter-bar ledger-toolbar" id="ledger-title" tabindex="-1"><form id="ledger-search-form" class="page-search" role="search"><input id="ledger-search-text" type="search" aria-label="搜索账面库存" value="${safe(ledgerQuery)}" placeholder="品名、款号或条码"><button type="submit">搜索</button></form>
+    <span class="row-stats" id="ledger-row-stats"></span>
     <div class="ledger-permission" role="group" aria-label="账面库存权限"><span>权限</span>
       <button type="button" data-action="ledger-permission" data-id="view" aria-pressed="${!editable}">仅查看</button>
       <button type="button" data-action="ledger-permission" data-id="edit" aria-pressed="${editable}">可更改</button></div></div>`;
@@ -522,9 +520,8 @@ function renderLedger(){
       return `<button data-action="ledger-view" data-id="${id}" aria-pressed="${id===ledgerView}">${label}</button>`;
     }).join('')}
     ${ledgerQuery&&ledgerView!=='history'?btn(`搜索 ${ledgerQuery} · 清除`,'ledger-clear','','quiet'):''}</div>
-    ${ledgerCategoryButtons(searchMatches,ledgerCat,'ledger-cat')}
-    ${ledgerCat&&ledgerCat!=='__none__'?`<div class="cat-row cat-buttons sub-cat-row" role="group" aria-label="按二级分类筛选"><span class="cat-label">二级</span><button type="button" class="cat-btn${!ledgerSubCat?' active':''}" data-action="ledger-subcat" data-id="" aria-pressed="${!ledgerSubCat}">全部二级 <b>${searchMatches.filter(p=>topCategory(productCategory(p))===ledgerCat).length}</b></button>${subCategoriesOf(ledgerCat).map(s=>`<button type="button" class="cat-btn${ledgerSubCat===s?' active':''}" data-action="ledger-subcat" data-id="${safe(s)}" aria-pressed="${ledgerSubCat===s}">${safe(s)} <b>${searchMatches.filter(p=>topCategory(productCategory(p))===ledgerCat&&subCategoryOf(productCategory(p),p.name)===s).length}</b></button>`).join('')}</div>`:''}`;
-  const matches=searchMatches.filter(p=>(!ledgerCat||(topCategory(productCategory(p))==='未填品类'?'__none__':topCategory(productCategory(p)))===ledgerCat)&&(!ledgerSubCat||subCategoryOf(productCategory(p),p.name)===ledgerSubCat));
+    ${ledgerCategoryButtons(searchMatches,ledgerCat,'ledger-cat')}`;
+  const matches=searchMatches.filter(p=>(!ledgerCat||(topCategory(productCategory(p))==='未填品类'?'__none__':topCategory(productCategory(p)))===ledgerCat));
   let body='';
   if(ledgerView==='stock')body=ledgerImportedStock(matches);
   if(ledgerView==='compare')body=ledgerComparison(matches,batches);
@@ -548,10 +545,10 @@ function renderLedger(){
     '<div class="actions">'+(a.length?'<button type="button" class="primary" data-action="ledger-confirm" '+(editable?'':'disabled title="仅查看不能导入，切到可更改"')+'>'+(skipped?'跳过异常行，确认导入其余':'确认导入')+'</button>':'')+btn('取消','ledger-cancel')+'</div>'+
     '<div class="table-wrap"><table><thead><tr><th>序号</th><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th>账面数量</th><th>零售价</th><th>进货价</th><th>备注</th></tr></thead><tbody>'+a.map((p,i)=>'<tr><td>'+(i+1)+'</td><td><figure class="table-barcode">'+barcodeFigure(p.code)+'</figure></td><td>'+safe(p.style||'—')+'</td><td>'+safe(p.name)+'</td><td>'+safe(categoryPathText(p.category,p.name))+'</td><td>'+p.expected+'</td><td>'+Store.cash(p.retail)+'</td><td>'+Store.cash(p.cost)+'</td><td>'+safe(p.ledgerNote||'—')+'</td></tr>').join('')+'</tbody></table></div></section>';
   }
-  const statsPlaceholder=(preview||body.includes('stats-line'))?'':`<div class="stats-line skel-stats">账面库存共 <b>${products.length}</b> 款　当前视图：${{stock:'账面库存',compare:'实际 / 账面比对',detail:'明细',history:'导入记录'}[ledgerView]||ledgerView}</div>`;
+  heading=heading.replace('<span class="row-stats" id="ledger-row-stats"></span>',`<span class="row-stats">共 <b>${matches.length}</b> 款 · 账面 <b>${matches.reduce((n,p)=>n+(p.expected??0),0)}</b> 件 · 实盘 <b>${matches.reduce((n,p)=>n+(totals(stock,p).amount??0),0)}</b> 件</span>`);
   $('ledger').innerHTML=heading+
     (ledgerNotice?`<p role="status" class="callout ledger-notice">${safe(ledgerNotice)}</p>`:'')+
-    statsPlaceholder+(preview||tabs+body)+moreSettings(`${editable?btn('＋ 自定义品类','ledger-cat-add')+btn('管理品类','ledger-cat-manage'):''}${btn('原库存记录','ledger-original')}<button id="link-import" class="quiet" ${editable?'':'disabled title="仅查看不能导入，切到可更改"'}>粘贴链接导入</button><button type="button" data-action="ledger-summary" ${editable?'':'disabled title="仅查看不能生成总结，切到可更改"'}>生成总结</button>`);
+    (preview||tabs+body)+moreSettings(`${editable?btn('＋ 自定义品类','ledger-cat-add')+btn('管理品类','ledger-cat-manage'):''}${btn('原库存记录','ledger-original')}<button id="link-import" class="quiet" ${editable?'':'disabled title="仅查看不能导入，切到可更改"'}>粘贴链接导入</button><button type="button" data-action="ledger-summary" ${editable?'':'disabled title="仅查看不能生成总结，切到可更改"'}>生成总结</button>`);
 }
 
 function cancelLedgerAction(){
@@ -572,8 +569,7 @@ function ledgerAction(action,id){
   }
   if(action==='ledger-original'){showLedgerOriginal();return;}
   if(action==='ledger-original-cat'){ledgerOriginalCat=ledgerOriginalCat===id?'':id;showLedgerOriginal();return;}
-  if(action==='ledger-cat'){ledgerCat=ledgerCat===id?'':id;ledgerSubCat='';renderLedger();return;}
-  if(action==='ledger-subcat'){ledgerSubCat=ledgerSubCat===id?'':id;renderLedger();return;}
+  if(action==='ledger-cat'){ledgerCat=ledgerCat===id?'':id;renderLedger();return;}
   if(action==='ledger-cat-add'||action==='ledger-cat-manage'){showLedgerCategoryManager();return;}
   if(action==='ledger-cat-add-submit'){addLedgerCategory();return;}
   if(action==='ledger-cat-rename'){renameLedgerCategory(id);return;}

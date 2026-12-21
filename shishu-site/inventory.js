@@ -25,7 +25,6 @@ function subCategoriesOf(top){
   for(const u of stock.pending??[]){if(topCategory(u.category)===top){const s=subCategoryOf(u.category,u.name);if(!subs.includes(s))subs.push(s);}}
   return subs.sort((a,b)=>(a==='未细分')-(b==='未细分'));
 }
-let subCategoryFilter='';/* 实际库存页二级筛选 */
 /* 按品名关键词自动归类：顺序从具体到宽泛，认不出返回空 */
 function autoCategoryByName(name){
   const t=String(name||'');
@@ -57,11 +56,11 @@ function inventoryRowsAt(zone=''){
     const place=pending?(assigned.length?`${location}、未放置区域`:'未放置区域'):location;
     const service=isServiceProduct(p),servicePending=service&&!serviceProcessed(p);
     const status=p.expected==null?'陌生商品':servicePending?'未处理':at===null?'未盘':pending?'未放置':diff===null?'差异待定':diff>0?'超账面':'已盘';
-    return {key:p.id,p,name:p.name,code:p.code,category:productCategory(p)||'未填品类',expected,at:servicePending?null:(service&&Stock.roundCount(stock,p.id)!=null?Stock.roundCount(stock,p.id):at),diff:servicePending?null:(service&&Stock.roundCount(stock,p.id)!=null&&expected!=null?Stock.roundCount(stock,p.id)-expected:diff),status,
+    return {key:p.id,p,name:p.name,code:p.code,category:productCategory(p)||'未填品类',expected,real:stock.confirmedStock?.[p.code]??expected,at:servicePending?null:(service&&Stock.roundCount(stock,p.id)!=null?Stock.roundCount(stock,p.id):at),diff:servicePending?null:(service&&Stock.roundCount(stock,p.id)!=null&&expected!=null?Stock.roundCount(stock,p.id)-expected:diff),status,
       partial:!zone&&total.coverage==='partial',pending,assigned,place,note:stock.productNotes?.[p.id]??''};
   });
   if(!zone)rows.push(...stock.pending.map(r=>({key:`unknown:${r.code}`,p:null,name:r.name||'陌生商品·待补信息',code:r.code,category:r.category||'未填品类',
-    expected:null,at:r.qty??null,diff:null,status:'陌生商品',partial:false,pending:0,assigned:[],place:'未放置区域',note:r.note||''})));
+    expected:null,real:null,at:r.qty??null,diff:null,status:'陌生商品',partial:false,pending:0,assigned:[],place:'未放置区域',note:r.note||''})));
   for(const row of rows)row.bucket=zone||inventoryBucket(row);
   return rows;
 }
@@ -86,7 +85,7 @@ function stockRows(rows=inventoryRowsAt()){
   const filtered=rows.filter(r=>{
     const hasLocation=stockZone?r.bucket===stockZone:inventoryTab==='pending'?(r.pending>0||!r.p):inventoryTab==='assigned'?r.assigned.length>0:true;
     const matchesStatus=!statusFilter||statusFilter===inventoryState(r);
-    return hasLocation&&matchesStatus&&(!categoryFilter||categoryFilter===topCategory(r.category))&&(!subCategoryFilter||subCategoryFilter===subCategoryOf(r.category,r.name))&&
+    return hasLocation&&matchesStatus&&(!categoryFilter||categoryFilter===topCategory(r.category))&&
       (!q||[r.name,r.key,r.code,r.category,r.place,r.note].some(s=>String(s??'').toLowerCase().includes(q)));
   });
   if(sortMode==='category'){
@@ -215,17 +214,16 @@ function inventoryRow(r,index,first){
   const actual=r.at===null?'未盘':`${r.partial?'已录 ':''}${num(r.at)}`;
   const chart=r.diff!==null?comparisonBar(r.expected,r.at):`<span class="muted">${r.at===null?'未盘':r.p?'待定':'—'}</span>`;
   return `<tr data-stock-row="${safe(r.key)}" ${r.p?`data-sku="${safe(r.key)}" data-category-drag`:''} aria-expanded="${open}" tabindex="${open||first?0:-1}" class="${open?'selected-row':''}">
-    <td class="stock-check"><span class="stock-row-number" aria-hidden="true">${index}</span>${r.p?`<input type="checkbox" data-pick="${safe(r.key)}" aria-label="选中 ${safe(r.name)}" ${checkedStock.has(r.key)?'checked':''}>`:''}</td>
+    <td class="stock-check"><span class="stock-row-number">${index}</span></td>
     <td class="code barcode-cell"><figure class="table-barcode">${barcodeFigure(r.code)}</figure></td>
     <td class="code stock-desktop" title="${safe(r.p?.style||'')}">${cellEdit(r.p?r.key:r.code,'style',safe(r.p?.style||'—'),r.p?.style||'')}</td>
     <td class="stock-name" title="${safe(r.name)}">${cellEdit(r.p?r.key:r.code,'name',safe(r.name),r.name)}<div class="stock-mobile-data"><span>${r.p?.style?safe(r.p.style)+' · ':''}${safe(r.code)}</span>
-      <span>${safe(r.place)} · 账面数量 ${num(r.expected)} · ${r.partial?'已录':'实盘数量'} ${r.at===null?'未盘':num(r.at)} · 差异 ${diff}</span>
+      <span>${safe(r.place)} · 账面数量 ${num(r.expected)} · 实际数量 ${r.real==null?'—':num(r.real)}</span>
       </div><small class="stock-row-note">${cellEdit(r.p?r.key:r.code,'note',r.note?safe('备注：'+r.note):'＋备注',r.note||'')}</small></td>
     <td class="stock-desktop" title="${safe(categoryPathText(r.category,r.name))}">${cellEdit(r.p?r.key:r.code,'category',safe(categoryPathText(r.category,r.name)),topCategory(r.category))}</td><td class="stock-desktop" title="${safe(r.place)}">${r.p?cellEdit(r.key,'location',safe(r.place),r.bucket):safe(r.place)}</td>
-    <td class="num stock-desktop">${r.p?cellEdit(r.key,'expected',num(r.expected),r.expected??''):num(r.expected)}</td><td class="num stock-desktop">${cellEdit(r.p?r.key:r.code,'actual',actual,r.at??'')}</td>
-    <td class="num stock-desktop">${diff}</td><td class="stock-desktop stock-state-cell"><button type="button" class="stock-state" data-state="${state}" data-action="stock-state-filter" data-id="${state}" title="只看${state}">${state}</button></td>
+    <td class="num stock-desktop">${r.p?cellEdit(r.key,'expected',num(r.expected),r.expected??''):num(r.expected)}</td><td class="num stock-desktop"><strong>${r.real==null?'—':num(r.real)}</strong></td>
     <td class="stock-row-actions">${btn('改信息','product-edit',r.p?r.key:r.code,'stock-text-action')}</td>
-    <td class="num stock-extra">${cellEdit(r.p?r.key:r.code,'retail',Store.cash(r.p?frozenPrice(r.p).retail:null),r.p?frozenPrice(r.p).retail??'':'')}</td><td class="num stock-extra">${r.p?cellEdit(r.key,'memberPrice',Store.cash(r.p.memberPrice??null),r.p.memberPrice??''):Store.cash(null)}</td><td class="num stock-extra">${cellEdit(r.p?r.key:r.code,'cost',Store.cash(r.p?frozenPrice(r.p).cost:null),r.p?frozenPrice(r.p).cost??'':'')}</td><td class="num stock-extra">${r.p&&r.at!=null?Store.cash((frozenPrice(r.p).retail||0)*r.at):'—'}</td><td class="stock-compare stock-extra">${chart}</td>
+    <td class="num stock-extra">${cellEdit(r.p?r.key:r.code,'retail',Store.cash(r.p?frozenPrice(r.p).retail:null),r.p?frozenPrice(r.p).retail??'':'')}</td><td class="num stock-extra">${r.p?cellEdit(r.key,'memberPrice',Store.cash(r.p.memberPrice??null),r.p.memberPrice??''):Store.cash(null)}</td><td class="num stock-extra">${cellEdit(r.p?r.key:r.code,'cost',Store.cash(r.p?frozenPrice(r.p).cost:null),r.p?frozenPrice(r.p).cost??'':'')}</td><td class="num stock-extra">${r.p&&r.real!=null?Store.cash((frozenPrice(r.p).retail||0)*r.real):'—'}</td>
     </tr>`;
 }
 
@@ -264,12 +262,12 @@ function updateInventoryLocation(value){
 let lastInventoryRenderKey='';
 function renderInventory(){
   /* 数据和筛选都没变就不重建 DOM：切页回来不闪烁、不丢滚动和筛选 */
-  const renderKey=[stock.revision,query,stockZone,inventoryTab,categoryFilter,subCategoryFilter,statusFilter,sortMode,inventoryPage,inventoryPageSize,stockShowMoney,activeStockRow,renamingProduct,[...checkedStock].join(','),[...noteDrafts.keys()].join(',')].join('|');
+  const renderKey=[stock.revision,query,stockZone,inventoryTab,categoryFilter,statusFilter,sortMode,inventoryPage,inventoryPageSize,stockShowMoney,activeStockRow,renamingProduct,[...checkedStock].join(','),[...noteDrafts.keys()].join(',')].join('|');
   if(renderKey===lastInventoryRenderKey&&$('inventory').childElementCount)return;
   lastInventoryRenderKey=renderKey;
   const allRows=inventoryRowsAt();
   const rows=stockRows(allRows);
-  const cats=[...topCategories(),...[...new Set(allRows.map(r=>topCategory(r.category)))].filter(cat=>!topCategories().includes(cat))];
+  const cats=[...topCategories(),...[...new Set(allRows.map(r=>topCategory(r.category)))].filter(cat=>!topCategories().includes(cat))].sort((x,y)=>(x==='未填品类')-(y==='未填品类'));/* 账面出现顺序，未填品类最后 */
   inventorySelectableKeys=rows.filter(row=>row.p).map(row=>row.key);
   const visibleKeys=new Set(inventorySelectableKeys);
   for(const id of checkedStock)if(!visibleKeys.has(id))checkedStock.delete(id);
@@ -280,25 +278,22 @@ function renderInventory(){
   if(!visible.some(r=>r.key===activeStockRow))activeStockRow='';
   const currentPlace=stockZone||(inventoryTab==='all'?'':inventoryTab);
   const catCounts=new Map();for(const r of allRows)catCounts.set(topCategory(r.category),(catCounts.get(topCategory(r.category))||0)+1);
-  const subRow=categoryFilter?`<div class="cat-row cat-buttons sub-cat-row" role="group" aria-label="按二级分类筛选"><span class="cat-label">二级</span><button type="button" class="cat-btn${!subCategoryFilter?' active':''}" data-action="stock-subcategory-filter" data-id="" aria-pressed="${!subCategoryFilter}">全部二级 <b>${catCounts.get(categoryFilter)||0}</b></button>${subCategoriesOf(categoryFilter).map(s=>`<button type="button" class="cat-btn${subCategoryFilter===s?' active':''}" data-action="stock-subcategory-filter" data-id="${safe(s)}" aria-pressed="${subCategoryFilter===s}">${safe(s)} <b>${allRows.filter(r=>topCategory(r.category)===categoryFilter&&subCategoryOf(r.category,r.name)===s).length}</b></button>`).join('')}</div>`:'';
   const catBtn=(cat,label,n)=>`<button type="button" class="cat-btn${categoryFilter===cat?' active':''}" data-action="stock-category-filter" data-id="${safe(cat)}" aria-pressed="${categoryFilter===cat}">${safe(label)} <b>${n}</b></button>`;
   $('inventory').innerHTML=`<div class="inventory-dashboard"><div class="inventory-main" id="inventory-title" tabindex="-1">
-    <div class="stats-line skel-stats">实际库存共 <b>${allRows.length}</b> 款　正常 <b>${inventoryCounts(allRows).done}</b>　漏扫 <b>${inventoryCounts(allRows).pending}</b>　差异 <b>${inventoryCounts(allRows).review}</b>　陌生商品 <b>${(stock.pending??[]).length}</b> 款　当前筛选 <b>${rows.length}</b> 款</div>
     <div class="filter-bar stock-filter-bar">
       <form id="inventory-search" class="page-search" role="search"><input id="inventory-search-text" type="search" aria-label="搜索实际库存" value="${safe(query)}" placeholder="品名、款号或条码"><button type="submit">搜索</button></form>
+      <span class="row-stats">共 <b>${allRows.length}</b> 款 · 实际库存 <b>${allRows.reduce((n,r)=>n+(r.real??0),0)}</b> 件 · 账面 <b>${allRows.reduce((n,r)=>n+(r.expected??0),0)}</b> 件${stock.confirmedAt?` · 确认于 ${safe(String(stock.confirmedAt).slice(0,10))}`:' · 首次导入按账面数'}</span>
       <label class="filter-select" for="stock-location">货位<select id="stock-location">${opt('',currentPlace,'全部货位')}${[...shelves,'island'].map(zone=>opt(zone,currentPlace,name(zone))).join('')}${opt('pending',currentPlace,'未放置区域')}${opt('assigned',currentPlace,'已放置')}</select></label>
-      <label class="filter-select" for="status-filter">盘点状态<select id="status-filter">${opt('',statusFilter,'全部状态')}${['正常','盘盈','盘亏','漏扫','陌生商品'].map(state=>opt(state,statusFilter)).join('')}</select></label>
     </div>
-    <div class="tab-row skel-placeholder" id="selection-tools">${inventoryActionBar()||'<span class="cat-label">批量</span><span class="skel-note">勾选商品后，这里出现移动货位、批量改品类</span>'}</div>
-    <div class="cat-row cat-buttons" role="group" aria-label="按品类筛选"><span class="cat-label">品类</span>${catBtn('','全部品类',allRows.length)}${cats.map(cat=>catBtn(cat,cat,catCounts.get(cat)||0)).join('')}</div>${subRow}
+    <div class="tab-row" role="group" aria-label="实际库存说明"><span class="cat-label">实际库存</span><span class="muted">上次确认的真实库存，盘点中不随扫码变；结束本轮对账后更新。实盘数在扫码录入和差异对账里看。</span></div>
+    <div class="cat-row cat-buttons" role="group" aria-label="按品类筛选"><span class="cat-label">品类</span>${catBtn('','全部品类',allRows.length)}${cats.map(cat=>catBtn(cat,cat,catCounts.get(cat)||0)).join('')}</div>
     <div class="table-wrap stock-table ${stockShowMoney?'show-money':''}" role="region" aria-label="实际库存列表" tabindex="0"><table id="stock-grid"><thead><tr>
-      <th class="stock-check"><input type="checkbox" data-pick-all aria-label="选择当前列表全部商品"></th><th>条码</th><th class="stock-desktop">款号</th><th>品名</th>
-      ${['品类','货位','账面数量','实盘数量','差异','状态'].map((t,i)=>`<th class="stock-desktop ${i>=2&&i<=4?'num':''}">${t}</th>`).join('')}<th>操作</th>
-      <th class="num stock-extra">零售价</th><th class="num stock-extra">门店会员价</th><th class="num stock-extra">进货价</th><th class="num stock-extra">实盘金额</th><th class="stock-extra">盘点对比</th></tr></thead>
-      <tbody>${visible.map((row,i)=>inventoryRow(row,start+i+1,i===0&&!activeStockRow)).join('')||`<tr><td colspan="${stockShowMoney?16:11}" class="empty">当前筛选下没有商品</td></tr>`}</tbody></table></div>
+      <th class="stock-check">序号</th><th>条码</th><th class="stock-desktop">款号</th><th>品名</th>
+      ${['品类','货位','账面数量','实际数量'].map((t,i)=>`<th class="stock-desktop ${i>=2?'num':''}">${t}</th>`).join('')}<th>操作</th>
+      <th class="num stock-extra">零售价</th><th class="num stock-extra">门店会员价</th><th class="num stock-extra">进货价</th><th class="num stock-extra">实际金额</th></tr></thead>
+      <tbody>${visible.map((row,i)=>inventoryRow(row,start+i+1,i===0&&!activeStockRow)).join('')||`<tr><td colspan="${stockShowMoney?13:9}" class="empty">当前筛选下没有商品</td></tr>`}</tbody></table></div>
     ${inventoryPager(rows.length,start,start+visible.length,pageCount)}
     </div></div>`+moreSettings(`<button type="button" id="places">管理货位</button>${btn('新增品类','stock-add-category')}<button type="button" data-action="stock-toggle-money" aria-pressed="${stockShowMoney}">${stockShowMoney?'隐藏金额列':'显示金额列'}</button><label class="filter-select" for="stock-sort">排序<select id="stock-sort">${opt('',sortMode,'默认顺序')}${opt('large',sortMode,'差异最大优先')}${opt('small',sortMode,'差异最小优先')}${opt('category',sortMode,'按品类')}</select></label><div class="more-category-totals">${renderCategoryTotals(rows)}</div>`);
-  refreshSelection('inventory',false);
 }
 
 function selectStockRow(row,toggle){
