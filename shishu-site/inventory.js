@@ -332,7 +332,7 @@ function renderInventory(){
   const catBtn=(cat,label,n)=>`<button type="button" class="cat-btn${categoryFilter===cat?' active':''}" data-action="stock-category-filter" data-id="${safe(cat)}" aria-pressed="${categoryFilter===cat}">${safe(label)} <b>${n}</b></button>`;
   $('inventory').innerHTML=`<div class="inventory-dashboard ${window.__sideHidden?'side-hidden':''}"><div class="inventory-main" id="inventory-title" tabindex="-1">
     <div class="filter-bar stock-filter-bar">
-      <form id="inventory-search" class="page-search" role="search"><input id="inventory-search-text" type="search" aria-label="搜索实际库存" value="${safe(query)}" placeholder="搜索品名、款号或条码"><button type="submit">搜索</button></form>
+      <form id="inventory-search" class="page-search" role="search"><input id="inventory-search-text" type="search" aria-label="搜索实际库存" value="${safe(query)}" placeholder="品名、款号或条码"><button type="submit">搜索</button></form>
       <label class="filter-select" for="stock-location">货位<select id="stock-location">${opt('',currentPlace,'全部货位')}${[...shelves,'island'].map(zone=>opt(zone,currentPlace,name(zone))).join('')}${opt('pending',currentPlace,'未放置区域')}${opt('assigned',currentPlace,'已放置')}</select></label>
       <label class="filter-select" for="status-filter">盘点状态<select id="status-filter">${opt('',statusFilter,'全部状态')}${['已盘','待盘','待核','未处理','陌生商品'].map(state=>opt(state,statusFilter)).join('')}</select></label>
       ${window.__sideHidden?'<button type="button" class="side-reopen" data-action="side-open">显示汇总栏</button>':''}

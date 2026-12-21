@@ -302,7 +302,7 @@ function scanRowsView(){
   const rows=all.filter(row=>(!scanCatFilter||scanRowCat(row)===scanCatFilter)&&(!scanStateFilter||scanRowStatus(row).cls===scanStateFilter)&&(!sq||[row.code,scanRowMeta(row).name,scanRowCat(row)].some(v=>String(v||'').toLowerCase().includes(sq))));
   const latest=all[0];
   const chip=(name,label,n)=>'<button type="button" class="scan-cat-chip'+(scanCatFilter===name?' active':'')+'" data-action="scan-cat" data-id="'+safe(name)+'" aria-pressed="'+String(scanCatFilter===name)+'">'+safe(label)+' <b>'+n+'</b></button>';
-  const chips='<div class="filter-bar scan-filter-bar"><span class="page-search"><input id="scan-search" type="search" aria-label="搜索扫码记录" value="'+safe(scanSearch)+'" placeholder="搜索品名、款号或条码"></span><div class="scan-cat-filters cat-buttons" role="group" aria-label="按品类筛选扫码记录"><span class="scan-cat-label">品类</span>'+chip('','全部品类',all.length)+catButtons.map(c=>chip(c,c,counts.get(c)||0)).join('')+'</div></div>';
+  const chips='<div class="filter-bar scan-filter-bar"><span class="page-search"><input id="scan-search" type="search" aria-label="搜索扫码记录" value="'+safe(scanSearch)+'" placeholder="品名、款号或条码"></span><div class="scan-cat-filters cat-buttons" role="group" aria-label="按品类筛选扫码记录"><span class="scan-cat-label">品类</span>'+chip('','全部品类',all.length)+catButtons.map(c=>chip(c,c,counts.get(c)||0)).join('')+'</div></div>';
   const body=rows.length
     ? '<div class="scan-table-wrap"><table class="scan-table"><thead><tr><th>条码</th><th>品名</th><th>品类</th><th class="num">累计次数</th><th class="num">账面数量</th><th>状态</th><th>操作</th></tr></thead><tbody>'
       +rows.map(row=>{
@@ -579,7 +579,7 @@ function roundStatus(r){return r.voided?'已作废':r.archived?'已归档':(r.en
 function renderRecords(){
   Store.sync(stock);
   const rounds=stock.rounds.slice().reverse();
-  const head=`<div class="filter-bar" id="records-title" tabindex="-1"><form id="records-search-form" class="page-search" role="search"><input id="records-search-text" type="search" aria-label="搜索盘点记录" value="${safe(recordSearch)}" placeholder="搜索日期、轮次或状态"><button type="submit">搜索</button></form></div>`;
+  const head=`<div class="filter-bar" id="records-title" tabindex="-1"><form id="records-search-form" class="page-search" role="search"><input id="records-search-text" type="search" aria-label="搜索盘点记录" value="${safe(recordSearch)}" placeholder="日期、轮次或状态"><button type="submit">搜索</button></form></div>`;
   const danger=moreSettings();
   const sel=rounds.find(r=>String(r.id)===String(selectedRoundId));
   if(sel){
@@ -601,7 +601,6 @@ function renderRecords(){
     return `<tr class="round-row" data-round-open="${r.id}" title="点开看当次详情"><td><strong>${day}</strong></td><td>第 ${r.id} 轮</td><td>${roundStatus(r)}</td><td class="num">${r.scans||0}</td><td class="num">${st.book}</td><td class="num">${st.actual}</td><td class="num">${st.diffItems.length}</td><td class="num">${st.pending?'待定':Store.cash(st.profit)}</td><td>${btn('查看详情','round-open',r.id)}</td></tr>`;
   }).join('');
   $('records').innerHTML=head+
-    `<p class="records-hint">每次盘点结束生成一条记录，点开看当次详情。</p>`+
     (rows?`<div class="table-wrap round-list-table"><table><thead><tr><th>日期</th><th>轮次</th><th>状态</th><th class="num">扫描次数</th><th class="num">账面件数</th><th class="num">实盘件数</th><th class="num">差异项</th><th class="num">盈亏</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">还没有盘点记录，盘点结束后这里会出现一条。</p>')+danger;
 }
 
