@@ -2,7 +2,7 @@
 const Store=(()=>{
  const key='shishu-workbench-demo-v1',now=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'});
  const prices=[[69,31],[899,485],[138,88],[65,31.5],[329,165],[569,320],[159,79.5],[29.9,15]];
- const model=Stock.products.map((p,i)=>({...p,retail:prices[i][0],cost:prices[i][1],category:({'袜子':'配件'})[p.category]||p.category}));
+ const model=Stock.products.map((p,i)=>({...p,retail:prices[i][0],cost:prices[i][1],category:({'袜子':'服装','羽毛球':'配件','其他':''})[p.category]??p.category}));
  function bind(s){
    s.catalog??=structuredClone(model);
    Stock.products.splice(0,Stock.products.length,...s.catalog);
@@ -11,6 +11,14 @@ const Store=(()=>{
  }
  function load(){
   const s=JSON.parse(localStorage.getItem(key)||'null')||Stock.initial();
+  if(!s.ledger){/* 示例数据品类只用真实账面那套，清掉旧存档的「其他/袜子/羽毛球」；导入账面不碰 */
+    const fix=c=>({'袜子':'服装','羽毛球':'配件','其他':''})[c]??c;
+    for(const p of s.catalog||[])p.category=fix(p.category);
+    for(const id in s.productCategories||{}){const c=fix(s.productCategories[id]);if(c)s.productCategories[id]=c;else delete s.productCategories[id]}
+    for(const u of s.pending||[])u.category=fix(u.category);
+    s.customCategories=(s.customCategories||[]).filter(c=>['服务项','服装','配件','球拍','鞋','羽毛球线'].includes(c));
+    for(const rd of s.rounds||[])for(const o of rd.items||[])o.r[2]=fix(o.r[2])||'未填品类';
+  }
   Stock.withInventoryExample(s);bind(s);
   s.originalLedger??=s.ledgerHistory?.find(b=>b.catalog)?structuredClone({name:s.ledgerHistory.find(b=>b.catalog).name,time:s.ledgerHistory.find(b=>b.catalog).time,catalog:s.ledgerHistory.find(b=>b.catalog).catalog,values:s.ledgerHistory.find(b=>b.catalog).values}):undefined;
   s.scanRows??=[];s.rounds??=[];for(const rd of s.rounds)for(const o of rd.items||[]){const e=o.r[3],a=o.r[4];o.r[0]=e==null?'陌生商品':a===null?(o.r[2]==='服务项'?'未处理':'漏扫'):a>e?'盘盈':a<e?'盘亏':'相符';o.r[8]=(o.r[8]&&o.r[8]!=='未标记'&&o.r[8]!=='待核')?'特别标注':'';o.done=''}if(!s.rounds.length)start(s);const r=s.rounds.at(-1);if(r.end&&!r.voided&&!r.archived){r.end='';r.events??=[];r.events.push({time:now(),text:'已自动解除锁定，可继续扫码'})}if(!r.frozenPrices)r.frozenPrices=Object.fromEntries(s.catalog.map(p=>[p.code,{retail:p.retail,cost:p.cost}]));return s

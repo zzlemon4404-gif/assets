@@ -9,16 +9,16 @@ const Stock = (() => {
     apparel:{label:'服装墙', x:69, y:16},
   };
   const products = [
-    {id:'SOC-031', code:'06901234567901', name:'中筒防滑运动短袜三双装加厚毛圈训练款', category:'袜子', expected:20, locations:['apparel']},
+    {id:'SOC-031', code:'06901234567901', name:'中筒防滑运动短袜三双装加厚毛圈训练款', category:'服装', expected:20, locations:['apparel']},
     {id:'RKT-4U-0824', code:'06901234567891', name:'全碳素轻量训练羽毛球拍进阶双拍礼盒午夜蓝款四号握柄', category:'球拍', expected:100, locations:['racket','bags']},
-    {id:'SHU-012', code:'06901234567903', name:'比赛羽毛球 12 只筒装耐打鸭毛训练款', category:'羽毛球', expected:10, locations:['racket']},
+    {id:'SHU-012', code:'06901234567903', name:'比赛羽毛球 12 只筒装耐打鸭毛训练款', category:'配件', expected:10, locations:['racket']},
     {id:'STR-068-017', code:'06901234567892', name:'比赛级高弹耐打羽毛球线 0.68 毫米曜石灰组合装', category:'羽毛球线', expected:6, locations:['racket']},
     {id:'BAG-018-004', code:'06901234567893', name:'轻量分仓双肩羽毛球拍运动背包城市通勤款', category:'配件', expected:11, locations:['bags']},
     {id:'SHO-042-037', code:'06901234567894', name:'防滑缓震室内羽毛球训练鞋深灰款 42 码', category:'鞋', expected:8, locations:['shoes']},
     {id:'TSH-XL-011', code:'06901234567895', name:'比赛轻量排汗短袖训练上衣午夜蓝加大尺码', category:'服装', expected:9, locations:['apparel']},
     {id:'GRP-003-008', code:'06901234567896', name:'吸汗防滑羽毛球拍手胶三只装', category:'配件', expected:16, locations:['racket']},
   ];
-  const categories=['配件','球拍','羽毛球','羽毛球线','服装','鞋'];
+  const categories=['服务项','服装','配件','球拍','鞋','羽毛球线'];
   const getItem = id => products.find(p => p.id === id);
   const locations = (state,item) => [...new Set([...item.locations,...Object.keys(state.counts[item.id]??{})])];
   const unassigned = (state,id) => state.unassigned?.[id]??0;

@@ -642,3 +642,10 @@ body>.bar{grid-template-areas:"brand brand brand brand" "nav search last progres
 #desktop .wrap:not(.show-finance) :is(col,th,td):nth-child(n+9):nth-child(-n+12){display:none!important}
 #desktop .wrap.show-finance :is(col,th,td):nth-child(n+9):nth-child(-n+12){display:table-cell!important}
 #desktop .wrap.show-finance col:nth-child(n+9):nth-child(-n+12){display:table-column!important}
+
+/* 临时挂单大白话：二选一大按钮 */
+.hold-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.hold-choice label{display:flex;align-items:center;gap:10px;border:2px solid #bbb;border-radius:8px;padding:16px 14px;font-size:16px;font-weight:700;cursor:pointer;background:#fff}
+.hold-choice label:has(input:checked){border-color:#111;background:#111;color:#fff}
+.hold-choice input{width:20px;height:20px;flex:0 0 20px}
+@media(max-width:640px){.hold-choice{grid-template-columns:1fr}}
