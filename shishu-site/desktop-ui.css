@@ -451,3 +451,13 @@ html.embedded-reconciliation #desktop > main { padding-top:0; }
 }
 #floor #status button[data-action="pending-list"]:hover { background: #e7e7e7; }
 #floor #status button[data-action="pending-list"]:focus-visible { outline-color: #fff !important; }
+
+/* 12: 陌生码小条不遮记录, 语音图片贴扫码框 */
+#scan .unknown-editor{display:flex!important;flex-wrap:wrap;align-items:end;gap:6px;margin:6px 0;padding:6px 8px;border:1px solid #111;border-radius:6px;background:#fff;color:#111}
+#scan .unknown-editor-head{display:flex!important;flex-basis:100%;gap:8px;font-size:.8rem}
+#scan .unknown-editor-head span{color:#555}
+#scan .unknown-barcode{display:none}
+#scan .unknown-editor label{flex:1 1 140px;font-size:.75rem;color:#333}
+#scan .unknown-editor input,#scan .unknown-editor select{height:30px;width:100%}
+#scan .unknown-editor button{min-height:30px}
+#scan .scan-hero .scan-tools-top{margin-top:6px}

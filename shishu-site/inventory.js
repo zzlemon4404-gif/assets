@@ -224,7 +224,7 @@ function inventoryRow(r,index,first){
     <td class="code stock-desktop" title="${safe(r.p?.style||r.key)}">${r.p?safe(r.p.style||r.key):'—'}</td><td class="code stock-desktop"><button type="button" class="stock-copy" data-copy-code="${safe(r.code)}" title="复制条码 ${safe(r.code)}">${safe(r.code)}</button></td>
     <td class="stock-desktop" title="${safe(categoryPathText(r.category))}">${safe(r.category||'—')}</td><td class="stock-desktop" title="${safe(r.place)}">${safe(r.place)}</td>
     <td class="num stock-desktop">${num(r.expected)}</td><td class="num stock-desktop">${actual}</td>
-    <td class="num stock-desktop">${diff}</td><td class="stock-desktop stock-state-cell"><span class="stock-state" data-state="${state}" title="${safe(r.status)}">${state}</span></td>
+    <td class="num stock-desktop">${diff}</td><td class="stock-desktop stock-state-cell"><button type="button" class="stock-state" data-state="${state}" data-action="stock-state-filter" data-id="${state}" title="只看${state}">${state}</button></td>
     <td class="stock-row-actions"><button type="button" class="stock-text-action" data-action="stock-view" aria-expanded="${open}">${open?'收起':'查看'}</button>${r.p?btn('修改','stock-edit',r.key,'stock-text-action'):''}</td>
     <td class="num stock-extra">${Store.cash(r.p?frozenPrice(r.p).retail:null)}</td><td class="num stock-extra">${Store.cash(r.p?.memberPrice??null)}</td><td class="num stock-extra">${Store.cash(r.p?frozenPrice(r.p).cost:null)}</td><td class="num stock-extra">${r.p&&r.at!=null?Store.cash((frozenPrice(r.p).retail||0)*r.at):'—'}</td><td class="stock-compare stock-extra">${chart}</td>
     </tr>${open?inventoryHistory(r):''}`;
@@ -251,9 +251,8 @@ function inventorySidebar(rows,cats){
     return `<tr><th scope="row"><button class="stock-text-action" type="button" data-action="stock-location" data-id="${safe(zone)}" aria-pressed="${stockZone===zone}">${safe(name(zone))}</button></th>
       <td>${num(counts.total)}</td><td>${num(counts.done)}</td><td>${num(counts.pending)}</td><td>${num(counts.review)}</td></tr>`;
   }).join('');
-  const categoryRows=cats.map(cat=>`<tr><th scope="row">${safe(cat)}</th><td>${num(categories.get(cat)||0)}</td>
-      <td><button type="button" data-action="stock-category-filter" data-id="${safe(cat)}" aria-label="查看 ${safe(cat)}" aria-pressed="${categoryFilter===cat}">查看</button></td></tr>`).join('');
-  return `<aside class="inventory-side" aria-label="库存概况">
+  const categoryRows=cats.map(cat=>`<tr><th scope="row"><button class="stock-text-action" type="button" data-action="stock-category-filter" data-id="${safe(cat)}" aria-pressed="${categoryFilter===cat}">${safe(cat)}</button></th><td>${num(categories.get(cat)||0)}</td></tr>`).join('');
+  return `<aside class="inventory-side" aria-label="库存概况"><button type="button" class="side-close" data-action="side-close" aria-label="关闭右侧汇总栏">×</button>
     <section class="stock-panel"><h2 class="inventory-side-title">库存汇总</h2>
       <dl class="stock-overview">${totalsByState.map(([label,value])=>`<div><dt>${label}</dt><dd>${num(value)}</dd></div>`).join('')}</dl>
     </section>
@@ -263,8 +262,8 @@ function inventorySidebar(rows,cats){
     </section>
     <section class="stock-panel">
       <div class="stock-panel-head"><h2>自定义品类</h2>${btn('新增','stock-add-category')}</div>
-      <div class="stock-side-scroll"><table class="stock-mini-grid"><thead><tr><th>品类</th><th>商品款数</th><th>操作</th></tr></thead>
-      <tbody>${categoryRows}<tr><th scope="row">全部品类</th><td>${num(summary.total)}</td><td>${btn('查看','stock-category-filter')}</td></tr></tbody></table></div>
+      <div class="stock-side-scroll"><table class="stock-mini-grid"><thead><tr><th>品类（点名字筛选）</th><th>商品款数</th></tr></thead>
+      <tbody>${categoryRows}<tr><th scope="row"><button class="stock-text-action" type="button" data-action="stock-category-filter">全部品类</button></th><td>${num(summary.total)}</td></tr></tbody></table></div>
     </section>
   </aside>`;
 }
@@ -305,14 +304,14 @@ function renderInventory(){
   const visible=rows.slice(start,start+inventoryPageSize);
   if(!visible.some(r=>r.key===activeStockRow))activeStockRow='';
   const currentPlace=stockZone||(inventoryTab==='all'?'':inventoryTab);
-  $('inventory').innerHTML=`<div class="inventory-dashboard"><div class="inventory-main">
+  $('inventory').innerHTML=`<div class="inventory-dashboard ${window.__sideHidden?'side-hidden':''}"><div class="inventory-main">
     <div class="screen-head stock-screen-head"><h1 id="inventory-title" tabindex="-1">实际库存</h1>
       <details class="stock-tools"><summary>更多</summary><div class="stock-tools-panel">
         <button type="button" data-action="stock-toggle-money" aria-pressed="${stockShowMoney}">${stockShowMoney?'隐藏金额列':'显示金额列'}</button>
         <label for="stock-sort">排序</label><select id="stock-sort">${opt('',sortMode,'默认顺序')}${opt('large',sortMode,'差异最大优先')}${opt('small',sortMode,'差异最小优先')}${opt('category',sortMode,'按品类')}</select>
         ${renderCategoryTotals(rows)}
       </div></details>
-      <button type="button" class="stock-export" data-export><span aria-hidden="true">↓</span> 导出表格</button>
+      ${window.__sideHidden?'<button type="button" class="side-reopen" data-action="side-open">显示汇总栏</button>':''}<button type="button" class="stock-export" data-export><span aria-hidden="true">↓</span> 导出表格</button>
     </div>
     <div class="stock-filter-bar">
       <form id="inventory-search" class="inventory-search" role="search"><input id="inventory-search-text" type="search" aria-label="搜索商品" value="${safe(query)}" placeholder="搜索商品名称、编码或条码"><button type="submit">搜索</button></form>

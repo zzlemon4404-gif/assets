@@ -309,7 +309,7 @@ function ledgerImportedStock(matches){
     <th>品名</th><th>条码</th><th>款号</th><th>品类</th><th class="num">账面库存</th><th class="num">零售价</th><th class="num">门店会员价</th><th class="num">进货价</th><th class="num">零售金额</th>${ledgerEditable()?'<th>操作</th>':''}
   </tr></thead><tbody>${rows.map(({p,actual,retail,cost,memberPrice})=>`<tr data-ledger-sku="${p.id}" data-sku="${p.id}" data-category-drag title="拖到上方品类按钮归类">
     <td class="product-name-cell">${productNameEditor(p)}</td>
-    <td class="barcode-cell"><span class="ledger-barcode-text">${safe(p.code||'—')}</span><details><summary>条码图</summary><figure class="table-barcode">${barcodeFigure(p.code)}</figure></details></td>
+    <td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
     <td class="code">${safe(p.style||p.id)}</td><td>${safe(productCategory(p)?categoryPathText(productCategory(p)):'未分类')}</td>
     <td class="num">${actual===null?'未盘':num(actual)}</td>
     <td class="num">${Store.cash(retail)}</td><td class="num">${Store.cash(memberPrice)}</td><td class="num">${Store.cash(cost)}</td>

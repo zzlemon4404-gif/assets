@@ -330,7 +330,7 @@ function checkoutView(){
   let right=status;
   if(missing){
     const qty=stock.pending.find(u=>u.code===missing)?.qty||1;
-    right+=unknownEditor()+scanRight()+'<form class="entry scan-actions" id="unmatched-form"><label>累计数量<input id="missing-qty" class="quantity" inputmode="numeric" value="'+qty+'" required></label>'
+    right+=scanRight()+'<form class="entry scan-actions" id="unmatched-form"><label>累计数量<input id="missing-qty" class="quantity" inputmode="numeric" value="'+qty+'" required></label>'
       +'<button type="button" class="primary" id="store-sku">建档并计入</button><button>保存数量</button></form>';
   }else if(draft){
     right+='<form class="entry scan-actions" id="qty-form"><label>手动追加<input id="scan-qty" class="quantity" inputmode="numeric" maxlength="5" value="1" required></label><button class="primary">追加</button>'+btn('完成','cancel-scan')+'</form>';
@@ -339,9 +339,9 @@ function checkoutView(){
   const toolbar='<style>#scan .scan-tools-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 8px;margin:7px 0 0;padding-top:6px;border-top:1px solid #e7e7e7}#scan .scan-tools-top .scan-talk-photo{display:contents}#scan .scan-tools-top .scan-actions{display:contents}#scan .scan-tools-top .scan-tip{flex-basis:100%;order:2;font-size:.78rem;margin:0}#scan .scan-tools-top button{min-height:32px;padding:4px 10px;font-size:.82rem;border-radius:6px}#scan .scan-tools-top img{order:3}#scan .scan-tools-top .demo-menu{font-size:.85rem;align-self:center}</style><div class="scan-tools-top" role="group" aria-label="扫码快捷工具">'+toolsHtml+'</div>';
   const rows=stock.scanRows??[],unknown=(stock.pending??[]).length;
   const taskbar='<div class="scan-taskbar"><span class="scan-task-label">当前任务</span><strong>本轮盘点</strong><span class="scan-task-state">进行中</span><span>已扫 <b>'+rows.length+'</b> 行</span><span>陌生码 <b>'+unknown+'</b> 款</span><span class="scan-task-note">扫一件记一行 · 最近在最上面</span></div>';
-  const summary='<aside class="scan-side" aria-label="盘点汇总"><div class="scan-side-head">盘点汇总</div>'+scanSummaryView()+scanQuantityChart(latest)+scanCategoryChart()+'<div class="scan-side-tools">'+toolbar+'</div></aside>';
+  const summary='<aside class="scan-side" aria-label="盘点汇总"><div class="scan-side-head">盘点汇总</div>'+scanSummaryView()+scanQuantityChart(latest)+scanCategoryChart()+'</aside>';
   return head+taskbar+'<div class="scan-layout"><div class="scan-main-col"><div class="scan-compact-input scan-hero">'+form+'</div>'
-    +'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>扫码记录</strong><small>共 '+rows.length+' 行 · 最近扫描在最上面</small></div>'+scanRowsView()+'</section>'
+    +(missing?unknownEditor():'')+'<section class="scan-compact-log" aria-label="本轮扫码记录"><div class="scan-metric-heading"><strong>扫码记录</strong><small>共 '+rows.length+' 行 · 最近扫描在最上面</small></div>'+scanRowsView()+'</section>'
     +'<aside class="scan-compact-editor" aria-label="当前商品编辑"><div class="scan-metric-heading"><strong>当前商品 / 编辑</strong></div><div class="scan-editor-inner">'+right+'</div></aside></div>'+summary+'</div>';
 }
 function applyScanEditToProduct(p){
@@ -668,6 +668,9 @@ document.addEventListener('click',e=>{
   if(action==='stock-category-filter'){
     categoryFilter=id;inventoryPage=1;checkedStock.clear();renderInventory();focus('stock-category');return;
   }
+  if(action==='stock-state-filter'){statusFilter=statusFilter===id?'':id;inventoryPage=1;checkedStock.clear();renderInventory();return;}
+  if(action==='side-close'){window.__sideHidden=true;renderInventory();return;}
+  if(action==='side-open'){window.__sideHidden=false;renderInventory();return;}
   if(action==='stock-clear-checked'){checkedStock.clear();renderInventory();return;}
   if(action==='stock-note'||action==='stock-note-cancel'){toggleInventoryNote(id,action==='stock-note');return;}
   if(['stock-edit','stock-category','stock-add-category','stock-batch-category'].includes(action)){inventoryDialog(action,id);return;}
@@ -907,3 +910,17 @@ addEventListener('message',e=>{
 });
 if(page==='scan')focusScanner();
 if(new URLSearchParams(location.search).get('scan')==='1'){show('scan');focusScanner();}
+
+/* 条码点击放大：×/Esc/点背景关闭 */
+document.addEventListener('click',e=>{
+  const svg=e.target.closest('.table-barcode svg,.scan-barcode-svg,.inline-barcode svg');
+  if(svg){
+    let z=document.getElementById('barcode-zoom');
+    if(!z){z=document.createElement('div');z.id='barcode-zoom';z.innerHTML='<button type="button" class="zoom-close" aria-label="关闭">×</button><div class="zoom-card"></div>';document.body.appendChild(z);
+      z.addEventListener('click',ev=>{if(ev.target===z||ev.target.closest('.zoom-close'))z.hidden=true;});}
+    const code=svg.getAttribute('aria-label')?.replace('条形码 ','')||svg.closest('figure')?.querySelector('button')?.textContent.trim()||'';
+    z.querySelector('.zoom-card').innerHTML=svg.outerHTML+'<div class="zoom-code">'+code+'</div>';
+    z.hidden=false;z.querySelector('.zoom-close').focus();return;
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const z=document.getElementById('barcode-zoom');if(z&&!z.hidden){z.hidden=true;e.stopPropagation();}}},true);
