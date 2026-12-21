@@ -137,23 +137,6 @@ function inventoryActionBar(){
     ${btn('批量改品类','stock-batch-category')}${btn('清空选中','stock-clear-checked','','quiet')}</div>`;
 }
 
-function inventoryHistory(r){
-  const history=stock.logs.filter(log=>r.p?log.id===r.key:log.mode==='unmatched'&&log.code===r.code).slice(0,3);
-  const actions=r.p?`${r.assigned.length||!r.pending?btn('定位到 2.5D','locate-product',r.key,'primary'):''}
-    ${btn('改实盘数量','stock-edit',r.key)}${btn('改品类','stock-category',r.key)}
-    ${r.pending?btn('分配货位','allocate',r.key):''}${r.assigned.some(id=>(!stockZone||stockZone===id)&&count(stock,r.key,id)>0)?btn('调整货位','stock-move',r.key):''}`:'';
-  return `<tr class="stock-expanded"><td colspan="${stockShowMoney?16:11}"><div class="sku-detail">
-    <div class="sku-detail-head"><strong>${safe(r.name)}</strong><span class="muted">${safe(r.place)}</span></div>
-    <div class="stock-detail-meta">
-      <figure class="table-barcode">${barcodeFigure(r.code)}</figure>
-      ${inventoryNote(r)}
-    </div>
-    ${history.length?`<ul class="sku-events">${history.map(log=>`<li><time datetime="${safe(log.time)}">${date.format(new Date(log.time))}</time>
-      <span>${operations[log.mode]}</span>${log.mode==='note'?'':`<strong>${safe(operationText(log))}</strong>`}</li>`).join('')}</ul>`:'<p class="muted">暂无操作记录</p>'}
-    ${actions?`<div class="actions sku-actions">${actions}</div>`:''}
-    </div></td></tr>`;
-}
-
 function inventoryNote(r){
   if(!r.p)return '';
   if(noteDrafts.has(r.key)){
@@ -226,7 +209,7 @@ function saveRenameProduct(form){
 }
 
 function inventoryRow(r,index,first){
-  const open=r.key===activeStockRow;
+  const open=false;
   const state=inventoryState(r);
   const diff=r.diff!==null?signed(r.diff):r.partial||r.status==='差异待定'?'待定':'—';
   const actual=r.at===null?'未盘':`${r.partial?'已录 ':''}${num(r.at)}`;
@@ -234,16 +217,16 @@ function inventoryRow(r,index,first){
   return `<tr data-stock-row="${safe(r.key)}" ${r.p?`data-sku="${safe(r.key)}" data-category-drag`:''} aria-expanded="${open}" tabindex="${open||first?0:-1}" class="${open?'selected-row':''}">
     <td class="stock-check"><span class="stock-row-number" aria-hidden="true">${index}</span>${r.p?`<input type="checkbox" data-pick="${safe(r.key)}" aria-label="选中 ${safe(r.name)}" ${checkedStock.has(r.key)?'checked':''}>`:''}</td>
     <td class="code barcode-cell"><figure class="table-barcode">${barcodeFigure(r.code)}</figure></td>
-    <td class="code stock-desktop" title="${safe(r.p?.style||'')}">${r.p?safe(r.p.style||'—'):'—'}</td>
-    <td class="stock-name" title="${safe(r.name)}">${r.p?productNameEditor(r.p):safe(r.name)}<div class="stock-mobile-data"><span>${r.p?.style?safe(r.p.style)+' · ':''}${safe(r.code)}</span>
+    <td class="code stock-desktop" title="${safe(r.p?.style||'')}">${cellEdit(r.p?r.key:r.code,'style',safe(r.p?.style||'—'),r.p?.style||'')}</td>
+    <td class="stock-name" title="${safe(r.name)}">${cellEdit(r.p?r.key:r.code,'name',safe(r.name),r.name)}<div class="stock-mobile-data"><span>${r.p?.style?safe(r.p.style)+' · ':''}${safe(r.code)}</span>
       <span>${safe(r.place)} · 账面数量 ${num(r.expected)} · ${r.partial?'已录':'实盘数量'} ${r.at===null?'未盘':num(r.at)} · 差异 ${diff}</span>
-      </div></td>
-    <td class="stock-desktop" title="${safe(categoryPathText(r.category,r.name))}">${safe(categoryPathText(r.category,r.name))}</td><td class="stock-desktop" title="${safe(r.place)}">${safe(r.place)}</td>
-    <td class="num stock-desktop">${num(r.expected)}</td><td class="num stock-desktop">${actual}</td>
+      </div><small class="stock-row-note">${cellEdit(r.p?r.key:r.code,'note',r.note?safe('备注：'+r.note):'＋备注',r.note||'')}</small></td>
+    <td class="stock-desktop" title="${safe(categoryPathText(r.category,r.name))}">${cellEdit(r.p?r.key:r.code,'category',safe(categoryPathText(r.category,r.name)),topCategory(r.category))}</td><td class="stock-desktop" title="${safe(r.place)}">${r.p?cellEdit(r.key,'location',safe(r.place),r.bucket):safe(r.place)}</td>
+    <td class="num stock-desktop">${r.p?cellEdit(r.key,'expected',num(r.expected),r.expected??''):num(r.expected)}</td><td class="num stock-desktop">${cellEdit(r.p?r.key:r.code,'actual',actual,r.at??'')}</td>
     <td class="num stock-desktop">${diff}</td><td class="stock-desktop stock-state-cell"><button type="button" class="stock-state" data-state="${state}" data-action="stock-state-filter" data-id="${state}" title="只看${state}">${state}</button></td>
-    <td class="stock-row-actions"><button type="button" class="stock-text-action" data-action="stock-view" aria-expanded="${open}">${open?'收起':'查看'}</button>${btn('改信息','product-edit',r.p?r.key:r.code,'stock-text-action')}</td>
-    <td class="num stock-extra">${Store.cash(r.p?frozenPrice(r.p).retail:null)}</td><td class="num stock-extra">${Store.cash(r.p?.memberPrice??null)}</td><td class="num stock-extra">${Store.cash(r.p?frozenPrice(r.p).cost:null)}</td><td class="num stock-extra">${r.p&&r.at!=null?Store.cash((frozenPrice(r.p).retail||0)*r.at):'—'}</td><td class="stock-compare stock-extra">${chart}</td>
-    </tr>${open?inventoryHistory(r):''}`;
+    <td class="stock-row-actions">${btn('改信息','product-edit',r.p?r.key:r.code,'stock-text-action')}</td>
+    <td class="num stock-extra">${cellEdit(r.p?r.key:r.code,'retail',Store.cash(r.p?frozenPrice(r.p).retail:null),r.p?frozenPrice(r.p).retail??'':'')}</td><td class="num stock-extra">${r.p?cellEdit(r.key,'memberPrice',Store.cash(r.p.memberPrice??null),r.p.memberPrice??''):Store.cash(null)}</td><td class="num stock-extra">${cellEdit(r.p?r.key:r.code,'cost',Store.cash(r.p?frozenPrice(r.p).cost:null),r.p?frozenPrice(r.p).cost??'':'')}</td><td class="num stock-extra">${r.p&&r.at!=null?Store.cash((frozenPrice(r.p).retail||0)*r.at):'—'}</td><td class="stock-compare stock-extra">${chart}</td>
+    </tr>`;
 }
 
 function inventoryCounts(rows){

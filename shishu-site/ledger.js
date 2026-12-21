@@ -314,6 +314,108 @@ function saveProductEdit(form,id){
     to:'改后：'+nameValue+' · '+(category||'未填品类')+' · 账面 '+(expected??'无')+' · 实盘 '+(actual??before.actual??'未盘')+' · 零售 '+retail,time:new Date().toISOString()});
   save();detail.close();refreshAfterProductEdit();flash('已保存，六页同步');
 }
+
+/* ===== 单元格点改：每条记录每个位置点一下都能改，六页同一套 =====
+   Enter/失焦保存，Esc 取消；保存六页同步、刷新不丢。条码不套这个（点击放大/复制不冲突）。 */
+function cellEdit(id,field,display,value){
+  return `<span class="cell-editable" tabindex="0" role="button" title="点一下改" data-cell-edit data-id="${safe(id)}" data-field="${field}" data-value="${safe(value??'')}">${display}</span>`;
+}
+function applyCellEdit(id,field,raw){
+  const value=String(raw??'').trim();
+  if(field==='cumulative'){
+    const row=(stock.scanRows??[]).find(r=>r.time===id);if(!row||row.hold)return '这行不能改数量';
+    const n=Stock.quantity(value);if(n===null)return '累计次数请输入整数';
+    const delta=n-(row.cumulative||0);
+    if((row.qty||1)+delta<0)return '数量不能小于 0';
+    row.qty=(row.qty||1)+delta;adjustScanRow(row,delta);recalibrateScanRows(row.code);
+    return '';
+  }
+  const p=item(id)||products.find(x=>x.code===id);
+  const u=p?null:(stock.pending??[]).find(x=>x.code===id);
+  if(!p&&!u)return '没找到这个商品，刷新后再试';
+  const t=p||u;
+  if(field==='name'){if(!value)return '品名不能为空';t.name=value;if(p)t.scanName=value;}
+  else if(field==='style'){t.style=value;}
+  else if(field==='category'){
+    const top=value,sub=top?subCategoryOf(top,t.name):'未细分';
+    t.category=top?(sub&&sub!=='未细分'?top+'/'+sub:top):'';
+    if(p){p.categoryPath=categoryLevels(t.category);(stock.productCategories??={})[p.id]=t.category;}
+  }
+  else if(field==='expected'||field==='actual'){
+    const n=value===''?null:Stock.quantity(value);
+    if(value!==''&&n===null)return '数量请输入整数，空着表示没有';
+    if(field==='expected'){if(!p)return '陌生商品没有账面数量';p.expected=n;if(stock.ledger?.values)stock.ledger.values[p.id]=n;}
+    else if(p){if(n!==null)setLedgerActual(p,n);}
+    else if(n!==null)u.qty=n;
+  }
+  else if(field==='retail'||field==='cost'||field==='memberPrice'){
+    const n=value===''?null:Number(value);
+    if(n!==null&&(!Number.isFinite(n)||n<0))return '价格请输入不小于 0 的数字';
+    t[field]=n;
+    if(p&&field!=='memberPrice'){const frozen=stock.rounds?.at(-1)?.frozenPrices;if(frozen)frozen[p.code]={retail:p.retail,cost:p.cost};}
+  }
+  else if(field==='note'){
+    t.ledgerNote=value;if(u)u.note=value;
+    if(p)(stock.productNotes??={})[p.id]=value;
+  }
+  else if(field==='location'){
+    if(!p)return '陌生商品先补信息再放货位';
+    const total=totals(stock,p).amount;
+    if(value==='pending'){p.locations=[];stock.counts[p.id]={};(stock.unassigned??={})[p.id]=total??0;}
+    else{p.locations=[value];stock.counts[p.id]=total===null?{}:{[value]:total};if(stock.unassigned)stock.unassigned[p.id]=0;}
+  }
+  else return '这个位置不能改';
+  const catRow=p&&stock.catalog?.find(o=>o.id===p.id);
+  if(catRow&&catRow!==p)Object.assign(catRow,{style:p.style,name:p.name,scanName:p.scanName,retail:p.retail,cost:p.cost,memberPrice:p.memberPrice,expected:p.expected,ledgerNote:p.ledgerNote,category:p.category,locations:p.locations});
+  for(const row of stock.scanRows??[])if(row.code===t.code){row.name=t.name;row.category=t.category||'';if(p)row.book=p.expected;}
+  stock.logs.unshift({id:p?p.id:t.code,zone:null,mode:'edit',time:new Date().toISOString()});
+  return '';
+}
+function startCellEdit(el){
+  if(el.dataset.editing)return;
+  ensureEditableForEdit();
+  const {id,field,value}=el.dataset;
+  el.dataset.editing='1';
+  const old=el.innerHTML;
+  let editor;
+  if(field==='category'){
+    const p=item(id)||products.find(x=>x.code===id),u=(stock.pending??[]).find(x=>x.code===id);
+    const top=topCategory((p?productCategory(p):u?.category)||'');
+    editor=`<select class="cell-editor" aria-label="品类"><option value="" ${top==='未填品类'?'selected':''}>未填品类</option>${topCategories().map(c=>opt(c,top)).join('')}</select>`;
+  }else if(field==='location'){
+    editor=`<select class="cell-editor" aria-label="货位">${[...shelves,'island'].map(z=>opt(z,value,name(z))).join('')}${opt('pending',value,'未放置区域')}</select>`;
+  }else{
+    const numeric=['expected','actual','cumulative'].includes(field),decimal=['retail','cost','memberPrice'].includes(field);
+    editor=`<input class="cell-editor" value="${safe(value)}" ${numeric?'inputmode="numeric"':decimal?'inputmode="decimal"':''} aria-label="点改保存，Esc 取消">`;
+  }
+  el.innerHTML=editor;
+  const input=el.querySelector('.cell-editor');
+  input.focus();if(input.select)input.select();
+  let done=false;
+  const finish=saveIt=>{
+    if(done)return;done=true;
+    if(!saveIt){el.innerHTML=old;delete el.dataset.editing;el.focus();return;}
+    const err=applyCellEdit(id,field,input.value);
+    if(err){flash(err,true);el.innerHTML=old;delete el.dataset.editing;return;}
+    save();refreshAfterProductEdit();flash('已保存，六页同步');
+  };
+  input.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();finish(true);}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(false);}
+  });
+  input.addEventListener('blur',()=>finish(true));
+  if(input.tagName==='SELECT')input.addEventListener('change',()=>finish(true));
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest?.('[data-cell-edit]');
+  if(!el||el.dataset.editing||e.target.closest('input,select,button,a'))return;
+  e.preventDefault();e.stopPropagation();startCellEdit(el);
+},true);
+document.addEventListener('keydown',e=>{
+  const el=e.target.closest?.('[data-cell-edit]');
+  if(el&&!el.dataset.editing&&(e.key==='Enter'||e.key==='F2')){e.preventDefault();startCellEdit(el);}
+});
+
 const showLedgerEditProduct=showProductEdit;
 
 function ledgerBatches(){
@@ -348,8 +450,8 @@ function ledgerTable(headers,rows){
     ${headers.map(h=>`<th class="num">${h}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(({p,cells},rowIdx)=>`<tr data-ledger-sku="${p.id}" data-sku="${p.id}" data-category-drag title="拖到上方品类按钮归类">
       <td>${rowIdx+1}</td><td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
-      <td class="code">${safe(p.style||'—')}</td>
-      <td>${productNameEditor(p)}</td>
+      <td class="code">${cellEdit(p.id,'style',safe(p.style||'—'),p.style||'')}</td>
+      <td>${cellEdit(p.id,'name',safe(p.name),p.name)}</td>
       ${cells.map((cell,i)=>`<td class="num" data-label="${headers[i]}">${cell}</td>`).join('')}</tr>`).join('')||
     `<tr><td colspan="${headers.length+4}" class="empty">当前筛选下没有商品</td></tr>`}</tbody></table></div>`;
 }
@@ -395,12 +497,12 @@ function ledgerImportedStock(matches){
     <th>序号</th><th>条码</th><th>款号</th><th>品名</th><th>品类</th><th class="num">账面数量</th><th class="num">零售价</th><th class="num">进货价</th><th>备注</th><th>操作</th>
   </tr></thead><tbody>${rows.map(({p,actual,retail,cost},rowIdx)=>`<tr data-ledger-sku="${p.id}" data-sku="${p.id}" data-category-drag title="拖到上方品类按钮归类">
     <td>${rowIdx+1}</td><td class="barcode-cell"><figure class="table-barcode">${barcodeFigure(p.code)}</figure></td>
-    <td class="code">${safe(p.style||'—')}</td>
-    <td class="product-name-cell" title="${safe(p.name)}">${productNameEditor(p)}</td>
-    <td>${safe(categoryPathText(productCategory(p),p.name))}</td>
-    <td class="num">${actual===null?'—':num(actual)}</td>
-    <td class="num">${Store.cash(retail)}</td><td class="num">${Store.cash(cost)}</td>
-    <td>${safe(p.ledgerNote||stock.productNotes?.[p.id]||'—')}</td>
+    <td class="code">${cellEdit(p.id,'style',safe(p.style||'—'),p.style||'')}</td>
+    <td class="product-name-cell" title="${safe(p.name)}">${cellEdit(p.id,'name',safe(p.name),p.name)}</td>
+    <td>${cellEdit(p.id,'category',safe(categoryPathText(productCategory(p),p.name)),topCategory(productCategory(p)))}</td>
+    <td class="num">${cellEdit(p.id,'expected',actual===null?'—':num(actual),p.expected??'')}</td>
+    <td class="num">${cellEdit(p.id,'retail',Store.cash(retail),retail??'')}</td><td class="num">${cellEdit(p.id,'cost',Store.cash(cost),cost??'')}</td>
+    <td>${cellEdit(p.id,'note',safe(p.ledgerNote||stock.productNotes?.[p.id]||'—'),p.ledgerNote||stock.productNotes?.[p.id]||'')}</td>
     <td>${btn('改信息','ledger-edit-product',p.id,'quiet small-btn')}</td></tr>`).join('')||
     `<tr><td colspan="10" class="empty">当前筛选下没有商品</td></tr>`}</tbody></table></div>`;
 }

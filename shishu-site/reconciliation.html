@@ -246,7 +246,7 @@ button:hover,select:hover,.note:hover,main .muted button:hover{background:#f0f0f
 .more-settings>summary{border-color:#d8d8d8!important;color:#333333!important}
 .more-settings-panel{background:#ffffff!important;border-color:#e2e2e2!important}
 .more-settings-panel small{color:#6f6f6f!important}
-</style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=8"><link rel="stylesheet" href="unify.css?v=17"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
+</style><link rel="stylesheet" href="layout.css?v=bw7"><link rel="stylesheet" href="desktop-ui.css?v=8"><link rel="stylesheet" href="unify.css?v=18"><script>if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window)document.documentElement.classList.add('embedded-reconciliation');</script>
 <div id="desktop"><header><nav aria-label="页面"><a href="./index.html#floor">卖场工作台</a><a href="./index.html#scan">扫码录入</a><a href="./index.html#inventory">实际库存</a><a href="./index.html#ledger">账面库存</a><span class="on" aria-current="page">差异对账</span><a href="./index.html#records">盘点记录</a></nav></header>
 <main><div class="row stats"><span>扫描次数<b>0</b></span><span title="仅统计有账面数量的商品">账面<b>0</b>件</span><span title="含陌生商品；未盘商品不计入"><span id="recordedLabel">实盘</span><b>0</b>件</span><span>差异<b id="statDiff">0</b>件</span><span>差异项<b id="statDiffItems">0</b>项</span><span class="push">未盘不计入差异</span></div>
 <div class="filter-bar"><form id="recon-search-form" class="page-search" role="search"><input id="recon-search" type="search" aria-label="搜索差异" placeholder="品名、款号或条码"><button type="submit">搜索</button></form></div>
@@ -322,7 +322,8 @@ function render(){
  const same=t==='相符';const color=({盘亏:'loss',盘盈:'gain',漏扫:'warn',陌生商品:'blue'})[t]||'',diff=t==='未处理'?null:(a??0)-(e??0);
  const money=v=>v==null?'—':v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
  const change=v=>diff===null?'待定':'<b class="'+color+(diff<0?' neg':'')+'">'+(diff>0?'+':'')+(v==null?diff:money(diff*v))+'</b>';
- const cells=['<button type="button" class="flag '+color+'" data-flag-filter="'+t+'" title="只看'+t+'">'+t+'</button>',inlineBarcode(code),escapeText(categoryPathText(cat,title)),e??'—',a??'未盘',change(),money(p),money(memberPrice??null),change(p),money(c),change(c),h,same?'—':locked?(m==='特别标注'?'<span class="special-on">★ 特别标注</span>':'—'):'<button type="button" class="special-btn'+(m==='特别标注'?' on':'')+'" aria-pressed="'+(m==='特别标注')+'" title="点一下特别标注，再点取消">'+(m==='特别标注'?'★ 已标注':'☆ 特别标注')+'</button>',locked||same?'<div class="note" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></div>':'<input class="note" aria-label="备注" placeholder="直接备注">','<button type="button" class="edit-info-btn">改信息</button>',escapeText(title),escapeText(style||'—')];
+ const ce=(field,display,value)=>'<span class="cell-editable" tabindex="0" role="button" title="点一下改" data-cell-edit data-code="'+escapeText(code)+'" data-field="'+field+'" data-value="'+escapeText(value??'')+'">'+display+'</span>';
+ const cells=['<button type="button" class="flag '+color+'" data-flag-filter="'+t+'" title="只看'+t+'">'+t+'</button>',inlineBarcode(code),ce('category',escapeText(categoryPathText(cat,title)),topCategory(cat)),ce('expected',e??'—',e??''),ce('actual',a??'未盘',a??''),change(),ce('retail',money(p),p??''),ce('memberPrice',money(memberPrice??null),memberPrice??''),change(p),ce('cost',money(c),c??''),change(c),h,same?'—':locked?(m==='特别标注'?'<span class="special-on">★ 特别标注</span>':'—'):'<button type="button" class="special-btn'+(m==='特别标注'?' on':'')+'" aria-pressed="'+(m==='特别标注')+'" title="点一下特别标注，再点取消">'+(m==='特别标注'?'★ 已标注':'☆ 特别标注')+'</button>',locked||same?'<div class="note" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></div>':'<input class="note" aria-label="备注" placeholder="直接备注">','<button type="button" class="edit-info-btn">改信息</button>',ce('name',escapeText(title),title),ce('style',escapeText(style||'—'),style||'')];
  return '<tr data-id="'+i+'"'+(m==='特别标注'?' class="special-row"':'')+'>'+columnOrder.map(k=>'<td class="'+(k===11?'hint':'')+'">'+cells[k]+'</td>').join('')+'</tr>'
  }).join('')||'<tr><td colspan="16" style="text-align:center;height:130px">没有符合筛选条件的异常项　<button onclick="resetAll()">清除筛选</button></td></tr>';
  document.querySelectorAll('tr[data-id]').forEach(tr=>{
@@ -335,6 +336,24 @@ function render(){
  });
  $('footer .muted').textContent=locked?'历史记录只读':round.end?'已结束 · 可继续扫码':'差异 '+rows.length+' 项';
 }
+
+/* 单元格点改：Enter/失焦保存 Esc取消，保存发给主页统一落库六页同步 */
+document.addEventListener('click',ev=>{
+ const el=ev.target.closest?.('[data-cell-edit]');
+ if(!el||el.dataset.editing||ev.target.closest('input,select,button,a'))return;
+ ev.preventDefault();el.dataset.editing='1';const old=el.innerHTML,{code,field,value}=el.dataset;
+ el.innerHTML=field==='category'
+  ?'<select class="cell-editor" aria-label="品类"><option value="">未填品类</option>'+catOptions.filter(Boolean).map(c=>'<option '+(c===value?'selected':'')+'>'+escapeText(c)+'</option>').join('')+'</select>'
+  :'<input class="cell-editor" value="'+escapeText(value)+'" aria-label="点改保存，Esc 取消">';
+ const input=el.querySelector('.cell-editor');input.focus();if(input.select)input.select();
+ let done=false;const finish=saveIt=>{if(done)return;done=true;
+  if(!saveIt){el.innerHTML=old;delete el.dataset.editing;return;}
+  if(window.parent!==window)parent.postMessage({shishuCellEdit:{code,field,value:input.value}},location.origin);
+  else{el.innerHTML=old;delete el.dataset.editing;}};
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finish(true);}else if(e.key==='Escape'){e.preventDefault();finish(false);}});
+ input.addEventListener('blur',()=>finish(true));
+ if(input.tagName==='SELECT')input.addEventListener('change',()=>finish(true));
+},true);
 function resetAll(){type='全部';category='';subCategory='';specialOnly=false;render()}
 $('.filters').onclick=e=>{const t=e.target.closest('button')?.dataset.filter;if(!t)return;type=t===type?'全部':t;render()};
 $('.category-filters').onclick=e=>{if(e.target.closest('button[data-special-filter]')){specialOnly=!specialOnly;render();return}const sb=e.target.closest('button[data-subcat]');if(sb){subCategory=subCategory===sb.dataset.subcat?'':sb.dataset.subcat;render();return}const b=e.target.closest('button[data-cat]');if(!b)return;category=category===b.dataset.cat?'':b.dataset.cat;subCategory='';render()};
